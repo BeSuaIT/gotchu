@@ -28,6 +28,15 @@ Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Đị
 - **Skill văn bản độc lập** trong `skill/` (chỉ Markdown, không script): `SKILL.md`, `references/nghi-dinh-30.md`, `references/apa-7.md`.
 - **Tài liệu & cộng đồng**: README, `docs/CAI-DAT.md`, `docs/QUY-TAC.md`, `docs/KIEN-TRUC.md`, CONTRIBUTING, SECURITY, CHANGELOG, mẫu issue, workflow CI.
 
+### Bộ cài, tự cập nhật & song ngữ
+
+- **Bộ cài một tệp `Gotchu-Setup-<version>.exe`** (WinForms, .NET Framework 4.8, nhúng sẵn `Gotchu.AddIn.dll`, icon Gọt Chữ): chọn ngôn ngữ Tiếng Việt / English, hiển thị trạng thái Word 64-bit và phiên bản đã cài, nút **Cài đặt / Cài đặt lại / Gỡ cài đặt / Đóng**; kiểm tra Word đang chạy và từ chối Office 32-bit; không cần quyền Administrator. Kèm tệp `.sha256` và script `scripts/build-setup.ps1`.
+- **Tự kiểm tra cập nhật trong bộ cài:** khi mở (hoặc bấm **Kiểm tra cập nhật**), bộ cài đọc GitHub Releases API; nếu có bản mới thì thông báo, tải ngầm bộ cài mới vào cùng thư mục, xác minh SHA-256 (nếu bản phát hành có `.sha256`), rồi tự đóng, tự xóa bộ cài cũ và tự mở bộ cài mới. Có thể đổi nguồn cập nhật bằng biến môi trường `GOTCHU_UPDATE_FEED` để thử nghiệm.
+- **Giao diện tiếng Anh cho add-in:** thêm `ribbon.en.xml`, `Localization.cs` (toàn bộ chuỗi hộp thoại/thông báo/trạng thái), chọn ngôn ngữ theo `HKCU\Software\BeSuaIT\Gotchu\Language` (do bộ cài ghi) hoặc theo ngôn ngữ Windows; `GOTCHU_LANG` để thử nghiệm.
+- **Hộp thoại Kết quả & Tùy chọn:** dùng icon Gọt Chữ trên thanh tiêu đề và phần đầu hộp thoại; sửa footer hộp thoại Kết quả để dòng “Nhấn Ctrl+Z…” và ghi chú hoàn tác dài không còn bị khuất dưới; nới footer hộp thoại Tùy chọn để lời nhắc dài hiển thị đủ; rút gọn nhãn “Vùng chọn” tiếng Việt/Anh cho vừa khung.
+- **Phiên bản tập trung** tại `src/SharedInfo.cs` (dùng chung cho add-in, bộ cài, script build/package/install).
+- **Tài liệu:** viết lại `README.md` ngắn gọn theo hướng người dùng cuối, thêm `README.en.md`; cập nhật `docs/CAI-DAT.md`, `docs/KIEN-TRUC.md`, `docs/QUY-TAC.md`, `CONTRIBUTING.md`, `SECURITY.md`; cập nhật CI để build cả bộ cài và đóng gói.
+
 ### Thay đổi so với bản nháp
 
 - Bản nháp đầu tiên dùng **Office Web Add-in + task pane + GitHub Pages**. Theo góp ý, dự án được chuyển sang **COM Add-in gốc với công cụ trực tiếp trên ribbon** (đúng mô hình **Word Options → Add-ins → COM Add-ins**), không còn task pane, manifest XML, Office.js hay GitHub Pages.

@@ -1,0 +1,104 @@
+<div align="center">
+
+<img src="assets/icon-128.png" width="104" alt="Gọt Chữ" />
+
+# Gọt Chữ · gotchu
+
+**Clean up Vietnamese spelling, punctuation and document layout — right on the Microsoft Word ribbon.**
+
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
+[![Download latest](https://img.shields.io/badge/Download-Latest%20release-2ea44f?logo=github)](https://github.com/BeSuaIT/gotchu/releases/latest)
+![Microsoft Word 64-bit](https://img.shields.io/badge/Microsoft%20Word-64--bit-2B579A?logo=microsoftword&logoColor=white)
+![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![Local processing](https://img.shields.io/badge/Data-Stays%20on%20your%20PC-1E5B45)
+
+[Tiếng Việt](README.md) · English
+
+[**Download & install**](#installation) · [How to use](#how-to-use) · [Rules & limits](docs/QUY-TAC.md) · [Full guide (Vietnamese)](docs/CAI-DAT.md) · [Report an issue](https://github.com/BeSuaIT/gotchu/issues)
+
+</div>
+
+---
+
+## What does Gọt Chữ do?
+
+You have finished writing a document, but it still mixes long dashes `–`, straight quotes `"..."`, ampersands `&` in the middle of Vietnamese sentences, extra commas before “và”, or the layout is not quite standard. Gọt Chữ fixes all of that **in a few clicks**, right inside Microsoft Word:
+
+- **Fixes characters & punctuation** — long dashes become `-`, straight quotes become curly `“…”`, `&` becomes “và”, commas before “và” are removed, nested quotes use single curly `‘…’`.
+- **Three built-in standards** — General rules, Administrative documents under Decree 30/2020/NĐ-CP, and Academic APA 7. Gọt Chữ detects the right standard automatically, or you can pick one yourself.
+- **Changes only what needs changing** — bold, italic, fonts, colours and your content are preserved.
+- **Preview before applying** — see exactly which standard will be used and how the text will look.
+- **One `Ctrl+Z` to undo** — each run is grouped into a single undo step.
+- **Completely private** — everything runs on your PC; no document is sent anywhere, no data collection.
+
+| Standard | Best for | What Gọt Chữ does |
+| --- | --- | --- |
+| **General rules** | Letters, notes, internal reports, web content… | Fixes dashes, double/single quotes, `&` and commas before “và” (rules V01–V05). Does not touch page size, margins or fonts. |
+| **Administrative (Decree 30)** | Official letters, proposals, decisions, notices, minutes… | Fixes characters & punctuation and applies Decree 30 layout: A4, margins, Times New Roman 14, 1.5 line spacing, first-line indent, formatting for national header / motto / number & symbol / date / document type & summary / recipients / signature authority, centred page number hidden on the first page. |
+| **Academic (APA 7)** | Essays, research reports, theses, papers… | Curly quotes, en dash `–` for number/page ranges, keeps `&`; A4, 2.54 cm margins, Times New Roman 12, double spacing, 1.27 cm first-line indent, hanging indent for references, page number at the top right. |
+
+Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](docs/QUY-TAC.md) (Vietnamese).
+
+## Installation
+
+**Requirements:** Windows 10/11 (64-bit) and desktop Microsoft Word **64-bit** (Microsoft 365, Word 2021/2019). No Administrator rights needed. Version 1.0.0 does not support 32-bit Office, Word on the web or Word for Mac.
+
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-1.0.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-1.0.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word.
+4. Click **Install**. That's it — open Microsoft Word and you are ready to go.
+
+> No release yet? You can [build and package it yourself](docs/CAI-DAT.md) on a PC with Microsoft Office installed.
+
+## How to use
+
+After installation, Gọt Chữ appears in two places in Word:
+
+- **Home tab → “Gọt Chữ” group**: `Quick normalize`, `Selection only`, `Options…`
+- **Dedicated “Gọt Chữ” ribbon tab**:
+
+| Button | What it does |
+| --- | --- |
+| **Quick normalize** | Detects the right standard, then fixes characters, punctuation and layout (for Administrative or APA 7). |
+| **Selection only** | Toggle. On: only paragraphs touched by your selection are processed. Off: the whole document. |
+| **Options & Preview…** | Choose standard, scope and rules; preview the result and the number of changes before clicking **Apply**. |
+| **General rules** | Immediately applies the General rules (characters & punctuation). |
+| **Administrative (Decree 30)** | Immediately applies Decree 30 administrative layout. |
+| **APA 7** | Immediately applies APA 7 academic layout. |
+| **Rules & limits**, **Install guide**, **Report an issue** | Open the documentation or the GitHub issues page. |
+
+After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted and any notes. Not happy with it? Press **`Ctrl+Z`** once to restore everything. For important documents, save a copy before running Gọt Chữ.
+
+## Updates & uninstall
+
+- **Self-update:** whenever the installer is opened, it checks GitHub for a newer release. If one exists, it notifies you, downloads the new installer in the background into the same folder, then closes itself, deletes the old installer and launches the new one. You can also click **Check for updates** at any time.
+- **Uninstall:** open the installer again and click **Uninstall**. (Word does not need to be open to install or uninstall; if Word is running, the installer will ask you to close it first.)
+
+## Known limitations
+
+- Only for **Windows + desktop Microsoft Word 64-bit**.
+- Does not process footnotes, endnotes, text boxes, shapes, comments, tracked changes or headers/footers that already have content (except adding a page number when the header/footer is empty); paragraphs inside tables only get character fixes, not layout formatting.
+- Standard detection, English proper-noun detection and layout block detection are heuristic; for documents with many proper nouns or complex quotations, use **Options & Preview**.
+- Does not create cover pages, draw decorative borders, reformat tables or rewrite reference-list content.
+- The Decree 30 and APA 7 rules bundled with Gọt Chữ are practical summaries, not a substitute for the official legal text or the APA manual.
+
+See the full list in [docs/QUY-TAC.md](docs/QUY-TAC.md) (Vietnamese).
+
+## Learn more
+
+- [docs/CAI-DAT.md](docs/CAI-DAT.md) — detailed installation guide, what the installer writes, troubleshooting, fallback script install (Vietnamese).
+- [docs/QUY-TAC.md](docs/QUY-TAC.md) — all character, punctuation and layout rules for the three standards (Vietnamese).
+- [docs/KIEN-TRUC.md](docs/KIEN-TRUC.md) — architecture, tests, build & release process (Vietnamese).
+- [skill/](skill/) — a standalone Markdown-only writing skill for AI assistants drafting and reviewing Vietnamese documents.
+
+## License & credits
+
+- **Gọt Chữ** © 2026 **Bé Sữa (BeSuaIT)** — https://github.com/BeSuaIT
+- Adapted from **viet-style** © 2026 **Sefxvn16** — https://github.com/sefxvn16/viet-style (CC BY-NC 4.0), modified.
+- Released under **CC BY-NC 4.0** (non-commercial). See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
+
+When sharing or using Gọt Chữ in articles, courses or videos, please keep this attribution:
+
+> Gọt Chữ © 2026 Bé Sữa (BeSuaIT) — https://github.com/BeSuaIT/gotchu. Adapted from viet-style © 2026 Sefxvn16. CC BY-NC 4.0; modified.
+
+Contributions are welcome! Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) first.

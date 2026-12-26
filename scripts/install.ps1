@@ -11,11 +11,21 @@
   Đường dẫn tới Gotchu.AddIn.dll (mặc định: dist\Gotchu.AddIn.dll).
 #>
 param(
-    [string]$DllPath = ""
+    [string]$DllPath = "",
+    [ValidateSet("", "vi", "en")]
+    [string]$Language = ""
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+$sharedInfoPath = Join-Path $root 'src\SharedInfo.cs'
+$version4 = '1.0.0.0'
+$version3 = '1.0.0'
+if (Test-Path -LiteralPath $sharedInfoPath) {
+    $sharedInfo = Get-Content -LiteralPath $sharedInfoPath -Raw -Encoding UTF8
+    if ($sharedInfo -match 'AssemblyVersion\("([^"]+)"\)') { $version4 = $Matches[1] }
+    if ($sharedInfo -match 'AssemblyInformationalVersion\("([^"]+)"\)') { $version3 = $Matches[1] }
+}
 if ([string]::IsNullOrWhiteSpace($DllPath)) {
     $candidates = @(
         (Join-Path $root 'dist\Gotchu.AddIn.dll'),
@@ -30,6 +40,16 @@ if (-not (Test-Path -LiteralPath $DllPath)) {
     throw "Không tìm thấy $DllPath. Hãy chạy scripts\build.ps1 trước."
 }
 $sourceDll = (Resolve-Path -LiteralPath $DllPath).Path
+if (-not (Test-Path -LiteralPath $sharedInfoPath)) {
+    # Khi chạy từ gói zip phát hành (không có mã nguồn), đọc phiên bản từ chính DLL.
+    try {
+        $fileVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($sourceDll).FileVersion
+        if ($fileVersion -match '^(\d+)\.(\d+)\.(\d+)\.(\d+)$') {
+            $version4 = $Matches[0]
+            $version3 = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
+        }
+    } catch { }
+}
 
 function Get-OfficePlatform {
     foreach ($key in @(
@@ -50,7 +70,7 @@ function Get-OfficePlatform {
 
 $platform = Get-OfficePlatform
 if ($platform -eq 'x86') {
-    throw "Máy đang dùng Microsoft Office 32-bit (x86). Bản 1.0.0 hiện hỗ trợ Office 64-bit (x64). Nếu cần bản 32-bit, hãy mở issue trên GitHub."
+    throw "Máy đang dùng Microsoft Office 32-bit (x86). Bản $version3 hiện hỗ trợ Office 64-bit (x64). Nếu cần bản 32-bit, hãy mở issue trên GitHub."
 }
 if ($platform -eq 'unknown') {
     Write-Warning "Không xác định được phiên bản Office; tiếp tục đăng ký theo Office 64-bit (x64)."
@@ -65,7 +85,7 @@ Copy-Item -LiteralPath $sourceDll -Destination $targetDll -Force
 try { Unblock-File -LiteralPath $targetDll -ErrorAction SilentlyContinue } catch { }
 
 $codeBase = 'file:///' + ($targetDll -replace '\\', '/')
-$assembly = 'Gotchu.AddIn, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'
+$assembly = "Gotchu.AddIn, Version=$version4, Culture=neutral, PublicKeyToken=null"
 
 # --- Đăng ký COM (HKCU, không cần Admin) ------------------------------------
 $inproc = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey("Software\Classes\CLSID\$clsid\InprocServer32")
@@ -91,6 +111,12 @@ $addinKey.SetValue('Description', 'Chuẩn hóa ký tự, dấu câu và thể t
 $addinKey.SetValue('LoadBehavior', 3, [Microsoft.Win32.RegistryValueKind]::DWord)
 $addinKey.SetValue('CommandLineSafe', 0, [Microsoft.Win32.RegistryValueKind]::DWord)
 $addinKey.Close()
+
+# Ngôn ngữ giao diện add-in (vi/en) + phiên bản đã cài. Bỏ trống $Language để add-in tự theo ngôn ngữ Windows.
+$settingsKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\BeSuaIT\Gotchu')
+$settingsKey.SetValue('InstalledVersion', $version3)
+if ($Language -ne '') { $settingsKey.SetValue('Language', $Language) }
+$settingsKey.Close()
 
 Write-Host ''
 Write-Host 'Đã cài Gọt Chữ cho Microsoft Word.' -ForegroundColor Green

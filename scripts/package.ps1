@@ -1,26 +1,41 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  Đóng gói bản phát hành Gọt Chữ cho Windows x64: dist\Gotchu-<version>-win-x64.zip
+  Đóng gói bản phát hành Gọt Chữ cho Windows x64.
 .DESCRIPTION
-  Zip gồm: Gotchu.AddIn.dll, install.ps1, uninstall.ps1, HUONG-DAN.txt, LICENSE, NOTICE.md.
-  Người dùng giải nén và chạy install.ps1 (không cần quyền Admin).
+  Tạo:
+    dist\Gotchu-Setup-<version>.exe          (bộ cài một tệp, tự kiểm tra cập nhật)
+    dist\Gotchu-Setup-<version>.exe.sha256   (mã kiểm tra SHA-256 để bộ cài tự xác minh khi cập nhật)
+    dist\Gotchu-<version>-win-x64.zip        (bộ cài + DLL + installer dự phòng + giấy phép + hướng dẫn)
+  Đính cả 3 tệp lên GitHub Release (tag v<version>).
 #>
 param(
-    [string]$Version = "1.0.0"
+    [string]$Version = ""
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-
-& (Join-Path $PSScriptRoot 'build.ps1')
-if ($LASTEXITCODE -ne 0) { throw 'Build thất bại.' }
+$sharedInfo = Get-Content -LiteralPath (Join-Path $root 'src\SharedInfo.cs') -Raw -Encoding UTF8
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    if ($sharedInfo -match 'AssemblyInformationalVersion\("([^"]+)"\)') { $Version = $Matches[1] }
+    else { throw 'Không đọc được phiên bản từ src\SharedInfo.cs.' }
+}
 
 $dist = Join-Path $root 'dist'
+& (Join-Path $PSScriptRoot 'build-setup.ps1') -Version $Version
+if ($LASTEXITCODE -ne 0) { throw 'Build bộ cài thất bại.' }
+
+$setupExe = Join-Path $dist "Gotchu-Setup-$Version.exe"
+$setupSha = "$setupExe.sha256"
+if (-not (Test-Path -LiteralPath $setupExe)) { throw "Không tìm thấy $setupExe" }
+
 $stage = Join-Path $dist 'package'
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
+foreach ($file in @($setupExe, $setupSha)) {
+    Copy-Item -LiteralPath $file -Destination (Join-Path $stage (Split-Path $file -Leaf)) -Force
+}
 Copy-Item -LiteralPath (Join-Path $dist 'Gotchu.AddIn.dll') -Destination (Join-Path $stage 'Gotchu.AddIn.dll') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'install.ps1') -Destination (Join-Path $stage 'install.ps1') -Force
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'uninstall.ps1') -Destination (Join-Path $stage 'uninstall.ps1') -Force
@@ -28,37 +43,42 @@ Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $stag
 Copy-Item -LiteralPath (Join-Path $root 'NOTICE.md') -Destination (Join-Path $stage 'NOTICE.md') -Force
 
 $guide = @"
-GỌT CHỮ $Version — COM ADD-IN CHO MICROSOFT WORD (WINDOWS X64)
-============================================================
+GỌT CHỮ $Version — BỘ CÀI CHO MICROSOFT WORD (WINDOWS X64)
+=========================================================
 
-Yêu cầu: Microsoft Word desktop 64-bit (Microsoft 365 / Word 2019/2021) trên Windows,
-và .NET Framework 4.8 (có sẵn trên Windows 10/11).
+CÁCH CÀI (KHUYÊN DÙNG)
+1. Chạy:  Gotchu-Setup-$Version.exe
+2. Chọn ngôn ngữ giao diện (Tiếng Việt / English) ở góc trên bên phải.
+3. Bấm "Cài đặt". Không cần quyền Administrator.
+4. Mở Microsoft Word: nhóm "Gọt Chữ" nằm trên tab Home và có thêm tab ribbon "Gọt Chữ".
 
-CÀI ĐẶT (không cần quyền Admin)
-1. Giải nén toàn bộ tệp vào một thư mục, ví dụ C:\Gotchu.
-2. Mở PowerShell tại thư mục đó và chạy:
+BỘ CÀI TỰ KIỂM TRA CẬP NHẬT
+- Khi mở, bộ cài kiểm tra bản phát hành mới nhất trên GitHub.
+- Nếu có bản mới: thông báo, tải ngầm bộ cài mới vào cùng thư mục, tự đóng,
+  tự xóa bản cũ và tự mở bộ cài mới lên.
+- Có thể bấm "Kiểm tra cập nhật" để kiểm tra thủ công.
 
-   powershell -ExecutionPolicy Bypass -File .\install.ps1
-
-3. Đóng hẳn Word nếu đang mở, rồi mở lại Word.
-4. Trên tab Home sẽ có nhóm "Gọt Chữ" (Gọt nhanh / Chỉ vùng chọn / Tùy chọn…),
-   và một tab ribbon "Gọt Chữ" với các nút: Gọt nhanh, Quy định chung,
-   Hành chính (NĐ 30), APA 7, Tùy chọn & Xem trước, Quy tắc, Hướng dẫn, Báo lỗi.
-5. Kiểm tra: File > Options > Add-ins > Manage: COM Add-ins > Go…
-   sẽ thấy "Gọt Chữ" đã được tích.
+YÊU CẦU
+- Windows 10/11 64-bit, Microsoft Word desktop 64-bit (Microsoft 365 / Word 2019/2021).
+- .NET Framework 4.8 (có sẵn trên Windows 10/11).
+- Bản $Version chưa hỗ trợ Office 32-bit (x86), Word trên web hay Word cho Mac.
 
 GỠ CÀI ĐẶT
-   powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
+- Mở lại bộ cài và bấm "Gỡ cài đặt" (hoặc chạy uninstall.ps1).
+
+CÀI BẰNG SCRIPT (DỰ PHÒNG)
+- Nếu không dùng được bộ cài, chạy: powershell -ExecutionPolicy Bypass -File .\install.ps1
+- Gỡ bằng script:               powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 
 LƯU Ý AN TOÀN
 - Gọt Chữ sửa trực tiếp tài liệu đang mở. Hãy lưu bản sao (Ctrl+S) trước khi Gọt.
-- Mỗi lần Gọt được gom vào một bước hoàn tác: nhấn Ctrl+Z để hoàn tác toàn bộ.
-- Không xử lý footnote, endnote, hộp văn bản, shape, comment, tracked changes, header/footer.
+- Mỗi lần Gọt được gom vào một bước hoàn tác: Ctrl+Z trả lại toàn bộ.
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
+- Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 
 TÀI LIỆU & GIẤY PHÉP
 - Quy tắc & giới hạn: https://github.com/BeSuaIT/gotchu/blob/main/docs/QUY-TAC.md
-- Hướng dẫn đầy đủ: https://github.com/BeSuaIT/gotchu/blob/main/docs/CAI-DAT.md
+- Hướng dẫn đầy đủ:  https://github.com/BeSuaIT/gotchu/blob/main/docs/CAI-DAT.md
 - Gọt Chữ © 2026 Bé Sữa (BeSuaIT). Phỏng theo viet-style © 2026 Sefxvn16 (CC BY-NC 4.0).
   Toàn bộ phát hành theo CC BY-NC 4.0 (phi thương mại). Xem LICENSE và NOTICE.md.
 "@
@@ -71,4 +91,9 @@ Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zipPath -Force
 Remove-Item -LiteralPath $stage -Recurse -Force
 
 Write-Host ''
-Write-Host "Đã đóng gói: $zipPath" -ForegroundColor Green
+Write-Host 'Đã đóng gói bản phát hành:' -ForegroundColor Green
+Write-Host "  - $setupExe"
+Write-Host "  - $setupSha"
+Write-Host "  - $zipPath"
+Write-Host ''
+Write-Host ("Bước tiếp theo: tạo GitHub Release tag v{0}, đính kèm Gotchu-Setup-{0}.exe, tệp .sha256 và tệp zip." -f $Version)

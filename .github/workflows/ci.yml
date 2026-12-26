@@ -27,32 +27,47 @@ jobs:
         run: ./scripts/test.ps1
 
   build-addin:
-    name: Build COM Add-in + đóng gói (cần PIAs Office trên runner)
+    name: Build COM Add-in + bộ cài + đóng gói (cần PIAs Office trên runner)
     runs-on: windows-latest
     steps:
       - name: Lấy mã nguồn
         uses: actions/checkout@v4
 
-      - name: Build add-in, kiểm thử & đóng gói zip
+      - name: Build add-in, bộ cài, kiểm thử & đóng gói
         id: build_addin
         shell: pwsh
         continue-on-error: true
         run: |
+          $info = Get-Content -LiteralPath 'src/SharedInfo.cs' -Raw -Encoding UTF8
+          if ($info -notmatch 'AssemblyInformationalVersion\("([^"]+)"\)') { throw 'Không đọc được phiên bản từ src/SharedInfo.cs.' }
+          $version = $Matches[1]
+          "version=$version" >> $env:GITHUB_OUTPUT
+
           ./scripts/build.ps1
           ./scripts/test.ps1
           ./scripts/package.ps1
-          if (-not (Test-Path 'dist/Gotchu-1.0.0-win-x64.zip')) { throw 'Không tạo được zip phát hành.' }
+
+          foreach ($file in @(
+            "dist/Gotchu-Setup-$version.exe",
+            "dist/Gotchu-Setup-$version.exe.sha256",
+            "dist/Gotchu-$version-win-x64.zip"
+          )) {
+            if (-not (Test-Path -LiteralPath $file)) { throw "Không tạo được $file." }
+          }
 
       - name: Cảnh báo nếu runner thiếu Office PIAs
         if: steps.build_addin.outcome == 'failure'
         shell: pwsh
         run: |
-          Write-Host "::warning::Không build được Gotchu.AddIn.dll trên runner này (thường do thiếu bộ PIAs Office: office.dll, Microsoft.Office.Interop.Word.dll, Extensibility.dll, stdole.dll). Kiểm thử lõi ở job test-core vẫn chạy độc lập. Hãy build/đóng gói trên máy Windows có cài Microsoft Office, hoặc dùng artifact nếu job này thành công."
+          Write-Host "::warning::Không build được Gotchu.AddIn.dll / Gotchu-Setup trên runner này (thường do thiếu bộ PIAs Office: office.dll, Microsoft.Office.Interop.Word.dll, Extensibility.dll, stdole.dll). Kiểm thử lõi ở job test-core vẫn chạy độc lập. Hãy build/đóng gói trên máy Windows có cài Microsoft Office, hoặc dùng artifact nếu job này thành công."
 
-      - name: Tải lên gói zip phát hành
+      - name: Tải lên bộ cài, mã kiểm tra & gói zip phát hành
         if: steps.build_addin.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: gotchu-1.0.0-win-x64
-          path: dist/Gotchu-1.0.0-win-x64.zip
+          name: gotchu-${{ steps.build_addin.outputs.version }}-win-x64
+          path: |
+            dist/Gotchu-Setup-${{ steps.build_addin.outputs.version }}.exe
+            dist/Gotchu-Setup-${{ steps.build_addin.outputs.version }}.exe.sha256
+            dist/Gotchu-${{ steps.build_addin.outputs.version }}-win-x64.zip
           if-no-files-found: error

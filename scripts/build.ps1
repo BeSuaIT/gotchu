@@ -72,9 +72,11 @@ if (-not $CoreOnly) {
     $resourcesDir = Join-Path $root 'src\Gotchu.AddIn\Resources'
     $resources = @(
         "/resource:$(Join-Path $resourcesDir 'ribbon.xml'),Gotchu.AddIn.ribbon.xml",
+        "/resource:$(Join-Path $resourcesDir 'ribbon.en.xml'),Gotchu.AddIn.ribbon.en.xml",
         "/resource:$(Join-Path $resourcesDir 'icon-16.png'),Gotchu.AddIn.icons.icon-16.png",
         "/resource:$(Join-Path $resourcesDir 'icon-32.png'),Gotchu.AddIn.icons.icon-32.png",
-        "/resource:$(Join-Path $resourcesDir 'icon-64.png'),Gotchu.AddIn.icons.icon-64.png"
+        "/resource:$(Join-Path $resourcesDir 'icon-64.png'),Gotchu.AddIn.icons.icon-64.png",
+        "/resource:$(Join-Path $resourcesDir 'icon.ico'),Gotchu.AddIn.icons.icon.ico"
     )
     foreach ($res in $resources) {
         $resPath = ($res -replace '^/resource:', '') -replace ',.*$', ''
@@ -82,10 +84,11 @@ if (-not $CoreOnly) {
     }
 
     $addinOut = Join-Path $OutputDir 'Gotchu.AddIn.dll'
+    $sharedInfo = Join-Path $root 'src\SharedInfo.cs'
     $addinArgs = @(
         '/nologo', '/target:library', '/platform:anycpu', '/optimize+', '/codepage:65001', '/warn:4',
         "/out:$addinOut"
-    ) + $refs + $resources + $coreSources + $addinSources
+    ) + $refs + $resources + $coreSources + @($sharedInfo) + $addinSources
 
     Write-Host 'Đang dựng Gotchu.AddIn.dll...'
     & $csc @addinArgs

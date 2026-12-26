@@ -12,14 +12,33 @@ namespace Gotchu.AddIn
 
         public static string LoadRibbonXml()
         {
+            string lang = Localization.Lang == "en" ? "en" : "vi";
+            string resource = Prefix + (lang == "en" ? "ribbon.en.xml" : "ribbon.xml");
             Assembly asm = Assembly.GetExecutingAssembly();
-            using (Stream stream = asm.GetManifestResourceStream(Prefix + "ribbon.xml"))
+            using (Stream stream = asm.GetManifestResourceStream(resource))
             {
-                if (stream == null) throw new InvalidOperationException("Không tìm thấy tài nguyên ribbon.xml trong add-in.");
+                if (stream == null) throw new InvalidOperationException("Không tìm thấy tài nguyên " + resource + " trong add-in.");
                 using (StreamReader reader = new StreamReader(stream, System.Text.Encoding.UTF8))
                 {
                     return reader.ReadToEnd();
                 }
+            }
+        }
+
+        public static Icon LoadAppIcon()
+        {
+            try
+            {
+                Assembly asm = Assembly.GetExecutingAssembly();
+                using (Stream stream = asm.GetManifestResourceStream(Prefix + "icons.icon.ico"))
+                {
+                    if (stream == null) return null;
+                    return new Icon(stream);
+                }
+            }
+            catch
+            {
+                return null;
             }
         }
 

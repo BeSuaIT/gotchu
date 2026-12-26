@@ -12,6 +12,8 @@ Mỗi văn bản chỉ theo một chuẩn:
 | Hành chính: quyết định, công văn, tờ trình, thông báo, biên bản, báo cáo gửi cơ quan nhà nước; **hồ sơ dự án**, thuyết minh, dự án | **Nghị định 30/2020/NĐ-CP** (thể thức, kỹ thuật trình bày); chỗ Nghị định không quy định thì dùng Quy định chung | Chế độ `admin` |
 | Khác: thư, báo cáo nội bộ, ghi chú, nội dung website, văn bản thông thường | **Quy định chung** (V01–V05) | Chế độ `general` |
 
+> Giao diện tiếng Anh dùng tên tương ứng: **General rules** (`general`), **Administrative (Decree 30)** (`admin`), **APA 7** (`apa`); hộp thoại **Options & Preview** và **Result** hiển thị cùng các thông tin như bản tiếng Việt. Quy tắc áp dụng không phụ thuộc ngôn ngữ giao diện.
+
 **Tự động nhận diện** trong add-in là heuristic theo từ khóa, không phải phân loại ngữ nghĩa:
 
 - Tín hiệu hành chính: Quốc hiệu `CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM` (+6), Tiêu ngữ `Độc lập - Tự do - Hạnh phúc` (+5) sau khi bỏ dấu và chuẩn hóa gạch; dòng bắt đầu `Số:` (+2); `Kính gửi:` (+2); `Nơi nhận:` (+2); tên loại văn bản hành chính (+1,5); cụm từ hành chính như `Ủy ban nhân dân`, `căn cứ` (+0,75).

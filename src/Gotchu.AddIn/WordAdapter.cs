@@ -61,7 +61,7 @@ namespace Gotchu.AddIn
 
         public static WordSnapshot ReadSnapshot(dynamic app, bool useSelection, bool includeLayoutInfo)
         {
-            if (app == null) throw new InvalidOperationException("Chưa kết nối được với Microsoft Word.");
+            if (app == null) throw new InvalidOperationException(Localization.T("err.not_connected"));
             dynamic doc = GetActiveDocument(app);
 
             WordSnapshot snapshot = new WordSnapshot();
@@ -74,14 +74,12 @@ namespace Gotchu.AddIn
                 int storyType = Convert.ToInt32(selection.StoryType);
                 if (storyType != WdMainTextStory)
                 {
-                    throw new InvalidOperationException(
-                        "Vùng chọn phải nằm trong phần thân tài liệu (không chọn trong header/footer, footnote hay hộp văn bản).");
+                    throw new InvalidOperationException(Localization.T("err.selection_story"));
                 }
                 int selType = Convert.ToInt32(selection.Type);
                 if (selType == WdSelectionIP || IsBlank((string)selection.Text))
                 {
-                    throw new InvalidOperationException(
-                        "Chưa có vùng chọn nào trong tài liệu. Hãy bôi đen đoạn cần Gọt hoặc tắt “Chỉ vùng chọn”.");
+                    throw new InvalidOperationException(Localization.T("err.no_selection"));
                 }
                 paragraphs = selection.Paragraphs;
             }
@@ -122,9 +120,9 @@ namespace Gotchu.AddIn
             try
             {
                 int docs = Convert.ToInt32(app.Documents.Count);
-                if (docs == 0) throw new InvalidOperationException("Chưa có tài liệu nào đang mở trong Word.");
+                if (docs == 0) throw new InvalidOperationException(Localization.T("err.no_document"));
                 dynamic doc = app.ActiveDocument;
-                if (doc == null) throw new InvalidOperationException("Chưa có tài liệu nào đang mở trong Word.");
+                if (doc == null) throw new InvalidOperationException(Localization.T("err.no_document"));
                 return doc;
             }
             catch (InvalidOperationException)
@@ -133,7 +131,7 @@ namespace Gotchu.AddIn
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException("Chưa có tài liệu nào đang mở trong Word. (" + ex.Message + ")", ex);
+                throw new InvalidOperationException(Localization.F("err.no_document_detail", ex.Message), ex);
             }
         }
 
@@ -171,15 +169,15 @@ namespace Gotchu.AddIn
 
         public static ApplySummary Apply(dynamic app, bool useSelection, StandardId standard, bool applyText, bool applyLayout)
         {
-            if (app == null) throw new InvalidOperationException("Chưa kết nối được với Microsoft Word.");
+            if (app == null) throw new InvalidOperationException(Localization.T("err.not_connected"));
             bool wantsLayout = applyLayout && (standard == StandardId.Admin || standard == StandardId.Apa);
-            if (!applyText && !wantsLayout) throw new InvalidOperationException("Chưa chọn thao tác nào để áp dụng.");
+            if (!applyText && !wantsLayout) throw new InvalidOperationException(Localization.T("err.no_action"));
 
             dynamic doc = GetActiveDocument(app);
             bool isSelection = useSelection;
 
             WordSnapshot snapshot = ReadSnapshot(app, isSelection, wantsLayout);
-            if (snapshot.Paragraphs.Count == 0) throw new InvalidOperationException("Không tìm thấy đoạn văn nào để Gọt.");
+            if (snapshot.Paragraphs.Count == 0) throw new InvalidOperationException(Localization.T("err.no_paragraphs"));
 
             ApplySummary summary = new ApplySummary();
             summary.TextApplied = applyText;
@@ -228,14 +226,13 @@ namespace Gotchu.AddIn
                 {
                     Hunk h = hunks[hi];
                     if (h.End <= h.Start)
-                        throw new InvalidOperationException("Không xác định được vị trí ký tự cần sửa trong Word. Gọt Chữ chưa thay đổi tài liệu của bạn.");
+                        throw new InvalidOperationException(Localization.T("err.position"));
                     string expected = pText.Substring(h.Start, h.End - h.Start);
                     dynamic r = doc.Range(pStart + h.Start, pStart + h.End);
                     string actual = (string)r.Text;
                     if (!string.Equals(actual, expected, StringComparison.Ordinal))
                     {
-                        throw new InvalidOperationException(
-                            "Không xác định được đúng vị trí ký tự cần sửa trong đoạn văn (có thể do field, content control hoặc theo dõi thay đổi). Gọt Chữ chưa thay đổi tài liệu của bạn.");
+                        throw new InvalidOperationException(Localization.T("err.position_mismatch"));
                     }
                 }
             }
@@ -270,8 +267,7 @@ namespace Gotchu.AddIn
 
                     if (anyHeaderFooter)
                     {
-                        summary.Notes.Add(
-                            "Header/footer đang có nội dung nên Gọt Chữ giữ nguyên, không tự thêm số trang để tránh trùng hoặc ghi đè.");
+                        summary.Notes.Add(Localization.T("note.header_footer_present"));
                     }
                     else
                     {
@@ -280,14 +276,12 @@ namespace Gotchu.AddIn
                 }
                 else if (sectionCount > 1)
                 {
-                    summary.Notes.Add(
-                        "Tài liệu có nhiều section: Gọt Chữ áp dụng khổ giấy/lề cho mọi section nhưng giữ nguyên header/footer hiện có và không tự thêm số trang.");
+                    summary.Notes.Add(Localization.T("note.multi_section"));
                 }
             }
             else if (wantsLayout && isSelection)
             {
-                summary.Notes.Add(
-                    "Bạn đang áp dụng cho vùng chọn: khổ giấy, lề và số trang không bị thay đổi; chỉ đoạn được chọn được định dạng.");
+                summary.Notes.Add(Localization.T("note.selection_layout"));
             }
 
             // 5) Ghi thay đổi trong một UndoRecord.
@@ -418,8 +412,7 @@ namespace Gotchu.AddIn
                 }
                 Log.Error("Lỗi khi áp dụng Gọt Chữ", ex);
                 if (ex is InvalidOperationException) throw;
-                throw new InvalidOperationException(
-                    "Không thể áp dụng thay đổi vào tài liệu. Tài liệu có thể đang được bảo vệ, chỉ đọc hoặc có nội dung đặc biệt. Chi tiết: " + ex.Message, ex);
+                throw new InvalidOperationException(Localization.F("err.apply_generic", ex.Message), ex);
             }
             finally
             {

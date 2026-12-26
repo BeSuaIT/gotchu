@@ -14,7 +14,8 @@ $progId = 'Gotchu.WordAddIn'
 $paths = @(
     "HKCU:\Software\Microsoft\Office\Word\Addins\$progId",
     "HKCU:\Software\Classes\$progId",
-    "HKCU:\Software\Classes\CLSID\$clsid"
+    "HKCU:\Software\Classes\CLSID\$clsid",
+    "HKCU:\Software\BeSuaIT\Gotchu"
 )
 foreach ($path in $paths) {
     if (Test-Path -LiteralPath $path) {

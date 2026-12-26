@@ -10,7 +10,7 @@
 
 Gọt Chữ gồm:
 
-1. **COM Add-in cho Microsoft Word** (C# / .NET Framework 4.8, ribbon + hộp thoại WinForms) trong `src/`, `scripts/`, `assets/` và tài liệu trong `docs/`: do Bé Sữa (BeSuaIT) viết.
+1. **COM Add-in cho Microsoft Word** (C# / .NET Framework 4.8, ribbon + hộp thoại WinForms), **bộ cài WinForms tự cập nhật** (`Gotchu-Setup`), biểu tượng và tài liệu trong `src/`, `scripts/`, `assets/` và `docs/`: do Bé Sữa (BeSuaIT) viết.
 2. **Skill văn bản độc lập** trong `skill/` (chỉ gồm Markdown, không có script): phỏng theo và chỉnh sửa từ `viet-style` (xem dưới).
 
 ## Nội dung phỏng theo viet-style

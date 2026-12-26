@@ -44,10 +44,16 @@ namespace Gotchu.AddIn
         // ------------------------------------------------------------------
         // IDTExtensibility2
         // ------------------------------------------------------------------
+        static GotchuAddIn()
+        {
+            Localization.ApplyFromRegistry();
+        }
+
         public void OnConnection(object Application, ext_ConnectMode ConnectMode, object AddInInst, ref Array custom)
         {
+            Localization.ApplyFromRegistry();
             app = Application;
-            Log.Info("OnConnection mode=" + ConnectMode);
+            Log.Info("OnConnection mode=" + ConnectMode + " lang=" + Localization.Lang);
         }
 
         public void OnDisconnection(ext_DisconnectMode RemoveMode, ref Array custom)
@@ -73,6 +79,7 @@ namespace Gotchu.AddIn
         {
             try
             {
+                Localization.ApplyFromRegistry();
                 return RibbonResources.LoadRibbonXml();
             }
             catch (Exception ex)
@@ -142,9 +149,7 @@ namespace Gotchu.AddIn
             {
                 if (app != null)
                 {
-                    app.StatusBar = UseSelection
-                        ? "Gọt Chữ: chỉ áp dụng cho vùng chọn"
-                        : "Gọt Chữ: áp dụng cho toàn bộ tài liệu";
+                    app.StatusBar = Localization.T(UseSelection ? "status.selection" : "status.document");
                 }
             }
             catch
@@ -227,7 +232,7 @@ namespace Gotchu.AddIn
             IWin32Window owner = UiHelpers.OwnerFromApp(app);
             try
             {
-                if (app == null) throw new InvalidOperationException("Chưa kết nối được với Microsoft Word.");
+                if (app == null) throw new InvalidOperationException(Localization.T("err.not_connected"));
                 bool useSelection = UseSelection;
                 WordSnapshot snapshot = WordAdapter.ReadSnapshot(app, useSelection, false);
                 DetectionResult detection = Detector.Detect(snapshot.Text);
@@ -317,7 +322,7 @@ namespace Gotchu.AddIn
             catch (Exception ex)
             {
                 UiHelpers.ShowError(UiHelpers.OwnerFromApp(app),
-                    new InvalidOperationException("Không mở được trình duyệt: " + ex.Message, ex));
+                    new InvalidOperationException(Localization.F("err.browser_open", ex.Message), ex));
             }
         }
     }
