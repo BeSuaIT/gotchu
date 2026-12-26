@@ -12,10 +12,9 @@ body:
     attributes:
       label: Bạn gặp lỗi ở đâu?
       options:
-        - Trong Microsoft Word (add-in)
-        - Trên trang xem trước/demo ngoài Word
+        - Trong Microsoft Word (COM Add-in, ribbon/hộp thoại)
+        - Cài đặt / gỡ cài đặt / build
         - Trong skill văn bản (AI dùng skill)
-        - Khi build/cài đặt/máy chủ local
         - Khác
     validations:
       required: true
@@ -23,25 +22,25 @@ body:
     id: environment
     attributes:
       label: Môi trường
-      description: Hệ điều hành, phiên bản Word (ví dụ Microsoft 365 trên Windows 11), trình duyệt nếu là demo.
-      placeholder: Windows 11 · Word desktop Microsoft 365 (phiên bản 16.0.x)
+      description: Hệ điều hành, phiên bản Word (ví dụ Microsoft 365 64-bit trên Windows 11), add-in đã có trong COM Add-ins chưa. Kèm vài dòng cuối của %LOCALAPPDATA%\Gotchu\addin.log nếu có.
+      placeholder: Windows 11 · Word desktop Microsoft 365 64-bit (16.0.x) · đã thấy Gọt Chữ trong COM Add-ins
     validations:
       required: true
   - type: dropdown
     id: standard
     attributes:
-      label: Chuẩn đang chọn
+      label: Chuẩn / nút đã dùng
       options:
-        - Tự động nhận diện
+        - Tự động nhận diện (Gọt nhanh)
         - Quy định chung (V01–V05)
         - Hành chính / hồ sơ dự án (NĐ 30/2020/NĐ-CP)
         - Học thuật (APA 7)
-        - Không liên quan đến chuẩn (lỗi giao diện/cài đặt)
+        - Tùy chọn & Xem trước / lỗi giao diện / cài đặt
   - type: input
     id: options
     attributes:
       label: Phạm vi & tùy chọn
-      placeholder: Toàn bộ tài liệu · sửa ký tự & dấu câu: bật · thể thức: bật
+      placeholder: Toàn bộ tài liệu · nút “Chỉ vùng chọn”: tắt · sửa ký tự & dấu câu: bật · thể thức: bật
   - type: textarea
     id: input
     attributes:

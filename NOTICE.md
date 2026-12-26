@@ -2,7 +2,7 @@
 
 ## Tác giả dự án
 
-**Gọt Chữ** (tiếng Anh: *Gotchu*) — Word add-in và skill văn bản chuẩn hóa tiếng Việt.
+**Gọt Chữ** (tiếng Anh: *Gotchu*) — COM Add-in cho Microsoft Word (ribbon) và skill văn bản chuẩn hóa tiếng Việt.
 
 - **Tác giả:** Bé Sữa (**BeSuaIT**) — https://github.com/BeSuaIT
 - **Mã nguồn:** https://github.com/BeSuaIT/gotchu
@@ -10,7 +10,7 @@
 
 Gọt Chữ gồm:
 
-1. **Word add-in** trong `src/`, `manifest.xml`, `assets/`, `tests/`, `scripts/` và tài liệu trong `docs/`: do Bé Sữa (BeSuaIT) viết.
+1. **COM Add-in cho Microsoft Word** (C# / .NET Framework 4.8, ribbon + hộp thoại WinForms) trong `src/`, `scripts/`, `assets/` và tài liệu trong `docs/`: do Bé Sữa (BeSuaIT) viết.
 2. **Skill văn bản độc lập** trong `skill/` (chỉ gồm Markdown, không có script): phỏng theo và chỉnh sửa từ `viet-style` (xem dưới).
 
 ## Nội dung phỏng theo viet-style
@@ -32,7 +32,7 @@ Gọt Chữ gồm:
 
 - **Nghị định 30/2020/NĐ-CP** ngày 30/12/2020 của Chính phủ Việt Nam về công tác văn thư (bao gồm thể thức, kỹ thuật trình bày văn bản hành chính tại Phụ lục I, viết hoa tại Phụ lục II, chữ viết tắt và mẫu trình bày tại Phụ lục III) là văn bản pháp quy của Nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam. Gọt Chữ chỉ tóm tắt, hệ thống hóa và hướng dẫn áp dụng, không thay thế văn bản gốc. Khi cần tra cứu pháp lý, dùng toàn văn Nghị định và các văn bản sửa đổi, bổ sung, thay thế (nếu có).
 - **APA 7** là chuẩn của American Psychological Association. Tài liệu trong `skill/references/apa-7.md` là phần tóm tắt do Gọt Chữ biên soạn từ hướng dẫn công khai trên https://apastyle.apa.org, không sao chép cẩm nang *Publication Manual of the American Psychological Association* (7th ed.). APA và các nhãn hiệu liên quan là tài sản của American Psychological Association.
-- **Microsoft Word** và Office là nhãn hiệu của Microsoft Corporation. Gọt Chữ là tiện ích độc lập, không phải sản phẩm chính thức của Microsoft.
+- **Microsoft Word** và Office là nhãn hiệu của Microsoft Corporation. Gọt Chữ là tiện ích độc lập, không phải sản phẩm chính thức của Microsoft. Bản phát hành không phân phối lại DLL của Microsoft; bộ Primary Interop Assemblies (PIAs) Office chỉ được dùng làm tham chiếu lúc build từ bản Office đã cài trên máy.
 
 ## Giấy phép
 

@@ -8,18 +8,20 @@
 
 ## Mô hình bảo mật
 
-- Gọt Chữ là **trang tĩnh** (HTML/CSS/JS thuần) chạy trong task pane của Microsoft Word, được phục vụ bởi GitHub Pages. Không có máy chủ ứng dụng, cơ sở dữ liệu hay API backend của dự án.
-- Add-in không thu thập, không lưu và không truyền nội dung tài liệu ra ngoài máy người dùng. Không có analytics, cookie hay mã theo dõi của bên thứ ba.
-- Mã nguồn tải Office.js từ CDN chính thức của Microsoft (`appsforoffice.microsoft.com`). Không tải script từ nguồn khác.
-- Manifest chỉ yêu cầu quyền `ReadWriteDocument` để đọc/ghi tài liệu đang mở.
-- Gọt Chữ không dùng `eval`, không chèn dữ liệu tài liệu vào DOM bằng `innerHTML`; văn bản xem trước được gán bằng `textContent`.
-- Toàn bộ quy tắc nằm trong mã nguồn công khai; bạn có thể tự build và host bản riêng.
+- Gọt Chữ là **COM Add-in gốc cho Microsoft Word** (C# / .NET Framework 4.8, Windows x64), đóng gói trong một DLL duy nhất (`Gotchu.AddIn.dll`). Không có backend, không có API từ xa, không tải mã từ mạng khi chạy.
+- Cài đặt theo từng người dùng: DLL được sao chép vào `%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.dll`; đăng ký COM và COM Add-in chỉ ghi trong `HKCU` (không cần quyền Administrator, không sửa `HKLM`).
+- Add-in không thu thập, không lưu và không truyền nội dung tài liệu ra ngoài máy. Không có analytics, cookie hay mã theo dõi của bên thứ ba.
+- Không có kết nối mạng tự động. Chỉ khi người dùng bấm các nút **Quy tắc & giới hạn / Hướng dẫn cài đặt / Báo lỗi**, add-in mới mở URL GitHub tương ứng bằng trình duyệt mặc định.
+- Log chẩn đoán `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi thời điểm nạp/ngắt add-in và thông báo lỗi kỹ thuật; **không ghi văn bản tài liệu**. Log tự cắt khi vượt 128 KB.
+- Không dùng `eval`, không nạp script động, không tải DLL phụ từ mạng.
+- Toàn bộ mã nguồn công khai; bạn có thể tự build từ mã nguồn bằng `scripts\build.ps1` thay vì dùng gói có sẵn.
 
 ## Rủi ro cần lưu ý
 
-- **Thay đổi tài liệu là trực tiếp.** Hãy lưu bản sao trước khi áp dụng. `Ctrl+Z` không phải lúc nào cũng hoàn tác hết thay đổi thể thức (xem `docs/QUY-TAC.md` và `docs/CAI-DAT.md`).
-- **GitHub Pages và CDN Microsoft** là dịch vụ bên thứ ba; nhật ký truy cập máy chủ của họ (địa chỉ IP, thời điểm tải trang) do họ quản lý theo chính sách của họ. Nội dung tài liệu Word không nằm trong các yêu cầu mạng đó.
-- **Add-in tải từ manifest:** chỉ cài `manifest.xml` từ nguồn bạn tin cậy. Manifest trỏ tới tên miền nào thì Word tải mã từ tên miền đó.
+- **Add-in sửa trực tiếp tài liệu đang mở.** Mỗi lần Gọt được gom vào một bước hoàn tác “Gọt Chữ” (`UndoRecord`), nhưng vẫn nên lưu bản sao trước khi xử lý tài liệu quan trọng.
+- **Chỉ cài DLL từ nguồn tin cậy.** DLL COM Add-in chạy trong tiến trình Word với đầy đủ quyền của người dùng; một bản build bị sửa có thể đọc/ghi tài liệu và tệp mà người dùng có quyền truy cập. Đối chiếu mã nguồn hoặc tự build nếu không chắc.
+- **Gói phát hành không được ký số code-signing** (trừ khi bạn tự ký bằng chứng chỉ của mình): Windows SmartScreen có thể cảnh báo khi tải zip/DLL từ Internet. Chỉ bỏ qua cảnh báo nếu bạn tin nguồn phát hành.
+- **Office PIAs** chỉ là phụ thuộc lúc build; bản phát hành không phân phối lại DLL của Microsoft.
 
 ## Báo cáo lỗ hổng
 

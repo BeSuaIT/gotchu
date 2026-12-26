@@ -1,8 +1,11 @@
-node_modules/
 dist/
+*.user
+*.suo
+.vs/
+bin/
+obj/
 *.log
+*.zip
+node_modules/
 .DS_Store
 Thumbs.db
-.vscode/
-.idea/
-*.local

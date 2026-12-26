@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="OnRibbonLoaded">
+  <ribbon>
+    <tabs>
+      <tab idMso="TabHome">
+        <group id="GotchuHomeGroup" label="Gọt Chữ">
+          <button id="btnHomeQuick" label="Gọt nhanh" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Gọt nhanh (tự động nhận diện)"
+                  supertip="Tự nhận diện chuẩn (Quy định chung / Hành chính NĐ 30 / APA 7), sửa ký tự, dấu câu và áp dụng thể thức phù hợp cho toàn bộ tài liệu (hoặc vùng chọn nếu bật &quot;Chỉ vùng chọn&quot;)."/>
+          <toggleButton id="btnHomeSelection" label="Chỉ vùng chọn" size="large" getImage="GetImage" getPressed="GetPressed" onAction="OnToggle"
+                        screentip="Chỉ áp dụng cho vùng chọn"
+                        supertip="Bật: các nút Gọt chỉ xử lý vùng đang bôi đen. Tắt: xử lý toàn bộ tài liệu."/>
+          <button id="btnHomeOptions" label="Tùy chọn…" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Tùy chọn &amp; Xem trước"
+                  supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng và xem trước kết quả trước khi Gọt."/>
+        </group>
+      </tab>
+      <tab id="tabGotchu" label="Gọt Chữ" insertAfterMso="TabHome">
+        <group id="grpQuick" label="Gọt nhanh">
+          <button id="btnQuick" label="Gọt nhanh" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Gọt nhanh (tự động nhận diện)"
+                  supertip="Tự nhận diện chuẩn rồi sửa ký tự, dấu câu và áp dụng thể thức phù hợp. Toàn bộ tài liệu hoặc vùng chọn tùy nút &quot;Chỉ vùng chọn&quot;."/>
+          <toggleButton id="btnToggleSelection" label="Chỉ vùng chọn" size="large" getImage="GetImage" getPressed="GetPressed" onAction="OnToggle"
+                        screentip="Chỉ áp dụng cho vùng chọn"
+                        supertip="Bật: các nút Gọt chỉ xử lý vùng đang bôi đen. Tắt: xử lý toàn bộ tài liệu."/>
+          <button id="btnOptions" label="Tùy chọn &amp; Xem trước…" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Tùy chọn &amp; Xem trước"
+                  supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được."/>
+        </group>
+        <group id="grpStandards" label="Gọt theo chuẩn">
+          <button id="btnGeneral" label="Quy định chung" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Quy định chung (V01–V05)"
+                  supertip="Chỉ sửa ký tự &amp; dấu câu theo Quy định chung: gạch dài, nháy cong, “&amp;” → “và”, bỏ phẩy trước “và”, trích lồng. Không đổi trang, lề, phông."/>
+          <button id="btnAdmin" label="Hành chính (NĐ 30)" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Hành chính &amp; hồ sơ dự án — Nghị định 30/2020/NĐ-CP"
+                  supertip="Sửa ký tự, dấu câu và áp dụng thể thức Nghị định 30: A4, lề chuẩn, Times New Roman 14, giãn dòng 1,5, các khối Quốc hiệu / Tiêu ngữ / Số, ký hiệu / Nơi nhận…, số trang ẩn trang đầu."/>
+          <button id="btnApa" label="APA 7" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Học thuật — APA 7"
+                  supertip="Nháy cong, khoảng số dùng en dash, giữ “&amp;” trong trích dẫn; A4, lề 2,54 cm, Times New Roman 12, giãn dòng đôi, thụt treo mục tài liệu tham khảo, số trang góc trên phải."/>
+        </group>
+        <group id="grpHelp" label="Thông tin">
+          <button id="btnRules" label="Quy tắc &amp; giới hạn" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Quy tắc &amp; giới hạn"
+                  supertip="Mở tài liệu quy tắc chi tiết trên GitHub (docs/QUY-TAC.md)."/>
+          <button id="btnGuide" label="Hướng dẫn cài đặt" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Hướng dẫn cài đặt &amp; sử dụng"
+                  supertip="Mở hướng dẫn cài đặt, xử lý sự cố trên GitHub (docs/CAI-DAT.md)."/>
+          <button id="btnIssues" label="Báo lỗi" size="large" getImage="GetImage" onAction="OnAction"
+                  screentip="Báo lỗi / đề xuất"
+                  supertip="Mở trang Issues của dự án trên GitHub. Đừng đăng thông tin cá nhân hoặc văn bản nhạy cảm."/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

@@ -76,18 +76,16 @@ Bộ chuyển nháy là máy trạng thái theo từng đoạn:
 | Lề | Trên 2,0 cm; dưới 2,0 cm; trái 3,0 cm; phải 1,6 cm | Mặc định trong khoảng Nghị định cho phép (trên/dưới 2–2,5 cm; trái 3–3,5 cm; phải 1,5–2 cm) |
 | Phông chữ | Times New Roman, màu đen | Nghị định |
 | Cỡ chữ nền | 14 pt (một số khối 11–13 pt theo quy định) | Bộ cỡ mặc định (a) |
-| Giãn dòng thân bài | 1,5 dòng (`lineSpacing = 18` trong Word JS API); cách đoạn sau 6 pt; thụt đầu dòng 1 cm | Trong khoảng cho phép (đơn đến 1,5 dòng; cách đoạn tối thiểu 6 pt; thụt 1–1,27 cm) |
+| Giãn dòng thân bài | 1,5 dòng (`LineSpacingRule = 1` trong Word Object Model); cách đoạn sau 6 pt; thụt đầu dòng 1 cm | Trong khoảng cho phép (đơn đến 1,5 dòng; cách đoạn tối thiểu 6 pt; thụt 1–1,27 cm) |
 | Số trang | Canh giữa lề trên, Times New Roman 13, ẩn trang đầu, bắt đầu từ 1 | Nghị định |
 | Khoảng cách header/footer | 1,0 cm | Lựa chọn của Gọt Chữ |
 
-Điều kiện áp dụng phần trang & số trang:
+Điều kiện áp dụng phần trang & số trang (add-in là COM native trên Word desktop nên luôn có đủ Word Object Model, không phụ thuộc API set):
 
-- Chỉ áp dụng khi phạm vi là **toàn bộ tài liệu** và máy hỗ trợ `WordApiDesktop 1.3`.
-- Chỉ tự thêm số trang khi tài liệu có **đúng 1 section**, header/footer (primary + first page của cả header và footer) **đang trống**, và máy hỗ trợ `WordApi 1.5`.
-- Nếu header/footer đã có nội dung: giữ nguyên tất cả, không đổi `differentFirstPageHeaderFooter`, không thêm số trang; ghi chú rõ.
-- Nếu tài liệu nhiều section: đổi khổ giấy/lề cho mọi section nếu API hỗ trợ, nhưng giữ nguyên header/footer và không tự thêm số trang; ghi chú rõ.
-- Nếu áp dụng cho **vùng chọn**: không đổi khổ giấy/lề/số trang; chỉ định dạng các đoạn giao với vùng chọn.
-- Khi Word thiếu API: bỏ qua phần tương ứng, vẫn làm phần còn lại, ghi chú trong kết quả.
+- Chỉ áp dụng khi phạm vi là **toàn bộ tài liệu**. Khi áp dụng cho **vùng chọn**: không đổi khổ giấy/lề/số trang; chỉ định dạng các đoạn giao với vùng chọn.
+- Chỉ tự thêm số trang khi tài liệu có **đúng 1 section** và header/footer (primary + first page của cả header và footer) **đang trống**.
+- Nếu header/footer đã có nội dung: giữ nguyên tất cả, không đổi `DifferentFirstPageHeaderFooter`, không thêm số trang; ghi chú rõ.
+- Nếu tài liệu nhiều section: đổi khổ giấy/lề cho mọi section, nhưng giữ nguyên header/footer và không tự thêm số trang; ghi chú rõ.
 
 ### 3.2. Các khối được nhận diện và định dạng
 
@@ -115,7 +113,7 @@ Các khối dưới đây chỉ xét **đoạn cấp thân tài liệu** (không
 
 **Không tự động (cố ý):**
 
-- Đường kẻ ngang dưới Quốc hiệu/Tiêu ngữ/tên cơ quan/trích yếu (Word API không có thuộc tính viền đoạn đơn giản; Gọt Chữ không chèn đối tượng lạ để tránh phá cấu trúc).
+- Đường kẻ ngang dưới Quốc hiệu/Tiêu ngữ/tên cơ quan/trích yếu (add-in không chèn thêm bảng, shape hay đối tượng lạ để tránh phá cấu trúc tài liệu).
 - Bố cục hai cột trên/dưới kiểu mẫu Nghị định (tên cơ quan bên trái – Quốc hiệu bên phải; chữ ký bên phải – Nơi nhận bên trái). Gọt Chữ định dạng trên dòng hiện có, không tự tạo bảng/khung.
 - Khung độ mật, khung mức độ khẩn, dấu chỉ phạm vi lưu hành, địa chỉ cơ quan ở chân trang, ký hiệu người soạn thảo/số lượng bản.
 - Chức vụ và họ tên người ký (không đủ tin cậy để đoán; chỉ nhận diện dòng quyền hạn `TM./KT./…`).
@@ -138,10 +136,10 @@ Nghị định cho phép các khoảng: lề trên và dưới 20–25 mm, lề 
 | Phông chữ nền | Times New Roman 12, màu đen |
 | Giãn dòng | Đôi (`lineSpacing = 24`), trước 0, sau 0 |
 | Canh lề thân bài | Trái (không canh đều), thụt đầu dòng 1,27 cm, trái 0, phải 0 |
-| Mục tài liệu tham khảo | Dòng tiêu đề (xem 4.2): canh giữa, in đậm; mục sau đó: thụt treo 1,27 cm (`leftIndent = 36`, `firstLineIndent = -36`), canh trái, giãn dòng đôi |
+| Mục tài liệu tham khảo | Dòng tiêu đề (xem 4.2): canh giữa, in đậm; mục sau đó: thụt treo 1,27 cm (`LeftIndent = 36 pt`, `FirstLineIndent = -36 pt`), canh trái, giãn dòng đôi |
 | Số trang | Góc trên bên phải, Times New Roman 12, hiển thị mọi trang (`differentFirstPageHeaderFooter = false`) |
 
-Điều kiện áp dụng trang & số trang giống mục 3.1: chỉ khi toàn bộ tài liệu, đúng 1 section, header/footer trống, và host hỗ trợ API tương ứng.
+Điều kiện áp dụng trang & số trang giống mục 3.1: chỉ khi toàn bộ tài liệu, đúng 1 section và header/footer trống.
 
 ### 4.2. Các khối được nhận diện
 
@@ -149,7 +147,7 @@ Nghị định cho phép các khoảng: lề trên và dưới 20–25 mm, lề 
 | --- | --- | --- |
 | Tiêu đề danh mục tài liệu tham khảo | Khóa khớp `tai lieu tham khao`, `danh muc tai lieu tham khao`, `danh muc tham khao`, `references`, `reference list` | Canh giữa, in đậm, không nghiêng, thụt đầu dòng 0, trái 0, giãn dòng đôi, trước/sau 0. Bật trạng thái “đang trong danh mục tham khảo”. |
 | Mục tài liệu tham khảo | Mọi đoạn cấp thân sau tiêu đề danh mục, cho đến khi gặp `Phụ lục` / `Appendix` / `Appendices` | Canh trái, thụt treo 1,27 cm, trái 1,27 cm, phải 0, giãn dòng đôi, trước/sau 0. Kể cả dòng trống giữa các mục cũng được định dạng thụt treo (vô hại). |
-| Đoạn đã canh giữa hoặc in đậm toàn đoạn (ngoài danh mục) | `paragraph.alignment = Centered` hoặc `paragraph.font.bold = true` (không phải “mixed”) | Coi là tiêu đề: giữ nguyên canh lề/thụt dòng hiện có, chỉ chuẩn hóa phông nền TNR 12, giãn dòng đôi, trước/sau 0. Không tự đổi thành canh giữa hay in đậm. |
+| Đoạn đã canh giữa hoặc in đậm toàn đoạn (ngoài danh mục) | `Alignment = wdAlignParagraphCenter` (1) hoặc `Range.Font.Bold = -1` (không phải `9999999` mixed) | Coi là tiêu đề: giữ nguyên canh lề/thụt dòng hiện có, chỉ chuẩn hóa phông nền TNR 12, giãn dòng đôi, trước/sau 0. Không tự đổi thành canh giữa hay in đậm. |
 | Phụ lục / Appendix / Appendices (sau danh mục) | Khóa khớp chính xác | Kết thúc trạng thái danh mục; giữ canh lề/thụt dòng hiện có (như tiêu đề), chuẩn hóa phông/giãn dòng/trước sau. Các đoạn sau đó trở lại thân bài APA. |
 | Thân bài APA | Các đoạn cấp thân còn lại (kể cả dòng trống) | Canh trái, thụt đầu dòng 1,27 cm, trái 0, phải 0, giãn dòng đôi, trước/sau 0; giữ nguyên in đậm/nghiêng cục bộ. |
 
@@ -159,33 +157,36 @@ Nghị định cho phép các khoảng: lề trên và dưới 20–25 mm, lề 
 - Nội dung trích dẫn trong bài, danh mục tài liệu tham khảo (thứ tự, in nghiêng tên sách/tạp chí, DOI, `et al.`, `&`, dấu câu quanh nháy) — nằm trong skill văn bản và cần người dùng/người kiểm tra đối chiếu.
 - Bảng, hình, ghi chú bảng/hình, phụ lục, chú thích cuối.
 - Chuyển động dấu câu vào/ra trong nháy: add-in chỉ đổi ký tự nháy, không tự dời dấu phẩy/chấm câu.
-- Tiêu đề in đậm một phần hoặc đoạn thân có cụm in đậm đầu câu: `paragraph.font.bold` trả về “mixed”, nên đoạn đó vẫn được xử lý như thân bài (tốt); nhưng đoạn thân **in đậm toàn bộ** sẽ bị coi là tiêu đề và bỏ thụt đầu dòng. Kiểm tra lại nếu bạn in đậm cả đoạn.
+- Tiêu đề in đậm một phần hoặc đoạn thân có cụm in đậm đầu câu: `Range.Font.Bold` trả về `9999999` (mixed), nên đoạn đó vẫn được xử lý như thân bài (tốt); nhưng đoạn thân **in đậm toàn bộ** sẽ bị coi là tiêu đề và bỏ thụt đầu dòng. Kiểm tra lại nếu bạn in đậm cả đoạn.
 - Trường hợp tiêu đề danh mục viết khác (ví dụ “Tài liệu tham khảo chính”, “Works Cited”) không được nhận diện.
 
 ### 4.3. Vì sao add-in giữ `&` trong APA?
 
 APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong danh mục tài liệu tham khảo; dùng “and” (tiếng Anh) hoặc “và” (tiếng Việt) trong câu văn xuôi tường thuật. Vì add-in không đủ tin cậy để phân biệt mọi vị trí trích dẫn với văn xuôi có tên riêng, chế độ APA **không thay `&` nào**. Nếu câu văn xuôi tiếng Việt của bạn lỡ viết `&` (ví dụ “Nguyễn & Trần cho rằng…”), hãy sửa tay thành “và”; skill văn bản sẽ nhắc.
 
-## 5. Vì sao dùng diff và Word search?
+## 5. Vì sao dùng diff rồi sửa theo toạ độ `Range`?
 
-1. `normalizeText()` tạo văn bản đích cho từng đoạn (thuần JS).
-2. `diffHunks()` (Myers diff theo ký tự) tìm các đoạn ký tự tối thiểu cần thay đổi giữa văn bản cũ và mới, thay vì thay cả đoạn.
-3. Với mỗi đoạn cần sửa, `word-adapter.js` dùng `paragraph.search(oldSub)` để lấy `Word.Range` của đúng đoạn ký tự cần đổi, ưu tiên khớp theo vị trí ký tự tuyệt đối (`paragraphRange.start + hunk.start`), lùi về thứ tự xuất hiện nếu toạ độ không khớp.
-4. Các thay đổi được xếp từ cuối tài liệu về đầu để toạ độ phía trước không bị xê dịch; mỗi hunk thay bằng `range.insertText(newText, 'Replace')` hoặc xóa bằng `range.delete()` với hunk rỗng.
-5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu. Nếu bất kỳ hunk nào không tìm thấy range tương ứng, toàn bộ thao tác dừng trước khi ghi và báo lỗi.
+1. `Normalizer.NormalizeText()` tạo văn bản đích cho từng đoạn (C# thuần, không gọi Word).
+2. `Diff.Hunk()` (Myers diff theo ký tự, cắt tiền tố/hậu tố chung trước) tìm các đoạn ký tự tối thiểu cần thay đổi giữa văn bản cũ và mới, thay vì thay cả đoạn.
+3. `WordAdapter.Apply()` đọc toàn bộ dữ liệu cần thiết trước (đoạn, văn bản, `Range.Start`, canh lề, in đậm, section, header/footer), rồi **kiểm tra từng hunk**: tạo `doc.Range(start + hunk.Start, start + hunk.End)` và so `Range.Text` với đúng chuỗi cũ. Nếu lệch (field, content control, tracked changes…), add-in ném lỗi và **dừng trước khi ghi bất cứ thay đổi nào**.
+4. Chỉ sau khi tất cả hunk khớp, add-in mới bắt đầu ghi trong một `UndoRecord` (“Gọt Chữ”):
+   - sửa ký tự từ **cuối tài liệu về đầu** để toạ độ các hunk phía trước không đổi; hunk thay bằng `Range.Text = chuỗiMới` hoặc `Range.Delete()` nếu rỗng;
+   - sau đó mới định dạng đoạn, trang và header (đọc lại collection đoạn sau khi sửa chữ).
+5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu. Toàn bộ thay đổi (ký tự + định dạng + trang + header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó.
 
-**Kiểm thử:** `tests/diff.test.mjs` kiểm tra diff bằng 250 cặp chuỗi ngẫu nhiên và các ca vượt ranh giới run; `tests/normalize.test.mjs` kiểm tra V01–V05, APA, idempotent; `tests/format-plan.test.mjs` kiểm tra kế hoạch thể thức; `tests/detect.test.mjs` kiểm tra nhận diện. Word adapter được kiểm tra kiểu bằng TypeScript với `@types/office-js` và đã được kiểm chứng thủ công trong Word desktop (Microsoft 365 trên Windows) trong quá trình phát triển 1.0.0; xem mục 6 của [`KIEN-TRUC.md`](KIEN-TRUC.md).
+**Kiểm thử:** `src/Gotchu.Tests/Program.cs` gồm 40 kiểm thử C#: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị. WordAdapter được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
 
 ## 6. Bảo mật & quyền riêng tư
 
 - Không backend, không telemetry, không lưu nội dung tài liệu.
-- Toàn bộ xử lý văn bản chạy trong task pane (WebView2/WKWebView) và Word trên máy.
-- Chỉ tải Office.js từ CDN Microsoft; không dùng thư viện bên thứ ba ở runtime.
+- Toàn bộ xử lý chạy trong tiến trình Word trên máy; add-in là DLL .NET Framework 4.8 đăng ký trong `HKCU` (không cần quyền Admin).
+- Không có kết nối mạng tự động; chỉ mở trình duyệt tới GitHub khi người dùng bấm các nút **Quy tắc / Hướng dẫn / Báo lỗi**.
+- Log `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi sự kiện nạp/ngắt và lỗi kỹ thuật, không ghi văn bản tài liệu.
 - Khi báo lỗi công khai, xóa thông tin nhạy cảm khỏi văn bản mẫu.
 
 ## 7. Danh sách kiểm tra trước khi Gọt
 
-- [ ] Đã lưu bản sao tài liệu (`Ctrl+S` / **Save a Copy**).
+- [ ] Đã lưu bản sao tài liệu (`Ctrl+S` / **Save a Copy**) — khuyến nghị, dù mỗi lần Gọt đều hoàn tác được bằng một lần `Ctrl+Z`.
 - [ ] Đã chọn đúng chuẩn (hoặc kiểm tra lại chuẩn tự động nhận diện bằng **Xem trước**).
 - [ ] Đã chọn đúng phạm vi (toàn bộ hay vùng chọn).
 - [ ] Với tài liệu có nhiều tên riêng tiếng Anh, trích dẫn lồng hoặc mã số dạng `số-số`: đã xem trước các chỗ đổi.
