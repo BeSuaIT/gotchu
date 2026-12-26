@@ -1,217 +1,229 @@
-# Kiến trúc
+﻿# Kiến trúc
 
 ## 1. Tổng quan
 
-Gọt Chữ gồm **COM Add-in gốc cho Microsoft Word** viết bằng C# trên .NET Framework 4.8, **bộ cài WinForms một tệp có tự cập nhật** và **skill văn bản độc lập**. Không có task pane, không có Node.js, không có backend; add-in không có dependency runtime ngoài .NET Framework và Office.
+Gọt Chữ 2.0 là bộ công cụ **native C++ / Win32** cho Microsoft Word, gồm:
+
+- **COM Add-in native** (một DLL cho Word 32-bit, một DLL cho Word 64-bit) — không dùng .NET Framework, không dùng Office PIAs;
+- **bộ cài native một tệp** `Gotchu-Setup-<version>.exe` (Win32 x86, static CRT) nhúng sẵn cả hai DLL, tự cập nhật qua GitHub Releases;
+- **skill văn bản độc lập** trong `skill/` (chỉ Markdown).
+
+Add-in chạy trên **Word 2007–365** (32-bit & 64-bit) và **Windows 7 SP1 trở lên**. Không có .NET, không có runtime ngoài, không có backend.
 
 ```text
-┌───────────────────────── Microsoft Word (desktop, Windows x64) ─────────────────────────┐
-│  Ribbon: tab Home → nhóm “Gọt Chữ”  +  tab riêng “Gọt Chữ”                             │
-│     ▲ customUI XML (nhúng trong DLL, chọn bản vi/en theo ngôn ngữ)                     │
-│     │ IRibbonExtensibility.GetCustomUI / callbacks: OnAction, OnToggle, GetPressed,     │
-│     │ GetImage, OnRibbonLoaded                                                         │
-│  ┌──┴──────────────────────── Gotchu.AddIn.dll (COM, HKCU) ──────────────────────────┐ │
-│  │ GotchuAddIn                                                                        │ │
-│  │   ├─ IDTExtensibility2 (OnConnection / OnDisconnection)                            │ │
-│  │   ├─ ribbon callbacks + trạng thái static (app, ribbon, UseSelection)              │ │
-│  │   ├─ ResultForm, OptionsForm (WinForms, dùng chung icon Gọt Chữ)                   │ │
-│  │   ├─ Localization (chuỗi giao diện vi/en) · RibbonResources · UiHelpers · Log     │ │
-│  │   └─ WordAdapter ──► Word Object Model (late binding, dynamic)                     │ │
-│  │          │                                                                         │ │
-│  │          └─► Gotchu.Core (thuần C#, không phụ thuộc Word)                          │ │
-│  │                Normalizer · Diff · Detector · FormatPlanner · Models               │ │
-│  └────────────────────────────────────────────────────────────────────────────────────┘ │
-│                                   │ đọc/ghi tài liệu đang mở                            │
-│                                   ▼                                                     │
-│                         ActiveDocument (body, bảng, section, header)                   │
-└─────────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────── Microsoft Word (desktop, 32-bit hoặc 64-bit) ─────────────────────────────┐
+│  Ribbon: tab Home → nhóm “Gọt Chữ”  +  tab riêng “Gọt Chữ”                                           │
+│     ▲ customUI 2006/01 (tương thích Word 2007–365), chọn bản vi/en theo ngôn ngữ                     │
+│     │ IRibbonExtensibility.GetCustomUI + IDispatch callbacks: OnRibbonLoaded, GetPressed,            │
+│     │ LoadImage, GetImage, OnAction, OnToggle                                                         │
+│  ┌──┴──────────────────── Gotchu.AddIn.x64.dll / .x86.dll (COM in-proc, HKCU) ────────────────────┐  │
+│  │ GotchuAddIn (IDTExtensibility2 + IRibbonExtensibility + IDispatch)                            │  │
+│  │   ├─ trạng thái dùng chung: Application, IRibbonUI, UseSelection (biến toàn cục trong DLL)    │  │
+│  │   ├─ WordAdapter (IDispatch late binding) ──► Word Object Model                               │  │
+│  │   ├─ Dialogs: Tùy chọn & Xem trước, Kết quả (Win32 dialog, GDI, DPI-aware)                    │  │
+│  │   ├─ Localization (chuỗi vi/en), Log (addin.log), icon PNG → IPictureDisp qua GDI+            │  │
+│  │   └─ Gotchu Core (C++ thuần): Normalizer · Diff · Detector · FormatPlanner                    │  │
+│  └────────────────────────────────────────────────────────────────────────────────────────────────┘  │
+│                                   │ đọc/ghi tài liệu đang mở                                           │
+│                                   ▼                                                                     │
+│                         ActiveDocument (body, bảng, section, header)                                   │
+└─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
-Gotchu-Setup-<version>.exe (WinForms, một tệp, nhúng Gotchu.AddIn.dll)
-  ├─ SetupForm        : chọn ngôn ngữ vi/en, trạng thái Word/phiên bản, Cài đặt / Gỡ cài đặt / Đóng
-  ├─ InstallerEngine  : ghi DLL vào %LOCALAPPDATA%\Gotchu + registry HKCU; kiểm tra Word đang chạy / Office x86
-  ├─ UpdateService    : gọi GitHub Releases API, tải bản mới cùng thư mục, xác minh SHA-256, thay thế & thoát
-  └─ SetupStrings     : chuỗi giao diện bộ cài vi/en
+Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll + Gotchu.AddIn.x64.dll)
+  ├─ Setup UI      : chọn ngôn ngữ vi/en, thông tin Word/phiên bản, Cài đặt / Gỡ cài đặt / Đóng,
+  │                  kiểm tra cập nhật (luồng nền) + progress bar
+  ├─ Installer     : ghi DLL vào %LOCALAPPDATA%\Gotchu + registry HKCU ở cả view 64-bit và 32-bit
+  ├─ Updater       : GitHub Releases API qua WinHTTP (TLS 1.2), tải bản mới cùng thư mục,
+  │                  xác minh SHA-256 (BCrypt), helper tạm chờ/xóa bản cũ/mở bản mới
+  └─ SetupStrings  : chuỗi giao diện bộ cài vi/en
 ```
 
-- **Đăng ký:** bộ cài (`InstallerEngine.Install`) hoặc `install.ps1` sao chép DLL vào `%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.dll`, ghi COM registration (mscoree.dll, CodeBase, Class=`Gotchu.AddIn.GotchuAddIn`) và khóa `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` với `LoadBehavior=3`, kèm `HKCU\Software\BeSuaIT\Gotchu` (`Language`, `InstalledVersion`). Không cần quyền Admin, không đụng `HKLM`.
-- **Ribbon:** `GetCustomUI` trả về `ribbon.xml` (tiếng Việt) hoặc `ribbon.en.xml` (tiếng Anh) tùy `HKCU\Software\BeSuaIT\Gotchu\Language` (fallback `CurrentUICulture`, override bằng biến môi trường `GOTCHU_LANG`); cả hai khai báo một nhóm trên `TabHome` và một tab riêng `tabGotchu` với cùng `id`/callback. Ảnh nút lấy từ `GetImage` (icon PNG nhúng, chuyển thành `stdole.IPictureDisp`); cửa sổ WinForms dùng `icon.ico` nhúng.
-- **Phiên bản:** `src\SharedInfo.cs` chứa `AssemblyVersion`/`AssemblyFileVersion`/`AssemblyInformationalVersion` dùng chung cho add-in và bộ cài; scripts build/package/install đọc từ đây.
-- **Skill văn bản:** `skill/` chỉ gồm Markdown, không được add-in gọi lúc chạy; là sản phẩm song song cho trí tuệ nhân tạo soạn/rà văn bản.
+- **Không cần .NET / PIAs:** các interface COM của Office (`IDTExtensibility2`, `IRibbonExtensibility`) được khai báo tối thiểu trong `src/native/addin/com_interfaces.h` với đúng IID và vtable; Word gọi trực tiếp qua COM. Ribbon callbacks được gọi qua `IDispatch::Invoke` (tên hàm trong XML).
+- **Hai kiến trúc DLL:** cùng mã nguồn C++ biên dịch `/LD` cho x86 và x64. Bộ cài ghi cả hai DLL và đăng ký:
+  - view 64-bit: `InprocServer32` → `Gotchu.AddIn.x64.dll`;
+  - view 32-bit (`WOW6432Node`): `InprocServer32` → `Gotchu.AddIn.x86.dll`.
+  Nhờ vậy Word 64-bit nạp DLL x64, Word 32-bit trên Windows 64-bit nạp DLL x86; trên Windows 32-bit chỉ có view mặc định dùng DLL x86.
+- **Ribbon tương thích Word 2007:** dùng namespace `http://schemas.microsoft.com/office/2006/01/customui`, ảnh nút qua `loadImage="LoadImage"` + `image="icon-32.png"` (Word 2007 dùng `loadImage`; Word 2010+ vẫn hỗ trợ). `GetImage` vẫn được cài để tương thích ngược.
+- **Word 2007 và UndoRecord:** `UndoRecord` chỉ có từ Word 2010. `WordAdapter` thử lấy `app.UndoRecord`; nếu Word không hỗ trợ (DISP_E_UNKNOWNNAME/…) thì vẫn tiếp tục ghi bình thường và đánh dấu `UndoGrouped = false` để hộp thoại Kết quả hiển thị ghi chú.
+- **Bộ cài native x86:** chạy được trên Windows 32-bit và 64-bit; dùng `KEY_WOW64_64KEY`/`KEY_WOW64_32KEY` để ghi đúng cả hai view registry. Không phụ thuộc .NET/VC++ Runtime (liên kết static CRT `/MT`).
+- **Phiên bản:** `src/native/version.h` (dùng cho add-in, bộ cài, resource và script build/package/install).
 
 ## 2. Các module
 
-| Tệp | Vai trò | Phụ thuộc |
-| --- | --- | --- |
-| `src/SharedInfo.cs` | Phiên bản assembly dùng chung (AddIn + Setup). | Không |
-| `src/Gotchu.Core/Models.cs` | `StandardId`, `Counts`, `Hunk`, `ParagraphStyle`, `PageLayoutSpec` (A4/lề/cỡ chữ/số trang), `LayoutPlan`, `DetectionResult`, `Labels`. | Không |
-| `src/Gotchu.Core/Normalizer.cs` | V01–V05 và quy tắc APA: gạch dài, nháy cong (máy trạng thái), `&` → “và”, bỏ phẩy trước “và”, khoảng số en dash. `NormalizeText`, `NormalizeBlock`. | Không |
-| `src/Gotchu.Core/Diff.cs` | Myers diff theo ký tự (cắt tiền tố/hậu tố chung trước) → `List<Hunk>`. | Không |
-| `src/Gotchu.Core/Detector.cs` | Nhận diện heuristic `General` / `Admin` / `Apa` theo điểm tín hiệu; `FoldVietnamese`. | Không |
-| `src/Gotchu.Core/FormatPlanner.cs` | `PlanAdmin`, `PlanApa`, `MatchKey`, `CleanText`: biến danh sách đoạn thành danh sách `ParagraphStyle` + thống kê + ghi chú. | `Models`, `Detector` |
-| `src/Gotchu.AddIn/AddIn.cs` | COM Add-in: `IDTExtensibility2`, `IRibbonExtensibility`, callbacks ribbon, điều phối `RunQuick` / `RunPreset` / `ShowOptions` / `OpenUrl`. | PIAs Office, WinForms |
-| `src/Gotchu.AddIn/WordAdapter.cs` | Đọc snapshot tài liệu; lập kế hoạch; kiểm tra toạ độ; ghi trong `UndoRecord`; định dạng đoạn, trang, header số trang. | PIAs, `Gotchu.Core` |
-| `src/Gotchu.AddIn/ResultForm.cs` | Hộp thoại kết quả (RichTextBox + tóm tắt + footer hoàn tác). | WinForms |
-| `src/Gotchu.AddIn/OptionsForm.cs` | Hộp thoại Tùy chọn & Xem trước (chuẩn, phạm vi, quy tắc, preview, Áp dụng). | WinForms, `WordAdapter` (chỉ đọc) |
-| `src/Gotchu.AddIn/Localization.cs` | Bảng chuỗi vi/en cho add-in; `T`/`F`, nhãn chuẩn/phạm vi/kiểu khối, lý do nhận diện, đọc ngôn ngữ từ registry. | — |
-| `src/Gotchu.AddIn/RibbonResources.cs`, `UiHelpers.cs`, `Log.cs`, `AssemblyInfo.cs` | Nạp resource nhúng (ribbon theo ngôn ngữ, PNG, icon), chuyển ảnh sang IPictureDisp, owner window / MessageBox, log chẩn đoán, metadata COM. | — |
-| `src/Gotchu.AddIn/Resources/` | `ribbon.xml`, `ribbon.en.xml`, `icon-16/32/64.png`, `icon.ico` (nhúng làm resource). | — |
-| `src/Gotchu.Tests/Program.cs` | Bộ kiểm thử C# chạy bằng exe, không cần framework test ngoài. | `Gotchu.Core` |
-| `src/Gotchu.Setup/Program.cs` | Điểm vào của bộ cài WinForms. | WinForms |
-| `src/Gotchu.Setup/SetupForm.cs` | Giao diện bộ cài: chọn ngôn ngữ, thông tin phiên bản/Word/trạng thái cài đặt, Cài đặt / Gỡ cài đặt, khu vực cập nhật + progress bar. | `InstallerEngine`, `UpdateService`, `SetupStrings` |
-| `src/Gotchu.Setup/InstallerEngine.cs` | Cài/gỡ per-user: payload DLL nhúng → `%LOCALAPPDATA%\Gotchu`, registry COM + Add-in + `HKCU\Software\BeSuaIT\Gotchu`; phát hiện Word đang chạy và Office x86. | `Microsoft.Win32` |
-| `src/Gotchu.Setup/UpdateService.cs` | Đọc JSON GitHub Releases API, so sánh phiên bản, chọn asset `Gotchu-Setup-*.exe`, tải về cùng thư mục, xác minh SHA-256, chạy helper PowerShell ẩn để xóa bản cũ và mở bản mới. | `HttpClient`, `WebClient`, `JavaScriptSerializer`, `PowerShell` |
-| `src/Gotchu.Setup/SetupStrings.cs` | Chuỗi giao diện bộ cài vi/en. | — |
-| `scripts/build.ps1` | Biên dịch bằng `csc.exe` (.NET Framework 4.x), tìm PIAs Office, nhúng resource. | — |
-| `scripts/build-setup.ps1` | Build add-in (nếu cần) rồi biên dịch `Gotchu-Setup-<version>.exe` (nhúng DLL + icon) và tạo `.sha256`. | — |
-| `scripts/test.ps1` | Chạy `dist\Gotchu.Tests.exe`. | — |
-| `scripts/install.ps1` / `uninstall.ps1` | Cài/gỡ COM Add-in trong HKCU (script dự phòng). | — |
-| `scripts/package.ps1` | Đóng gói zip phát hành (kèm `Gotchu-Setup-<version>.exe` + `.sha256`). | — |
+| Tệp | Vai trò |
+| --- | --- |
+| `src/native/version.h` | Phiên bản dùng chung (2.0.0) + macro cho RC/C++. |
+| `src/native/core/text_util.h` | Phân loại ký tự Unicode (chữ, số, khoảng trắng, dấu kết hợp), chuẩn hóa hoa/thường, trim, `formatString`. |
+| `src/native/core/gotchu_core.h` | Kiểu dữ liệu: `StandardId`, `Counts`, `Hunk`, `ParagraphStyle`, `ParagraphInfo`, `LayoutPlan`, `NormalizeResult`, `DetectionResult`, `PageLayoutSpec`. |
+| `src/native/core/normalizer.cpp` | V01–V05 & APA: gạch dài, nháy cong (máy trạng thái), `&` → “và”, bỏ phẩy trước “và”, khoảng số en dash, bảo vệ số điện thoại; `normalizeText`, `normalizeBlock`. |
+| `src/native/core/diff.cpp` | Myers diff theo ký tự → `std::vector<Hunk>`. |
+| `src/native/core/detector.cpp` | `foldVietnamese` (FoldStringW + bỏ dấu kết hợp + đ→d), nhận diện heuristic `General`/`Admin`/`Apa` theo điểm tín hiệu. |
+| `src/native/core/format_planner.cpp` | `cleanText`, `matchKey`, `planAdmin`, `planApa`, `PageLayoutSpec::forStandard`, nhãn tiếng Việt. |
+| `src/native/addin/com_interfaces.h` | Định nghĩa `IDTExtensibility2` (dual, IID B65AD801…), `IRibbonExtensibility` (dual, IID 000C0396…), `IPictureDisp` IID, hằng enum. |
+| `src/native/addin/dispatch.h/.cpp` | Helper late binding: `Var` (RAII VARIANT), `getProp`, `putProp`, `call`, `invokeDirect`; xử lý `DISPID_PROPERTYPUT`, `EXCEPINFO`, chuyển kiểu. |
+| `src/native/addin/addin.cpp` | COM object `GotchuAddIn` (IUnknown, IDispatch callbacks, IDTExtensibility2, IRibbonExtensibility), class factory, `DllGetClassObject`, `DllCanUnloadNow`, nạp PNG → `IPictureDisp` bằng GDI+, điều phối hành động ribbon. |
+| `src/native/addin/word_adapter.h/.cpp` | Đọc snapshot tài liệu, lập kế hoạch, kiểm tra toạ độ (fail-closed), ghi trong `UndoRecord`, định dạng đoạn/trang/header số trang; hỗ trợ Word 2007 không có UndoRecord. |
+| `src/native/addin/dialogs.h/.cpp` | Dialog **Kết quả** và **Tùy chọn & Xem trước** (Win32 dialog tạo động, tự scale DPI, icon Gọt Chữ). |
+| `src/native/addin/localization.h/.cpp` | Bảng chuỗi vi/en cho add-in, `applyFromRegistry` (`GOTCHU_LANG` → registry → ngôn ngữ Windows), dịch ghi chú/lý do nhận diện. |
+| `src/native/addin/log.cpp` | Ghi `%LOCALAPPDATA%\Gotchu\addin.log` (tối đa 128 KB, không ghi nội dung tài liệu). |
+| `src/native/addin/resources/` | `ribbon.xml`, `ribbon.en.xml` (namespace 2006/01, `loadImage`), `icon-16/32/64.png`, `icon.ico`. |
+| `src/native/addin/addin.rc`, `addin.def` | Resource (icon, ribbon, PNG, version info) và export `DllGetClassObject`, `DllCanUnloadNow`. |
+| `src/native/common/util.h/.cpp` | Tiện ích chuỗi/UTF-8, đường dẫn, file, registry, thông báo lỗi Win32/HRESULT, so sánh phiên bản, log. |
+| `src/native/common/ui.h/.cpp` | Màu thương hiệu, font, scale DPI, tạo control, vẽ nền/chữ. |
+| `src/native/setup/setup_ui.cpp` | Giao diện bộ cài + luồng kiểm tra/tải cập nhật nền (PostMessage về UI thread), helper `--apply-update`. |
+| `src/native/setup/installer.h/.cpp` | Cài/gỡ: giải nén payload nhúng, ghi DLL, registry 2 view, dò Word 32/64-bit, kiểm tra Word đang chạy. |
+| `src/native/setup/update.h/.cpp` | JSON parser tối giản, WinHTTP GET/download (TLS 1.2, redirect), SHA-256 (BCrypt), chọn asset `Gotchu-Setup-*.exe`/`.sha256`, helper thay thế. |
+| `src/native/setup/setup_strings.cpp` | Chuỗi giao diện bộ cài vi/en. |
+| `src/native/setup/setup.rc`, `setup.manifest` | Icon, manifest (asInvoker, Common Controls 6, DPI aware, supportedOS Win7–Win11), nhúng payload x86/x64, version info. |
+| `src/native/tests/tests.cpp` | 40 kiểm thử lõi C++ (port 1-1 từ bộ kiểm thử C# trước đây). |
+| `scripts/build.ps1` | Tìm MSVC qua `vswhere`/`vcvarsall.bat`, dựng tests + add-in x86/x64 (rc + cl). `-CoreOnly` chỉ dựng tests. |
+| `scripts/build-setup.ps1` | Gọi `build.ps1`, dựng `Gotchu-Setup-<version>.exe` + `.sha256`. |
+| `scripts/test.ps1` | Chạy `dist\Gotchu.Tests.exe`. |
+| `scripts/install.ps1` / `uninstall.ps1` | Cài/gỡ dự phòng bằng PowerShell 5.1 (registry 2 view). |
+| `scripts/package.ps1` | Đóng gói `dist\Gotchu-<version>-win.zip` kèm Setup EXE, `.sha256`, DLL x86/x64, script, hướng dẫn, giấy phép. |
 
 ## 3. Luồng xử lý
 
 ### 3.1. Nạp add-in và ribbon
 
-1. Word khởi động, đọc `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` (`LoadBehavior = 3`), tạo COM object `Gotchu.WordAddIn` qua `mscoree.dll` + `CodeBase`.
-2. Word gọi `IDTExtensibility2.OnConnection(Application, …)`. `AddIn.cs` lưu `app` (static), xác định ngôn ngữ giao diện (`Localization.ApplyFromRegistry`) và ghi log.
-3. Word gọi `IRibbonExtensibility.GetCustomUI(ribbonID)` → trả `ribbon.xml` hoặc `ribbon.en.xml`; sau đó gọi `OnRibbonLoaded(IRibbonUI)` để lưu ribbon (static).
-4. Khi ribbon vẽ nút: `GetImage(control)` trả icon theo kích thước; `GetPressed(control)` trả trạng thái nút **Chỉ vùng chọn**.
-5. Word có thể tạo nhiều instance COM của lớp add-in cho các callback khác nhau; vì vậy `app`, `ribbon`, `UseSelection` đều là **static** để mọi callback chia sẻ cùng trạng thái.
+1. Word đọc `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` (`LoadBehavior = 3`), phân giải ProgID → CLSID trong view registry tương ứng với bitness của Word, đọc `InprocServer32` và nạp `Gotchu.AddIn.x64.dll` hoặc `.x86.dll`.
+2. Word tạo COM object qua `DllGetClassObject` và gọi `QueryInterface` cho `IDTExtensibility2` → `OnConnection(Application, mode, AddInInst, custom)`. Add-in lưu `Application` (AddRef) vào biến toàn cục, đọc ngôn ngữ giao diện, ghi log.
+3. Word `QueryInterface` cho `IRibbonExtensibility` (dual IDispatch) → `GetCustomUI(ribbonID, &xml)` trả về XML UTF-16 (`ribbon.xml` hoặc `ribbon.en.xml`).
+4. Word gọi callback qua `IDispatch`: `OnRibbonLoaded(ribbon)` lưu `IRibbonUI`; `GetPressed(control)` trả trạng thái nút **Chỉ vùng chọn**; `LoadImage("icon-32.png")` trả `IPictureDisp` (PNG nhúng → GDI+ `Bitmap` → `HBITMAP` → `OleCreatePictureIndirect`).
+5. Word có thể tạo nhiều instance COM; mọi trạng thái dùng chung (`g_app`, `g_ribbon`, `g_useSelection`) là biến toàn cục trong DLL.
 
 ### 3.2. Ngôn ngữ giao diện
 
-- Thứ tự ưu tiên: biến môi trường `GOTCHU_LANG` (`vi`/`en`, dùng để thử nghiệm) → `HKCU\Software\BeSuaIT\Gotchu\Language` → `CurrentUICulture` (tiếng Việt nếu Windows dùng tiếng Việt, còn lại tiếng Anh).
-- Cùng một ngôn ngữ được dùng cho ribbon XML và toàn bộ chuỗi trong hộp thoại Kết quả, Tùy chọn, thông báo lỗi/trạng thái.
+- Thứ tự ưu tiên: biến môi trường `GOTCHU_LANG` (`vi`/`en`, dùng để thử nghiệm) → `HKCU\Software\BeSuaIT\Gotchu\Language` → ngôn ngữ giao diện Windows (tiếng Việt nếu LANGID chính là 0x2A, còn lại tiếng Anh).
+- Cùng một ngôn ngữ được dùng cho ribbon XML và toàn bộ chuỗi trong hộp thoại Kết quả, Tùy chọn, thông báo lỗi/trạng thái. Ghi chú thể thức từ core được dịch sang tiếng Anh khi UI là tiếng Anh.
 - Bộ cài chọn ngôn ngữ trước khi cài và ghi vào registry; khi chạy lại bộ cài, ngôn ngữ đã lưu được chọn sẵn.
 
 ### 3.3. Các nút ribbon
 
 | Nút | Callback | Hành vi |
 | --- | --- | --- |
-| `btnQuick`, `btnHomeQuick` | `OnAction` → `RunQuick` | Đọc snapshot (chỉ đọc) → `Detector.Detect` → `WordAdapter.Apply` với `resolved`, text=true, layout=(resolved ≠ General) → `ResultForm`. |
-| `btnGeneral` / `btnAdmin` / `btnApa` | `OnAction` → `RunPreset` | `WordAdapter.Apply` với chuẩn cố định; text=true; layout=true cho Admin/Apa, false cho General → `ResultForm`. |
-| `btnToggleSelection`, `btnHomeSelection` | `OnToggle(control, pressed)` | Gán `UseSelection = pressed`; `IRibbonUI.Invalidate()` để đồng bộ hai nút toggle; cập nhật `Application.StatusBar`. |
-| `btnOptions`, `btnHomeOptions` | `OnAction` → `ShowOptions` | Mở `OptionsForm` (modal, chỉ đọc Word). Nếu người dùng bấm Áp dụng: cập nhật `UseSelection` theo phạm vi đã chọn, gọi `WordAdapter.Apply` với lựa chọn trong hộp thoại → `ResultForm`. |
-| `btnRules`, `btnGuide`, `btnIssues` | `OnAction` → `OpenUrl` | Mở URL GitHub bằng trình duyệt mặc định. |
+| `btnQuick`, `btnHomeQuick` | `OnAction` | Đọc snapshot → `detect` → `wd::apply` (text=true, layout nếu không phải General) → hộp thoại Kết quả. |
+| `btnGeneral` / `btnAdmin` / `btnApa` | `OnAction` | `wd::apply` với chuẩn cố định; layout=true cho Admin/Apa, false cho General → Kết quả. |
+| `btnToggleSelection`, `btnHomeSelection` | `OnToggle(control, pressed)` | Gán `g_useSelection`; gọi `IRibbonUI.Invalidate` (qua IDispatch) để đồng bộ hai nút; cập nhật `Application.StatusBar`. |
+| `btnOptions`, `btnHomeOptions` | `OnAction` | Mở dialog Tùy chọn (chỉ đọc Word). Nếu người dùng bấm Áp dụng: đồng bộ `g_useSelection`, gọi `wd::apply` → Kết quả. |
+| `btnRules`, `btnGuide`, `btnIssues` | `OnAction` | `ShellExecuteW` mở URL GitHub. |
 
-### 3.4. `WordAdapter.Apply` — đọc trước, kiểm tra, ghi sau
+### 3.4. `WordAdapter` — đọc trước, kiểm tra, ghi sau (IDispatch late binding)
 
-1. `ReadSnapshot(app, useSelection, includeLayoutInfo)`:
-   - Kiểm tra có tài liệu; nếu dùng vùng chọn: `Selection.StoryType` phải là `wdMainTextStory` (1), `Selection.Type` không phải `wdSelectionIP` (1) và văn bản không rỗng.
-   - Duyệt `doc.Paragraphs` hoặc `Selection.Paragraphs`; mỗi đoạn lấy `Range.Text` (bỏ `\r`, `\n`, `\a`, `\u0007` ở cuối), `Range.Start` (toạ độ ký tự tuyệt đối trong story), `Range.Information(wdWithInTable=12)`, `Format.Alignment`, `Range.Font.Bold`.
-   - Lưu `ParagraphSnapshot` và văn bản ghép `Text` (các đoạn nối bằng `\n`) cho nhận diện / preview.
-2. Lập kế hoạch văn bản: `Normalizer.NormalizeText` từng đoạn; nếu khác thì `Diff.Hunk`; cộng `Counts`. Đồng thời tạo `ParagraphInfo` (văn bản đã chuẩn hóa nếu bật text rules) cho `FormatPlanner`.
-3. **Kiểm tra toạ độ (fail-closed):** với từng hunk, tạo `doc.Range(p.Start + hunk.Start, p.Start + hunk.End)` và yêu cầu `Range.Text` bằng đúng chuỗi cũ. Lệch → ném lỗi trước khi ghi.
-4. Lập kế hoạch thể thức: `PlanAdmin` hoặc `PlanApa`.
-5. Quyết định trang/header trước khi ghi:
-   - Chỉ khi phạm vi toàn tài liệu và chuẩn Admin/Apa.
-   - Đếm section; nếu đúng 1 section và muốn số trang: kiểm tra `Range.Text` của 4 body header/footer (primary + first page) đều trắng. Có nội dung → ghi chú giữ nguyên. Nhiều section → ghi chú giữ nguyên header/footer.
-6. **Ghi trong một `UndoRecord`:**
-   - `app.UndoRecord.StartCustomRecord("Gọt Chữ")`; tạm tắt `ScreenUpdating`.
-   - Văn bản: duyệt đoạn từ cuối về đầu, hunk từ cuối về đầu; `Range.Text = newText` hoặc `Range.Delete()` nếu rỗng.
-   - Thể thức: đặt phông nền `Content.Font` (hoặc `Selection.Range.Font`), rồi đọc lại `doc.Paragraphs` / `Selection.Paragraphs` và áp `ParagraphStyle` cho từng đoạn (bỏ qua style `null` của đoạn trong bảng): `Format.Alignment`, `FirstLineIndent`, `LeftIndent`, `RightIndent`, `LineSpacingRule`, `SpaceBefore`, `SpaceAfter`, `Range.Font.Size/Bold/Italic`.
-   - Trang: `Section.PageSetup` (PageWidth, PageHeight, 4 lề, HeaderDistance, FooterDistance) cho mọi section.
-   - Header (nếu đủ điều kiện): `DifferentFirstPageHeaderFooter = -1/0`; thêm field `wdFieldPage` (33) vào primary header; định dạng paragraph header (canh giữa/phải, Times New Roman 13/12, đơn dòng, không thụt).
-   - `EndCustomRecord()`; bật lại `ScreenUpdating`; trả `ApplySummary` (kèm `UndoGrouped`).
-   - Nếu có lỗi giữa chừng: đóng UndoRecord và gọi `app.Undo(1)` một lần để trả lại trạng thái trước đó (khi đã ghi).
+Mọi lời gọi Word đều qua `disp::getProp/putProp/call` (IDispatch `GetIDsOfNames` + `Invoke`). Không dùng PIAs.
 
-### 3.5. Hộp thoại Tùy chọn & Xem trước
+1. `readSnapshot(app, useSelection, includeLayoutInfo)`:
+   - Lấy `ActiveDocument` (báo lỗi nếu chưa có tài liệu).
+   - Nếu dùng vùng chọn: kiểm tra `Selection.StoryType` = `wdMainTextStory` (1), `Selection.Type` ≠ `wdSelectionIP` (1) và văn bản không rỗng; đọc `Selection.Paragraphs`; ngược lại đọc `doc.Paragraphs`.
+   - Mỗi đoạn: `range.Text` (bỏ `\r\n\a` cuối), `range.Start`; nếu cần layout: `range.Information(12)` (trong bảng), `paragraph.Format.Alignment`, `range.Font.Bold`.
+2. Lập kế hoạch văn bản: `normalizeText` + `hunkDiff`; cộng `Counts`; tạo `ParagraphInfo` cho `planAdmin`/`planApa`.
+3. **Kiểm tra toạ độ (fail-closed):** với từng hunk, lấy `doc.Range(pStart+start, pStart+end)` và so `Range.Text` với chuỗi cũ; lệch → dừng trước khi ghi.
+4. Quyết định trang/header trước khi ghi: chỉ khi phạm vi toàn tài liệu + chuẩn Admin/APA; đếm section; nếu 1 section và muốn số trang thì kiểm tra `Headers(1..2).Range.Text` + `Footers(1..2).Range.Text` đều trắng; có nội dung → ghi chú giữ nguyên; nhiều section → ghi chú.
+5. **Ghi trong một `UndoRecord` (nếu Word hỗ trợ):**
+   - tắt `ScreenUpdating`; thử `app.UndoRecord.StartCustomRecord("Gọt Chữ")` (Word 2007: không có → bỏ qua, vẫn ghi);
+   - văn bản: duyệt đoạn và hunk từ cuối về đầu; `Range.Text = newText` hoặc `Range.Delete()`;
+   - thể thức: đặt phông nền `Content.Font`/`Selection.Range.Font`; duyệt `Paragraphs.Item(i)` áp `Format.*` và `Font.*` theo `ParagraphStyle` (bỏ qua đoạn trong bảng);
+   - trang: `Section.PageSetup` (PageWidth/Height, 4 lề, Header/FooterDistance) cho mọi section;
+   - header: `DifferentFirstPageHeaderFooter`; `Header.Range.Fields.Add(range, wdFieldPage=33, "", false)`; định dạng đoạn header;
+   - kết thúc record; khôi phục `ScreenUpdating`; nếu lỗi giữa chừng: đóng record và `app.Undo(1)` (khi đã ghi).
+6. `ApplySummary` trả về: counts, replacements, changed/processed paragraphs, layout counts, notes, `UndoGrouped`.
 
-- Không sửa tài liệu. Đọc snapshot (kèm thông tin canh lề/in đậm) → nếu chọn Tự động thì `Detector.Detect`.
-- Xem trước: `NormalizeBlock` cho văn bản hiển thị + thống kê; `PlanAdmin`/`PlanApa` trên thông tin đoạn thật để đếm khối thể thức dự kiến; hiển thị tối đa 30.000 ký tự đầu.
-- Áp dụng: kiểm tra lại phạm vi bằng `ReadSnapshot` (để báo lỗi trước khi đóng hộp thoại), trả kết quả lựa chọn cho `AddIn.ShowOptions`; `ShowOptions` gọi `WordAdapter.Apply` rồi mở `ResultForm`.
+### 3.5. Dialog Tùy chọn & Xem trước / Kết quả
+
+- Tạo động bằng Win32 API trên dialog template rỗng; font/màu theo bảng màu Gọt Chữ; kích thước scale theo DPI; dùng chung icon `IDI_GOTCHU`.
+- **Tùy chọn:** chuẩn (Tự động / Quy định chung / Admin / APA), phạm vi (toàn bộ / vùng chọn), sửa ký tự, áp thể thức; panel mô tả chuẩn; **Xem trước** gọi `readSnapshot` + `normalizeBlock` + planner để hiển thị tóm tắt và văn bản sau Gọt (tối đa 30.000 ký tự); **Áp dụng** kiểm tra lại phạm vi rồi trả lựa chọn về `addin.cpp`.
+- **Kết quả:** tiêu đề + chuẩn đã dùng, nội dung tóm tắt (auto-detect/reasons, ký tự & dấu câu, thể thức, ghi chú), footer nhắc `Ctrl+Z` (hoặc ghi chú chưa gom undo).
 
 ### 3.6. Bộ cài & tự cập nhật
 
-- **Cài đặt (`InstallerEngine.Install`):** đọc payload `Gotchu.AddIn.dll` từ manifest resource, ghi vào `%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.dll`, ghi các khóa COM/Add-in trong `HKCU` và `HKCU\Software\BeSuaIT\Gotchu` (`InstalledVersion`, `Language`). Trước khi cài, `SetupForm` từ chối nếu `WINWORD` đang chạy hoặc phát hiện Office x86 (registry ClickToRun hoặc đường dẫn `WINWORD.EXE`).
-- **Gỡ cài đặt (`InstallerEngine.Uninstall`):** xóa cây khóa COM/Add-in, khóa `BeSuaIT\Gotchu` và thư mục `%LOCALAPPDATA%\Gotchu` (bỏ qua lỗi khóa tệp).
-- **Kiểm tra cập nhật (`UpdateService.CheckAsync`):** GET tới `GOTCHU_UPDATE_FEED` hoặc mặc định `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest` kèm `User-Agent`; đọc `tag_name` → `Version`; nếu mới hơn phiên bản bộ cài thì chọn asset `.exe` ưu tiên `Gotchu-Setup-<version>.exe` và tìm asset `.sha256` đi kèm.
-- **Tải & xác minh:** `DownloadAsync` tải về tệp `.download` cạnh đích rồi đổi tên; đích ưu tiên là **cùng thư mục với bộ cài hiện tại** (tên `Gotchu-Setup-<version-mới>.exe`), fallback `%TEMP%\Gotchu\Updates`. Nếu có `.sha256`, `VerifyChecksumAsync` đối chiếu SHA-256, sai thì xóa tệp và hủy cập nhật.
-- **Thay thế & thoát (`LaunchReplacementAndExit`):** mã hóa Base64 một script PowerShell chạy ẩn: chờ 700 ms → vòng lặp xóa tệp bộ cài cũ (tối đa ~20 giây) → `Start-Process` bộ cài mới; sau đó tiến trình hiện tại gọi `Environment.Exit(0)`.
-- Khi mở, bộ cài tự kiểm tra cập nhật (lỗi mạng bị bỏ qua); liên kết **Kiểm tra cập nhật** cho phép kiểm tra thủ công và hiển thị thông báo.
+- **Cài đặt (`install::install`):**
+  - đọc payload `IDR_PAYLOAD_X86`/`IDR_PAYLOAD_X64` từ resource của chính EXE, ghi atomic (`.tmp` + `MoveFileEx`) vào `%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x86.dll` và `.x64.dll`;
+  - với mỗi view registry (64-bit và 32-bit nếu là Windows 64-bit): xóa khóa CLSID/ProgID/Add-in cũ rồi ghi `InprocServer32` (mặc định = đường dẫn DLL đúng kiến trúc, `ThreadingModel=Both`), `Gotchu.WordAddIn` + `CLSID`, và khóa `Word\Addins\Gotchu.WordAddIn` (`FriendlyName`, `Description`, `LoadBehavior=3`, `CommandLineSafe=0`);
+  - ghi `Software\BeSuaIT\Gotchu` (`InstalledVersion`, `Language`).
+  - Trước khi cài, UI kiểm tra `WINWORD.EXE` đang chạy (Toolhelp32 snapshot).
+- **Dò Office:** đọc `Platform` trong `HKLM\...\ClickToRun\Configuration` (cả 2 view), rồi `InstallRoot` của Word 16/15/14/12, rồi `App Paths\Winword.exe`, cuối cùng dò `WINWORD.EXE` trong Program Files / Program Files (x86). Kết quả chỉ để hiển thị (32-bit/64-bit/không thấy); việc cài luôn ghi cả hai kiến trúc.
+- **Gỡ cài đặt (`install::uninstall`):** xóa CLSID/ProgID/Add-in ở cả hai view, xóa `Software\BeSuaIT\Gotchu`, xóa DLL và thư mục `%LOCALAPPDATA%\Gotchu`.
+- **Kiểm tra cập nhật (`updater::check`):**
+  - URL: `GOTCHU_UPDATE_FEED` nếu có, mặc định `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest`; GET bằng WinHTTP với `User-Agent: Gotchu-Setup/2.0.0`, `Accept: application/vnd.github+json`, TLS 1.2 (kèm TLS 1.1/1.0), tự theo redirect.
+  - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 2.0.0) <= 0` → đang dùng bản mới nhất.
+  - Chọn asset `.exe` tên `Gotchu-Setup-<version>.exe` (fallback asset `.exe` có `Gotchu-Setup`), tìm asset `<tên>.sha256` đi kèm.
+- **Tải & xác minh (`updater::download`):**
+  - đích: cùng thư mục với bộ cài hiện tại (`Gotchu-Setup-<version-mới>.exe`), nếu không ghi được thì `%TEMP%\Gotchu\Updates`;
+  - tải về `<đích>.download` (báo tiến độ % qua `PostMessage`), nếu có `.sha256` thì tải về, lấy token 64 ký tự hex, tính SHA-256 bằng BCrypt và so sánh; sai → xóa tệp, báo `update.failed_checksum`;
+  - đổi tên thành tệp đích.
+- **Thay thế (`updater::launchReplacement` + `--apply-update`):**
+  - bộ cài cũ copy chính nó thành `%TEMP%\Gotchu\Gotchu-Update-Helper-<pid>.exe`, chạy helper với `--apply-update <pid> "<old.exe>" "<new.exe>"` rồi `ExitProcess(0)`;
+  - helper (cùng EXE, vào `wWinMain` → `handleApplyUpdateArgs`) chờ tiến trình cũ kết thúc (tối đa 25 giây), thử xóa tệp bộ cài cũ tối đa ~20 giây, `ShellExecuteW` mở bộ cài mới, rồi tự xóa bằng batch ẩn (`cmd /c` chạy `ping` chờ 1 giây → `del` helper + batch).
+- **UI cập nhật:** kiểm tra và tải chạy trong luồng nền; kết quả gửi về UI thread bằng `PostMessage` (`WM_APP_CHECK_DONE`, `WM_APP_PROGRESS_UPDATE`, `WM_APP_DOWNLOAD_DONE`). Khi có bản mới: MessageBox thông báo → progress bar chuyển sang % → tải xong hiển thị “Đang chuyển sang bộ cài mới…” → helper → thoát. Lỗi mạng bị bỏ qua khi kiểm tra tự động; kiểm tra thủ công hiển thị trạng thái lỗi.
 
-## 4. Mô hình dữ liệu
+## 4. Mô hình dữ liệu (C++)
 
-### 4.1. `Counts`
+```cpp
+enum class StandardId { General, Admin, Apa };
+enum class PlanAlign { Left, Center, Right, Justify };
 
-```csharp
-class Counts { int Dash, Quote, Ampersand, CommaBeforeVa, PageRange; int Total; }
+struct Counts { int dash, quote, ampersand, commaBeforeVa, pageRange; int total() const; };
+struct Hunk { int start, end; std::wstring text; };
+
+struct FontPlan { bool hasSize; float size; bool hasBold; bool bold; bool hasItalic; bool italic; };
+struct ParagraphStyle {
+  std::wstring kind;
+  bool hasAlign; PlanAlign align;
+  bool hasFirstLineIndent, hasLeftIndent, hasRightIndent;
+  float firstLineIndent, leftIndent, rightIndent;
+  bool hasLineSpacingRule; int lineSpacingRule;   // 0 = đơn, 1 = 1,5 dòng, 2 = đôi
+  bool hasSpaceBefore, hasSpaceAfter; float spaceBefore, spaceAfter;
+  bool hasFont; FontPlan font;
+};
+struct ParagraphInfo { std::wstring text; bool inTable, isCentered, isBold; };
+struct LayoutPlan { std::vector<std::shared_ptr<ParagraphStyle>> styles; std::map<std::wstring,int> counts; std::vector<std::wstring> notes; };
+struct NormalizeResult { std::wstring text; Counts counts; };
+struct DetectionResult { StandardId standard; std::wstring confidence; double adminScore, academicScore; std::vector<std::wstring> adminReasons, academicReasons; };
+struct ApplySummary { Counts counts; int processedParagraphs, replacements, changedParagraphs; bool textApplied, layoutApplied, hasLayoutStandard; StandardId layoutStandard; std::map<std::wstring,int> layoutCounts; std::vector<std::wstring> notes; bool undoGrouped; };
 ```
 
-- `General`/`Admin`: dùng `Dash`, `Quote`, `Ampersand`, `CommaBeforeVa`.
-- `Apa`: dùng `Quote`, `PageRange`.
-
-### 4.2. `Hunk`
-
-```csharp
-class Hunk { int Start, End; string Text; } // thay oldText[Start..End) bằng Text
-```
-
-### 4.3. `ParagraphStyle`
-
-```csharp
-class ParagraphStyle {
-  string Kind;
-  PlanAlign? Align;                 // null = giữ canh lề hiện có
-  float? FirstLineIndent, LeftIndent, RightIndent;
-  int? LineSpacingRule;             // 0 = đơn, 1 = 1,5 dòng, 2 = đôi
-  float? SpaceBefore, SpaceAfter;
-  FontPlan Font;                    // Size?, Bold?, Italic?
-}
-```
-
-`null` trong danh sách style nghĩa là bỏ qua đoạn (đoạn trong bảng).
-
-### 4.4. `ApplySummary`
-
-```csharp
-class ApplySummary {
-  Counts Counts; int ProcessedParagraphs, Replacements, ChangedParagraphs;
-  bool TextApplied, LayoutApplied; StandardId? LayoutStandard;
-  Dictionary<string,int> LayoutCounts; List<string> Notes; bool UndoGrouped;
-}
-```
+- Chuỗi dùng `std::wstring` (UTF-16) khớp trực tiếp với BSTR của Word; `Counts`/`Hunk`/`ParagraphStyle` giữ ngữ nghĩa như bản C# (optional field = cờ `has*`).
+- Core không phụ thuộc Word/Win32 COM; chỉ dùng `FoldStringW`, `LCMapStringW`, `GetStringTypeW` (Win32 NLS) cho chữ hoa/thường và bỏ dấu tiếng Việt.
 
 ## 5. Tương thích
 
-- Yêu cầu **Word desktop 64-bit trên Windows** (Microsoft 365 / Word 2019/2021). Add-in dùng Word Object Model qua late binding (`dynamic`), không phụ thuộc API set kiểu Office.js.
-- PIAs Office (`office.dll`, `Microsoft.Office.Interop.Word.dll`, `Extensibility.dll`, `stdole.dll`) chỉ cần **lúc build**; DLL thành phẩm không chép các PIA này mà dùng bản Office đã cài trên máy người dùng.
-- Kiến trúc AnyCPU nhưng installer hiện chỉ đăng ký cho Office 64-bit. Office 32-bit cần bổ sung đăng ký `WOW6432Node` và kiểm thử riêng.
-- Bộ cài dùng .NET Framework 4.8 có sẵn trên Windows 10/11 (`System.Windows.Forms`, `System.Web.Extensions` cho JSON, `System.Net.Http`); không cần cài thêm runtime.
-- Không hỗ trợ Word trên web, Word cho Mac (không nạp COM Add-in .NET kiểu này).
+- **Word:** 2007, 2010, 2013, 2016, 2019, 2021, Microsoft 365 — 32-bit và 64-bit.
+  - Word 2007: ribbon customUI 2006/01 + `loadImage`; không có `UndoRecord`. Các API Word Object Model dùng trong `word_adapter.cpp` (Paragraphs, Range, Font, ParagraphFormat, PageSetup, Sections, Headers/Footers, Fields.Add wdFieldPage, Information, Undo) đều có từ Word 2007.
+  - Word 2010+: thêm `UndoRecord` → hoàn tác một bước.
+- **Windows:** Windows 7 SP1 (x86/x64), 8/8.1, 10, 11. Binary dùng static CRT (`/MT`), chỉ import API có từ Windows 7 (kiểm tra bằng `dumpbin /imports`). TLS 1.2 của WinHTTP trên Windows 7 cần bản cập nhật hệ thống (KB3140245); Windows 8.1 trở lên có sẵn.
+- **Không phụ thuộc .NET Framework/VC++ Runtime/Office PIAs** — cả lúc build lẫn lúc chạy.
 
 ## 6. Kiểm thử
 
-- **Kiểm thử lõi C#** (`scripts\test.ps1` → 40 test): V01–V05, APA, idempotent, nhận diện, Myers diff (250 cặp ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị. Không cần Word.
-- **Kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows 11)**:
-  - Ribbon (cả tiếng Việt và tiếng Anh): nhóm **Gọt Chữ** trên tab Home và tab **Gọt Chữ** hiển thị; icon tùy chỉnh hiển thị; đổi `Language` = `vi`/`en` trong registry đổi nhãn ribbon, hộp thoại, thanh trạng thái; nút **Chỉ vùng chọn** đổi trạng thái, đồng bộ thanh trạng thái; **Word Options → Add-ins → COM Add-ins → Go…** thấy **Gọt Chữ** đã tích.
-  - **Gọt nhanh** trên văn bản hành chính có Quốc hiệu/Tiêu ngữ/Tờ trình/Kính gửi/Nơi nhận + in đậm/nghiêng cục bộ: tự nhận diện NĐ 30; A4 595,3×841,9 pt; lề T/D 56,7 pt, trái 85,1 pt, phải 45,4 pt; Times New Roman 14; giãn dòng 1,5; thụt đầu dòng 28,4 pt; Quốc hiệu 13 đậm, Tiêu ngữ 14 đậm, ngày tháng 14 nghiêng, Số 13, tên loại & trích yếu 14 đậm, Nơi nhận 12 đậm nghiêng + danh sách 11; header primary có field `PAGE`, ẩn trang đầu; `“in đậm”` vẫn in đậm, `“trích lồng”` vẫn nghiêng.
-  - **APA 7**: A4, lề 72 pt (2,54 cm), Times New Roman 12, giãn dòng đôi, canh trái, thụt đầu dòng 36 pt; tiêu đề canh giữa/in đậm giữ nguyên; mục Tài liệu tham khảo canh giữa đậm, các mục thụt treo (`FirstLineIndent = -36`, `LeftIndent = 36`); số trang góc trên phải (`DifferentFirstPageHeaderFooter = 0`); `&` được giữ, `45-67` → `45–67`; in đậm/nghiêng cục bộ được giữ.
-  - **Quy định chung**: văn bản thường + bảng 2×2: sửa ký tự trong ô bảng, giữ phông bảng (Calibri 11), không đổi trang/lề.
-  - **Chỉ vùng chọn**: bật toggle, chọn 1 đoạn → chỉ 1 đoạn được kiểm tra/sửa (4 vị trí), đoạn còn lại giữ nguyên.
-  - **Header có sẵn**: giữ nguyên header, không thêm số trang, có ghi chú trong kết quả.
-  - **Hoàn tác**: sau khi Gọt admin hoặc APA, `Undo(1)`/`Ctrl+Z` một lần trả lại toàn bộ văn bản gốc, phông gốc, lề/khổ giấy gốc, header trống không field.
-  - **Tùy chọn & Xem trước**: icon Gọt Chữ trên tiêu đề cửa sổ; nhận diện đúng, thống kê đúng, hiển thị văn bản sau Gọt, Áp dụng từ hộp thoại hoạt động; nhãn tiếng Việt/tiếng Anh hiển thị đủ, không bị cắt.
-  - **Kết quả**: icon Gọt Chữ trên tiêu đề cửa sổ; dòng “Nhấn Ctrl+Z…” / “Press Ctrl+Z…” và ghi chú hoàn tác dài hiển thị đủ trong footer (không bị cắt dòng).
-  - **Bộ cài**: chọn ngôn ngữ vi/en đổi toàn bộ giao diện; hiển thị đúng trạng thái Word 64-bit và phiên bản đã cài; cài đặt/gỡ cài đặt ghi/xóa đúng registry + `%LOCALAPPDATA%\Gotchu`; từ chối khi Word đang mở.
-  - **Tự cập nhật** (thử bằng feed local qua `GOTCHU_UPDATE_FEED`): thông báo bản mới → tải bộ cài mới vào cùng thư mục → xác minh SHA-256 → bộ cài cũ thoát, tự xóa → mở bộ cài mới.
-- **CI** (`ci.yml`): job `test-core` luôn dựng bộ kiểm thử bằng `build.ps1 -CoreOnly` và chạy 40 test (không cần Office). Job `build-addin` thử `build.ps1` + `test.ps1` + `package.ps1` (gồm `build-setup.ps1` → `Gotchu-Setup-<version>.exe`) và upload artifact zip + setup nếu runner có bộ PIAs Office; nếu thiếu, job chỉ đưa cảnh báo và không chặn CI. Runner `windows-latest` công khai không cài sẵn Microsoft Office, nên bản phát hành nên được đóng gói trên máy Windows có Office (hoặc runner tự cài Office/PIAs).
+- **40 kiểm thử lõi native** (`scripts\test.ps1` → `dist\Gotchu.Tests.exe`, C++ thuần, không cần Word): V01–V05, APA, idempotent, nhận diện, Myers diff (250 cặp ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị — port 1-1 từ bộ kiểm thử C# trước đây, tất cả đạt.
+- **Kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows 11)** với bản native 2.0.0:
+  - Ribbon tiếng Việt & tiếng Anh: nhóm **Gọt Chữ** trên Home + tab **Gọt Chữ** hiển thị; icon PNG qua `LoadImage` → `IPictureDisp` hiển thị đúng; `GetPressed` / `OnToggle` đồng bộ thanh trạng thái.
+  - **Tùy chọn & Xem trước**: dialog native hiển thị đủ nhãn, icon; Xem trước tính đúng thống kê và văn bản sau Gọt; Áp dụng đóng dialog và chạy `WordAdapter`.
+  - **Quy định chung** (từ dialog Áp dụng) trên đoạn mẫu: sửa 5 vị trí (gạch dài, 2 nháy, `&`, phẩy trước “và”), hộp thoại Kết quả hiển thị đúng; `Ctrl+Z` một lần hoàn tác toàn bộ.
+  - **Gọt nhanh** trên văn bản hành chính: tự nhận diện NĐ 30, sửa ký tự và áp thể thức (Quốc hiệu, Tiêu ngữ, Số, ngày tháng, tên loại, trích yếu, Kính gửi, Nơi nhận, quyền hạn ký, thân bài); kết quả hiển thị đủ các khối + ghi chú; không lỗi.
+  - **APA 7** với giao diện tiếng Anh: tự nhận diện APA, sửa nháy + khoảng số, áp thể thức (reference heading/entry, body, tiêu đề), tiêu đề Kết quả tiếng Anh, ghi chú thể thức được dịch sang tiếng Anh.
+  - **Word 32-bit/Office 32-bit:** chưa có Word 32-bit trên máy kiểm thử; đã xác nhận DLL x86 nạp và khởi tạo COM thành công từ tiến trình 32-bit (`SysWOW64\WindowsPowerShell` → `New-Object -ComObject Gotchu.WordAddIn` qua đăng ký view 32-bit/WOW6432Node), và bộ cài ghi đúng đường dẫn DLL x86 vào view 32-bit.
+  - **Windows 7/8 & Word 2007–2013:** chưa chạy thử trực tiếp trên máy ảo cũ; đã kiểm tra binary chỉ import API có từ Windows 7, dùng customUI 2006/01 + `loadImage`, và `WordAdapter` xử lý trường hợp không có `UndoRecord`.
+- **Bộ cài native:** chọn ngôn ngữ vi/en đổi toàn bộ giao diện; hiển thị "Microsoft Word: đã phát hiện (64-bit)"; cài đặt ghi đúng DLL + registry cả 2 view (kiểm tra `InprocServer32` view 64 → `.x64.dll`, `WOW6432Node` → `.x86.dll`); gỡ cài đặt xóa đúng; từ chối khi Word đang mở.
+- **Tự cập nhật native** (thử bằng feed local qua `GOTCHU_UPDATE_FEED`): thông báo bản mới → tải bộ cài 2.1.0 vào cùng thư mục → xác minh SHA-256 → bộ cài 2.0.0 tự đóng, tự xóa, mở bộ cài 2.1.0; helper tự xóa; bộ cài mới kiểm tra lại feed và báo đang dùng bản mới nhất.
+- **CI** (`.github/workflows/ci.yml`): job `test-core` dựng tests với `build.ps1 -CoreOnly` rồi chạy 40 test; job `build` dựng add-in x86/x64 + bộ cài + zip và upload artifact (`Gotchu-Setup-<version>.exe`, `.sha256`, `Gotchu-<version>-win.zip`). Không cần Office PIAs trên runner.
 
 ## 7. Bảo mật
 
-- DLL .NET Framework 4.8, không obfuscate, mã nguồn mở; đăng ký per-user trong HKCU; không cần Admin.
+- Không dùng .NET, không obfuscate, mã nguồn mở; đăng ký per-user trong HKCU; không cần Admin.
 - Add-in không có kết nối mạng tự động; chỉ mở trình duyệt theo thao tác người dùng.
-- Bộ cài chỉ kết nối mạng để kiểm tra bản phát hành mới nhất trên GitHub API và tải bộ cài mới cùng tệp `.sha256` (nếu bản phát hành có) từ GitHub Releases hoặc `GOTCHU_UPDATE_FEED`; không gửi dữ liệu người dùng.
+- Bộ cài chỉ kết nối mạng để kiểm tra bản phát hành mới nhất trên GitHub API và tải bộ cài mới cùng `.sha256` (nếu có) từ GitHub Releases hoặc `GOTCHU_UPDATE_FEED`; không gửi dữ liệu người dùng.
+- SHA-256 qua Windows CNG (`bcrypt.dll`), TLS qua WinHTTP (TLS 1.2). Không dùng `eval`/script động; helper cập nhật chỉ là bản sao của bộ cài, chạy ẩn để chờ/xóa tệp cũ/mở tệp mới.
 - Không ghi nội dung tài liệu vào log; log chỉ có sự kiện nạp/ngắt và lỗi kỹ thuật.
-- Không dùng `eval`/script động trong add-in; script PowerShell thay thế bộ cài được tạo cục bộ, chỉ chứa lệnh chờ/xóa tệp cũ/mở tệp mới đã tải (mã hóa Base64, chạy ẩn).
-- Khi lỗi giữa chừng sau khi đã ghi, add-in cố gắng `Undo(1)` để không để tài liệu ở trạng thái dở dang.
+- Khi lỗi giữa chừng sau khi đã ghi, add-in cố gắng `Undo(1)` (nếu Word hỗ trợ UndoRecord) để không để tài liệu ở trạng thái dở dang.
 - Bộ cài và DLL chưa được ký số code-signing (trừ khi tự ký); xem `SECURITY.md`.
 
 ## 8. Build & phát hành
 
-1. `src\SharedInfo.cs`: đặt phiên bản (ví dụ `1.0.0` / `1.0.0.0`).
-2. `scripts\build.ps1`: tìm `csc.exe` .NET Framework 4.x, tìm PIAs Office trong GAC, biên dịch `Gotchu.AddIn.dll` (library, nhúng `ribbon.xml`, `ribbon.en.xml`, 3 icon PNG, `icon.ico`) và `Gotchu.Tests.exe`.
-3. `scripts\test.ps1`: chạy kiểm thử lõi.
-4. `scripts\build-setup.ps1`: build add-in + biên dịch `dist\Gotchu-Setup-<version>.exe` (winexe, `/win32icon:assets\icon.ico`, nhúng `Gotchu.AddIn.dll` thành resource `Gotchu.Setup.payload.Gotchu.AddIn.dll`) + `dist\Gotchu-Setup-<version>.exe.sha256`.
-5. `scripts\package.ps1`: build + tạo `dist\Gotchu-<version>-win-x64.zip` gồm `Gotchu-Setup-<version>.exe`, `.sha256`, DLL, `install.ps1`, `uninstall.ps1`, `HUONG-DAN.txt`, `LICENSE`, `NOTICE.md`.
-6. Tạo GitHub Release tag `v<version>`, đính kèm `Gotchu-Setup-<version>.exe`, `Gotchu-Setup-<version>.exe.sha256` (bắt buộc để bộ cài tự cập nhật) và `Gotchu-<version>-win-x64.zip`.
-7. Cập nhật `CHANGELOG.md`, `src\SharedInfo.cs` và chạy lại các bước trên khi phát hành phiên bản mới.
+1. `src\native\version.h`: đặt phiên bản (ví dụ `2.0.0` / `2,0,0,0`).
+2. `scripts\build.ps1`: tìm `vcvarsall.bat` (qua `vswhere`), dựng `dist\Gotchu.Tests.exe` và `dist\Gotchu.AddIn.x86.dll` / `.x64.dll` (rc + cl, `/MT`, static CRT); `-CoreOnly` chỉ dựng tests.
+3. `scripts\test.ps1`: chạy 40 kiểm thử lõi.
+4. `scripts\build-setup.ps1`: gọi `build.ps1`, dựng `dist\Gotchu-Setup-<version>.exe` (x86, `/SUBSYSTEM:WINDOWS`, `/MANIFEST:NO` vì manifest nhúng qua `.rc`) + `.sha256`.
+5. `scripts\package.ps1`: tạo `dist\Gotchu-<version>-win.zip` gồm Setup EXE, `.sha256`, DLL x86/x64, `install.ps1`, `uninstall.ps1`, `HUONG-DAN.txt`, `LICENSE`, `NOTICE.md`.
+6. Tạo GitHub Release tag `v<version>`, đính kèm `Gotchu-Setup-<version>.exe`, `Gotchu-Setup-<version>.exe.sha256` (bắt buộc để bộ cài tự cập nhật) và `Gotchu-<version>-win.zip`.
+7. Cập nhật `CHANGELOG.md`, `src\native\version.h` và chạy lại các bước trên khi phát hành phiên bản mới.

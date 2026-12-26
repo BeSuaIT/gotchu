@@ -1,12 +1,12 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  Dựng Gotchu.AddIn.dll (COM add-in cho Word) và Gotchu.Tests.exe.
+  Dựng Gotchu.AddIn (native C++ cho Word 32-bit & 64-bit) và bộ kiểm thử lõi.
 .DESCRIPTION
-  Chỉ cần .NET Framework 4.x có sẵn trên Windows (csc.exe). Không cần Visual Studio,
-  không cần Node.js. Build add-in cần bộ PIAs Office (office.dll, Microsoft.Office.Interop.Word.dll,
-  Extensibility.dll, stdole.dll) — có sẵn khi máy đã cài Microsoft Office.
-  Dùng -CoreOnly để chỉ dựng bộ kiểm thử lõi (không cần Office PIAs).
+  Không cần .NET Framework/SDK, không cần Microsoft Office. Chỉ cần Visual Studio Build Tools
+  (hoặc Visual Studio 2019/2022) với workload "Desktop development with C++" (MSVC + Windows SDK).
+  Đầu ra: dist\Gotchu.AddIn.x86.dll, dist\Gotchu.AddIn.x64.dll, dist\Gotchu.Tests.exe.
+  Dùng -CoreOnly để chỉ dựng bộ kiểm thử lõi.
 #>
 param(
     [string]$OutputDir = "",
@@ -20,102 +20,99 @@ if ([string]::IsNullOrWhiteSpace($OutputDir)) {
 } elseif (-not [System.IO.Path]::IsPathRooted($OutputDir)) {
     $OutputDir = Join-Path $root $OutputDir
 }
-
-$frameworkCandidates = @(
-    (Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'),
-    (Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319')
-)
-$frameworkDir = $frameworkCandidates | Where-Object { Test-Path (Join-Path $_ 'csc.exe') } | Select-Object -First 1
-if (-not $frameworkDir) {
-    throw "Không tìm thấy .NET Framework 4.x (csc.exe). Hãy cài .NET Framework 4.8."
-}
-$csc = Join-Path $frameworkDir 'csc.exe'
-$refs = @('System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'Microsoft.CSharp.dll') |
-    ForEach-Object { '/r:' + (Join-Path $frameworkDir $_) }
-
-function Find-InteropDll([string]$fileName) {
-    $roots = @(
-        (Join-Path $env:WINDIR 'assembly\GAC_MSIL'),
-        (Join-Path $env:WINDIR 'assembly\GAC'),
-        (Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_MSIL')
-    )
-    foreach ($root in $roots) {
-        if (-not (Test-Path -LiteralPath $root)) { continue }
-        $found = Get-ChildItem -LiteralPath $root -Recurse -Filter $fileName -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($found) { return $found.FullName }
-    }
-    return $null
-}
-
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
-$coreSources = @(Get-ChildItem -Path (Join-Path $root 'src\Gotchu.Core') -Filter '*.cs' | ForEach-Object { $_.FullName })
-if ($coreSources.Count -eq 0) { throw 'Thiếu mã nguồn trong src\Gotchu.Core.' }
 
-if (-not $CoreOnly) {
-    $piaFiles = @{
-        'OFFICE.DLL' = 'Office PIA (office.dll)'
-        'Microsoft.Office.Interop.Word.dll' = 'Word PIA'
-        'extensibility.dll' = 'Extensibility PIA'
-        'stdole.dll' = 'stdole PIA'
-    }
-    foreach ($file in $piaFiles.Keys) {
-        $pia = Find-InteropDll $file
-        if (-not $pia) {
-            throw "Không tìm thấy $($piaFiles[$file]) ($file). Cài Microsoft Office (PIAs .NET) trên máy build, hoặc dùng -CoreOnly để chỉ chạy kiểm thử lõi / dùng gói zip phát hành."
+function Find-VcVars {
+    $candidates = @()
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (Test-Path -LiteralPath $vswhere) {
+        $paths = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
+        foreach ($p in @($paths)) {
+            if ($p) { $candidates += (Join-Path $p 'VC\Auxiliary\Build\vcvarsall.bat') }
         }
-        $refs += "/r:$pia"
     }
-
-    $addinSources = @(Get-ChildItem -Path (Join-Path $root 'src\Gotchu.AddIn') -Filter '*.cs' | ForEach-Object { $_.FullName })
-    if ($addinSources.Count -eq 0) { throw 'Thiếu mã nguồn trong src\Gotchu.AddIn.' }
-
-    $resourcesDir = Join-Path $root 'src\Gotchu.AddIn\Resources'
-    $resources = @(
-        "/resource:$(Join-Path $resourcesDir 'ribbon.xml'),Gotchu.AddIn.ribbon.xml",
-        "/resource:$(Join-Path $resourcesDir 'ribbon.en.xml'),Gotchu.AddIn.ribbon.en.xml",
-        "/resource:$(Join-Path $resourcesDir 'icon-16.png'),Gotchu.AddIn.icons.icon-16.png",
-        "/resource:$(Join-Path $resourcesDir 'icon-32.png'),Gotchu.AddIn.icons.icon-32.png",
-        "/resource:$(Join-Path $resourcesDir 'icon-64.png'),Gotchu.AddIn.icons.icon-64.png",
-        "/resource:$(Join-Path $resourcesDir 'icon.ico'),Gotchu.AddIn.icons.icon.ico"
+    $candidates += @(
+        (Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvarsall.bat'),
+        (Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat'),
+        (Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvarsall.bat'),
+        (Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvarsall.bat'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\2019\BuildTools\VC\Auxiliary\Build\vcvarsall.bat'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\2019\Community\VC\Auxiliary\Build\vcvarsall.bat')
     )
-    foreach ($res in $resources) {
-        $resPath = ($res -replace '^/resource:', '') -replace ',.*$', ''
-        if (-not (Test-Path $resPath)) { throw "Thiếu tài nguyên: $resPath" }
+    foreach ($c in $candidates) {
+        if ($c -and (Test-Path -LiteralPath $c)) { return $c }
     }
-
-    $addinOut = Join-Path $OutputDir 'Gotchu.AddIn.dll'
-    $sharedInfo = Join-Path $root 'src\SharedInfo.cs'
-    $addinArgs = @(
-        '/nologo', '/target:library', '/platform:anycpu', '/optimize+', '/codepage:65001', '/warn:4',
-        "/out:$addinOut"
-    ) + $refs + $resources + $coreSources + @($sharedInfo) + $addinSources
-
-    Write-Host 'Đang dựng Gotchu.AddIn.dll...'
-    & $csc @addinArgs
-    if ($LASTEXITCODE -ne 0) { throw "Biên dịch Gotchu.AddIn.dll thất bại (mã $LASTEXITCODE)." }
+    throw 'Không tìm thấy Visual Studio Build Tools (vcvarsall.bat). Hãy cài "Visual Studio Build Tools" với workload "Desktop development with C++" (MSVC + Windows SDK).'
 }
 
-$testsOut = Join-Path $OutputDir 'Gotchu.Tests.exe'
-$testsArgs = @(
-    '/nologo', '/target:exe', '/platform:anycpu', '/optimize+', '/codepage:65001', '/warn:4',
-    "/out:$testsOut"
-) + $refs + $coreSources + @((Join-Path $root 'src\Gotchu.Tests\Program.cs'))
+$vcvars = Find-VcVars
+$buildDir = Join-Path ([System.IO.Path]::GetTempPath()) ('GotchuBuild-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 
-Write-Host 'Đang dựng Gotchu.Tests.exe...'
-& $csc @testsArgs
-if ($LASTEXITCODE -ne 0) { throw "Biên dịch Gotchu.Tests.exe thất bại (mã $LASTEXITCODE)." }
+$commonFlags = '/nologo /utf-8 /std:c++17 /EHsc /O2 /MT /W3 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_WIN32_WINNT=0x0601'
+$src = Join-Path $root 'src\native'
+$coreSources = @('normalizer.cpp', 'diff.cpp', 'detector.cpp', 'format_planner.cpp') | ForEach-Object { '"' + (Join-Path $src "core\$_") + '"' }
+$commonSources = @('util.cpp', 'ui.cpp') | ForEach-Object { '"' + (Join-Path $src "common\$_") + '"' }
+$addinSources = @('addin.cpp', 'dialogs.cpp', 'dispatch.cpp', 'localization.cpp', 'log.cpp', 'word_adapter.cpp') | ForEach-Object { '"' + (Join-Path $src "addin\$_") + '"' }
+
+function Invoke-NativeBatch([string]$arch, [string]$workDir, [string[]]$lines, [string]$title) {
+    New-Item -ItemType Directory -Force -Path $workDir | Out-Null
+    $bat = Join-Path $buildDir ('step-' + [Guid]::NewGuid().ToString('N') + '.cmd')
+    $text = "@echo off`r`ncall `"$vcvars`" $arch >nul`r`nif errorlevel 1 exit /b 1`r`n" + ($lines -join "`r`n") + "`r`n"
+    [System.IO.File]::WriteAllText($bat, $text, [System.Text.Encoding]::ASCII)
+    & cmd.exe /d /c "`"$bat`""
+    if ($LASTEXITCODE -ne 0) { throw "$title thất bại (mã $LASTEXITCODE)." }
+}
+
+try {
+    Write-Host 'Đang dựng Gotchu.Tests.exe...'
+    $testsOut = Join-Path $OutputDir 'Gotchu.Tests.exe'
+    $testsDir = Join-Path $buildDir 'obj-tests'
+    $testsSources = $coreSources + @('"' + (Join-Path $src 'tests\tests.cpp') + '"')
+    $testsLine = 'cl ' + $commonFlags + ' ' + ($testsSources -join ' ') + ' /Fe:"' + $testsOut + '"'
+    Invoke-NativeBatch 'x86' $testsDir @("cd /d `"$testsDir`"", $testsLine) 'Dựng Gotchu.Tests.exe'
+
+    if (-not $CoreOnly) {
+        $defFile = Join-Path $src 'addin\addin.def'
+        foreach ($arch in @(@{ Name = 'x86'; Vc = 'x86' }, @{ Name = 'x64'; Vc = 'amd64' })) {
+            Write-Host ("Đang dựng Gotchu.AddIn." + $arch.Name + ".dll...")
+            $outDll = Join-Path $OutputDir ('Gotchu.AddIn.' + $arch.Name + '.dll')
+            $objDir = Join-Path $buildDir ('obj-addin-' + $arch.Name)
+            $res = Join-Path $buildDir ('addin-' + $arch.Name + '.res')
+            $rcLine = 'rc /nologo /fo "' + $res + '" "' + (Join-Path $src 'addin\addin.rc') + '"'
+            $clLine = 'cl ' + $commonFlags + ' /LD ' + (($addinSources + $commonSources + $coreSources) -join ' ') +
+                ' "' + $res + '" /Fe:"' + $outDll + '" /link /DEF:"' + $defFile + '" /MANIFEST:NO /IMPLIB:"' +
+                (Join-Path $buildDir ('addin-' + $arch.Name + '.lib')) + '"'
+            $lines = @(
+                "pushd `"$root`"",
+                $rcLine,
+                "if errorlevel 1 exit /b 1",
+                "popd",
+                "cd /d `"$objDir`"",
+                $clLine
+            )
+            Invoke-NativeBatch $arch.Vc $objDir $lines ("Dựng Gotchu.AddIn." + $arch.Name + ".dll")
+        }
+    }
+} finally {
+    Remove-Item -LiteralPath $buildDir -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 Write-Host ''
 Write-Host 'Đã dựng xong:'
-if (-not $CoreOnly) { Write-Host "  - $(Join-Path $OutputDir 'Gotchu.AddIn.dll')" }
-Write-Host "  - $testsOut"
+if (-not $CoreOnly) {
+    Write-Host "  - $(Join-Path $OutputDir 'Gotchu.AddIn.x86.dll')"
+    Write-Host "  - $(Join-Path $OutputDir 'Gotchu.AddIn.x64.dll')"
+}
+Write-Host "  - $(Join-Path $OutputDir 'Gotchu.Tests.exe')"
 Write-Host ''
 if ($CoreOnly) {
-    Write-Host 'Chế độ -CoreOnly: chỉ dựng bộ kiểm thử lõi (không cần Office PIAs).'
+    Write-Host 'Chế độ -CoreOnly: chỉ dựng bộ kiểm thử lõi.'
     Write-Host 'Chạy: powershell -ExecutionPolicy Bypass -File scripts\test.ps1'
 } else {
     Write-Host 'Bước tiếp theo:'
-    Write-Host '  powershell -ExecutionPolicy Bypass -File scripts\test.ps1      # chạy kiểm thử lõi'
-    Write-Host '  powershell -ExecutionPolicy Bypass -File scripts\install.ps1   # cài add-in vào Word (không cần admin)'
-    Write-Host '  powershell -ExecutionPolicy Bypass -File scripts\package.ps1   # đóng gói zip phát hành'
+    Write-Host '  powershell -ExecutionPolicy Bypass -File scripts\test.ps1        # chạy kiểm thử lõi'
+    Write-Host '  powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1 # tạo bộ cài .exe'
+    Write-Host '  powershell -ExecutionPolicy Bypass -File scripts\package.ps1     # đóng gói zip phát hành'
 }

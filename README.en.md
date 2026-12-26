@@ -8,8 +8,9 @@
 
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
 [![Download latest](https://img.shields.io/badge/Download-Latest%20release-2ea44f?logo=github)](https://github.com/BeSuaIT/gotchu/releases/latest)
-![Microsoft Word 64-bit](https://img.shields.io/badge/Microsoft%20Word-64--bit-2B579A?logo=microsoftword&logoColor=white)
-![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![Microsoft Word 2007–365](https://img.shields.io/badge/Microsoft%20Word-2007%E2%80%93365%20%C2%B7%2032%2F64--bit-2B579A?logo=microsoftword&logoColor=white)
+![Windows 7+](https://img.shields.io/badge/Windows-7%20or%20later-0078D4?logo=windows&logoColor=white)
+![No .NET required](https://img.shields.io/badge/No%20.NET%20%2F%20VC%2B%2B%20Runtime-required-512BD4)
 ![Local processing](https://img.shields.io/badge/Data-Stays%20on%20your%20PC-1E5B45)
 
 [Tiếng Việt](README.md) · English
@@ -28,7 +29,8 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 - **Three built-in standards** — General rules, Administrative documents under Decree 30/2020/NĐ-CP, and Academic APA 7. Gọt Chữ detects the right standard automatically, or you can pick one yourself.
 - **Changes only what needs changing** — bold, italic, fonts, colours and your content are preserved.
 - **Preview before applying** — see exactly which standard will be used and how the text will look.
-- **One `Ctrl+Z` to undo** — each run is grouped into a single undo step.
+- **One `Ctrl+Z` to undo** — each run is grouped into a single undo step (Word 2010 and later; Word 2007 does not have Word's UndoRecord feature).
+- **Lightweight, nothing else to install** — native C++, no .NET Framework or Visual C++ Runtime; runs on Word 2007–365 (both 32-bit and 64-bit) and Windows 7 or later.
 - **Completely private** — everything runs on your PC; no document is sent anywhere, no data collection.
 
 | Standard | Best for | What Gọt Chữ does |
@@ -41,14 +43,20 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 
 ## Installation
 
-**Requirements:** Windows 10/11 (64-bit) and desktop Microsoft Word **64-bit** (Microsoft 365, Word 2021/2019). No Administrator rights needed. Version 1.0.0 does not support 32-bit Office, Word on the web or Word for Mac.
+**Requirements:**
+- **Windows 7 SP1 or later** (32-bit or 64-bit; Windows 10/11 recommended).
+- **Desktop Microsoft Word 2007, 2010, 2013, 2016, 2019, 2021 or Microsoft 365** — both 32-bit and 64-bit editions.
+- **No .NET Framework, no Visual C++ Runtime, no Administrator rights needed.** Both the installer and the add-in are native.
+- Word on the web and Word for Mac are not supported.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-1.0.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-1.0.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.0.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-2.0.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word.
-4. Click **Install**. That's it — open Microsoft Word and you are ready to go.
+4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go.
 
-> No release yet? You can [build and package it yourself](docs/CAI-DAT.md) on a PC with Microsoft Office installed.
+> The same installer works for **both old and new Windows/Word** — there is no separate build for Windows 7/Word 2007 versus Windows 11/Word 365.
+>
+> No release yet? You can [build and package it yourself](docs/CAI-DAT.md) (requires only Visual Studio Build Tools, not Microsoft Office).
 
 ## How to use
 
@@ -67,16 +75,18 @@ After installation, Gọt Chữ appears in two places in Word:
 | **APA 7** | Immediately applies APA 7 academic layout. |
 | **Rules & limits**, **Install guide**, **Report an issue** | Open the documentation or the GitHub issues page. |
 
-After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted and any notes. Not happy with it? Press **`Ctrl+Z`** once to restore everything. For important documents, save a copy before running Gọt Chữ.
+After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted and any notes. Not happy with it? Press **`Ctrl+Z`** once to restore everything (Word 2010 and later). For important documents, save a copy before running Gọt Chữ.
 
 ## Updates & uninstall
 
-- **Self-update:** whenever the installer is opened, it checks GitHub for a newer release. If one exists, it notifies you, downloads the new installer in the background into the same folder, then closes itself, deletes the old installer and launches the new one. You can also click **Check for updates** at any time.
+- **Self-update:** whenever the installer is opened, it checks GitHub for a newer release. If one exists, it notifies you, downloads the new installer in the background into the same folder, verifies its SHA-256 if the release provides `.sha256`, then closes itself, deletes the old installer and launches the new one. You can also click **Check for updates** at any time.
+  - On Windows 7, checking GitHub for updates requires TLS 1.2 (usually present after Windows Update).
 - **Uninstall:** open the installer again and click **Uninstall**. (Word does not need to be open to install or uninstall; if Word is running, the installer will ask you to close it first.)
 
 ## Known limitations
 
-- Only for **Windows + desktop Microsoft Word 64-bit**.
+- Only for **Windows + desktop Microsoft Word** (Word 2007–365, 32-bit and 64-bit).
+- **Word 2007** has no `UndoRecord`: changes are still applied, but the run is not grouped into a single undo step — the Result dialog notes this.
 - Does not process footnotes, endnotes, text boxes, shapes, comments, tracked changes or headers/footers that already have content (except adding a page number when the header/footer is empty); paragraphs inside tables only get character fixes, not layout formatting.
 - Standard detection, English proper-noun detection and layout block detection are heuristic; for documents with many proper nouns or complex quotations, use **Options & Preview**.
 - Does not create cover pages, draw decorative borders, reformat tables or rewrite reference-list content.
@@ -88,7 +98,7 @@ See the full list in [docs/QUY-TAC.md](docs/QUY-TAC.md) (Vietnamese).
 
 - [docs/CAI-DAT.md](docs/CAI-DAT.md) — detailed installation guide, what the installer writes, troubleshooting, fallback script install (Vietnamese).
 - [docs/QUY-TAC.md](docs/QUY-TAC.md) — all character, punctuation and layout rules for the three standards (Vietnamese).
-- [docs/KIEN-TRUC.md](docs/KIEN-TRUC.md) — architecture, tests, build & release process (Vietnamese).
+- [docs/KIEN-TRUC.md](docs/KIEN-TRUC.md) — native architecture, tests, build & release process (Vietnamese).
 - [skill/](skill/) — a standalone Markdown-only writing skill for AI assistants drafting and reviewing Vietnamese documents.
 
 ## License & credits

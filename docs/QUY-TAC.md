@@ -168,27 +168,27 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 
 ## 5. Vì sao dùng diff rồi sửa theo toạ độ `Range`?
 
-1. `Normalizer.NormalizeText()` tạo văn bản đích cho từng đoạn (C# thuần, không gọi Word).
-2. `Diff.Hunk()` (Myers diff theo ký tự, cắt tiền tố/hậu tố chung trước) tìm các đoạn ký tự tối thiểu cần thay đổi giữa văn bản cũ và mới, thay vì thay cả đoạn.
-3. `WordAdapter.Apply()` đọc toàn bộ dữ liệu cần thiết trước (đoạn, văn bản, `Range.Start`, canh lề, in đậm, section, header/footer), rồi **kiểm tra từng hunk**: tạo `doc.Range(start + hunk.Start, start + hunk.End)` và so `Range.Text` với đúng chuỗi cũ. Nếu lệch (field, content control, tracked changes…), add-in ném lỗi và **dừng trước khi ghi bất cứ thay đổi nào**.
-4. Chỉ sau khi tất cả hunk khớp, add-in mới bắt đầu ghi trong một `UndoRecord` (“Gọt Chữ”):
+1. `normalizeText()` (C++ thuần trong `src/native/core/normalizer.cpp`, không gọi Word) tạo văn bản đích cho từng đoạn.
+2. `hunkDiff()` (Myers diff theo ký tự trong `src/native/core/diff.cpp`, cắt tiền tố/hậu tố chung trước) tìm các đoạn ký tự tối thiểu cần thay đổi giữa văn bản cũ và mới, thay vì thay cả đoạn.
+3. `wd::apply()` (`src/native/addin/word_adapter.cpp`) đọc toàn bộ dữ liệu cần thiết trước (đoạn, văn bản, `Range.Start`, canh lề, in đậm, section, header/footer), rồi **kiểm tra từng hunk**: tạo `doc.Range(start + hunk.start, start + hunk.end)` và so `Range.Text` với đúng chuỗi cũ. Nếu lệch (field, content control, tracked changes…), add-in ném lỗi và **dừng trước khi ghi bất cứ thay đổi nào**.
+4. Chỉ sau khi tất cả hunk khớp, add-in mới bắt đầu ghi trong một `UndoRecord` (“Gọt Chữ”) nếu Word hỗ trợ (Word 2010 trở lên):
    - sửa ký tự từ **cuối tài liệu về đầu** để toạ độ các hunk phía trước không đổi; hunk thay bằng `Range.Text = chuỗiMới` hoặc `Range.Delete()` nếu rỗng;
    - sau đó mới định dạng đoạn, trang và header (đọc lại collection đoạn sau khi sửa chữ).
-5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu. Toàn bộ thay đổi (ký tự + định dạng + trang + header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó.
+5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu. Trên Word 2010 trở lên, toàn bộ thay đổi (ký tự + định dạng + trang + header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó. **Word 2007 không có `UndoRecord`:** add-in vẫn sửa bình thường nhưng không gom được thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
 
-**Kiểm thử:** `src/Gotchu.Tests/Program.cs` gồm 40 kiểm thử C#: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị. WordAdapter được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
+**Kiểm thử:** `src/native/tests/tests.cpp` gồm 40 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị. `WordAdapter` được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
 
 ## 6. Bảo mật & quyền riêng tư
 
 - Không backend, không telemetry, không lưu nội dung tài liệu.
-- Toàn bộ xử lý chạy trong tiến trình Word trên máy; add-in là DLL .NET Framework 4.8 đăng ký trong `HKCU` (không cần quyền Admin).
+- Toàn bộ xử lý chạy trong tiến trình Word trên máy; add-in là DLL native C++ (COM in-proc) đăng ký trong `HKCU` (không cần quyền Admin, không cần .NET Framework).
 - Không có kết nối mạng tự động; chỉ mở trình duyệt tới GitHub khi người dùng bấm các nút **Quy tắc / Hướng dẫn / Báo lỗi**.
 - Log `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi sự kiện nạp/ngắt và lỗi kỹ thuật, không ghi văn bản tài liệu.
 - Khi báo lỗi công khai, xóa thông tin nhạy cảm khỏi văn bản mẫu.
 
 ## 7. Danh sách kiểm tra trước khi Gọt
 
-- [ ] Đã lưu bản sao tài liệu (`Ctrl+S` / **Save a Copy**) — khuyến nghị, dù mỗi lần Gọt đều hoàn tác được bằng một lần `Ctrl+Z`.
+- [ ] Đã lưu bản sao tài liệu (`Ctrl+S` / **Save a Copy**) — khuyến nghị, dù trên Word 2010 trở lên mỗi lần Gọt đều hoàn tác được bằng một lần `Ctrl+Z` (Word 2007 không gom được một bước hoàn tác).
 - [ ] Đã chọn đúng chuẩn (hoặc kiểm tra lại chuẩn tự động nhận diện bằng **Xem trước**).
 - [ ] Đã chọn đúng phạm vi (toàn bộ hay vùng chọn).
 - [ ] Với tài liệu có nhiều tên riêng tiếng Anh, trích dẫn lồng hoặc mã số dạng `số-số`: đã xem trước các chỗ đổi.

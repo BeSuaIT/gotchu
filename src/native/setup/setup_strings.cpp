@@ -1,0 +1,88 @@
+#include "setup_strings.h"
+#include "../core/text_util.h"
+
+using namespace gotchu;
+
+namespace setup_loc {
+
+std::wstring g_lang = L"vi";
+
+namespace {
+
+struct Entry
+{
+    const wchar_t* key;
+    const wchar_t* vi;
+    const wchar_t* en;
+};
+
+const Entry kEntries[] = {
+    { L"app.window_title", L"Gọt Chữ — Cài đặt", L"Gọt Chữ — Setup" },
+    { L"app.subtitle", L"Trình cài đặt cho Microsoft Word", L"Installer for Microsoft Word" },
+    { L"lang.label", L"Ngôn ngữ giao diện:", L"Interface language:" },
+    { L"lang.vi", L"Tiếng Việt", L"Tiếng Việt" },
+    { L"lang.en", L"English", L"English" },
+    { L"headline", L"Cài Gọt Chữ vào Microsoft Word", L"Install Gọt Chữ for Microsoft Word" },
+    { L"intro", L"Bộ công cụ chuẩn hóa ký tự, dấu câu và thể thức văn bản tiếng Việt, nằm ngay trên ribbon của Word.", L"A toolkit that standardizes Vietnamese characters, punctuation and document layout right on the Word ribbon." },
+    { L"bullets", L"• Chạy trên Word 2007–365 (cả 32-bit và 64-bit) và Windows 7 trở lên\r\n• Không cần .NET Framework hay Visual C++ Runtime\r\n• Gọt nhanh theo Quy định chung, Nghị định 30/2020/NĐ-CP hoặc APA 7\r\n• Xem trước trước khi áp dụng; Ctrl+Z hoàn tác toàn bộ một lần\r\n• Không thu thập dữ liệu; mọi xử lý diễn ra trên máy bạn", L"• Runs on Word 2007–365 (32-bit and 64-bit) and Windows 7 or later\r\n• No .NET Framework or Visual C++ Runtime required\r\n• Quick normalize using General rules, Decree 30/2020/NĐ-CP or APA 7\r\n• Preview before applying; Ctrl+Z undoes the whole run at once\r\n• No data collection; everything runs on your machine" },
+    { L"info.installer", L"Phiên bản bộ cài: {0}", L"Installer version: {0}" },
+    { L"info.word", L"Microsoft Word: {0}", L"Microsoft Word: {0}" },
+    { L"info.installed", L"Gọt Chữ: {0}", L"Gọt Chữ: {0}" },
+    { L"word.detected64", L"đã phát hiện (64-bit)", L"detected (64-bit)" },
+    { L"word.detected32", L"đã phát hiện (32-bit)", L"detected (32-bit)" },
+    { L"word.not_found", L"chưa phát hiện (vẫn có thể cài trước)", L"not detected (you can still install it first)" },
+    { L"installed.no", L"chưa cài đặt", L"not installed" },
+    { L"installed.yes", L"đã cài đặt phiên bản {0}", L"version {0} installed" },
+    { L"lang.note", L"Ngôn ngữ chọn ở trên được dùng cho cả bộ cài này và giao diện Gọt Chữ trong Word.", L"The language chosen above applies to both this installer and the Gọt Chữ interface in Word." },
+    { L"update.title", L"Cập nhật Gọt Chữ", L"Gọt Chữ update" },
+    { L"update.checking", L"Đang kiểm tra cập nhật trên GitHub…", L"Checking GitHub for updates…" },
+    { L"update.latest", L"Bạn đang dùng phiên bản mới nhất (v{0}).", L"You are using the latest version (v{0})." },
+    { L"update.available", L"Đã có phiên bản mới v{0} (bạn đang dùng v{1}).\r\n\r\nBộ cài mới sẽ được tải ngầm vào cùng thư mục; sau đó bộ cài hiện tại sẽ tự đóng, tự xóa và mở bộ cài mới.", L"A new version v{0} is available (you are using v{1}).\r\n\r\nThe new installer will be downloaded silently to the same folder; this installer will then close, delete itself and launch the new setup." },
+    { L"update.downloading", L"Đã có bản mới v{0} — đang tải bộ cài mới…", L"New version v{0} available — downloading the new installer…" },
+    { L"update.downloaded_restart", L"Đã tải xong v{0}. Đang chuyển sang bộ cài mới…", L"Downloaded v{0}. Switching to the new installer…" },
+    { L"update.failed_check_manual", L"Không kiểm tra được cập nhật: {0}", L"Could not check for updates: {0}" },
+    { L"update.failed_check_auto", L"Không kiểm tra được cập nhật — bỏ qua.", L"Could not check for updates — skipped." },
+    { L"update.failed_download", L"Không tải được bộ cài mới: {0}", L"Could not download the new installer: {0}" },
+    { L"update.failed_checksum", L"Tệp tải về không khớp mã kiểm tra SHA-256. Đã hủy cập nhật.", L"The downloaded file failed SHA-256 verification. Update cancelled." },
+    { L"update.no_asset", L"Bản phát hành mới chưa có tệp cài đặt.", L"The latest release has no installer file." },
+    { L"update.link", L"Kiểm tra cập nhật", L"Check for updates" },
+    { L"update.helper_failed", L"Không khởi động được tiến trình cập nhật. Hãy mở tệp cài đặt mới bằng tay:", L"Could not start the update helper. Please run the new installer manually:" },
+    { L"btn.install", L"Cài đặt", L"Install" },
+    { L"btn.reinstall", L"Cài đặt lại", L"Reinstall" },
+    { L"btn.uninstall", L"Gỡ cài đặt", L"Uninstall" },
+    { L"btn.close", L"Đóng", L"Close" },
+    { L"install.word_running", L"Microsoft Word đang mở. Vui lòng đóng hẳn Word rồi bấm Cài đặt lại.", L"Microsoft Word is running. Please close Word completely, then click Install again." },
+    { L"install.busy", L"Đang cài đặt…", L"Installing…" },
+    { L"install.success", L"Đã cài đặt Gọt Chữ v{0} (hỗ trợ cả Word 32-bit và 64-bit).\r\n\r\nHãy mở Microsoft Word: công cụ nằm trên tab Home (nhóm “Gọt Chữ”) và tab ribbon “Gọt Chữ”.", L"Gọt Chữ v{0} installed (supports both 32-bit and 64-bit Word).\r\n\r\nOpen Microsoft Word: the tools are on the Home tab (Gọt Chữ group) and on the “Gọt Chữ” ribbon tab." },
+    { L"install.failed", L"Cài đặt thất bại: {0}", L"Installation failed: {0}" },
+    { L"uninstall.confirm", L"Gỡ cài đặt Gọt Chữ khỏi Microsoft Word?", L"Uninstall Gọt Chữ from Microsoft Word?" },
+    { L"uninstall.word_running", L"Microsoft Word đang mở. Vui lòng đóng hẳn Word rồi bấm Gỡ cài đặt lại.", L"Microsoft Word is running. Please close Word completely, then click Uninstall again." },
+    { L"uninstall.success", L"Đã gỡ cài đặt Gọt Chữ.\r\n\r\nHãy đóng và mở lại Word (nếu đang mở) để thay đổi có hiệu lực.", L"Gọt Chữ has been uninstalled.\r\n\r\nClose and reopen Word (if open) for the change to take effect." },
+    { L"uninstall.failed", L"Gỡ cài đặt thất bại: {0}", L"Uninstallation failed: {0}" },
+    { L"credits", L"© 2026 Bé Sữa (BeSuaIT) · CC BY-NC 4.0\r\nPhỏng theo viet-style của Sefxvn16", L"© 2026 Bé Sữa (BeSuaIT) · CC BY-NC 4.0\r\nBased on viet-style by Sefxvn16" }
+};
+
+const Entry* findEntry(const wchar_t* key)
+{
+    for (size_t i = 0; i < _countof(kEntries); i++)
+        if (wcscmp(key, kEntries[i].key) == 0) return &kEntries[i];
+    return nullptr;
+}
+
+} // namespace
+
+bool isEn() { return g_lang == L"en"; }
+
+const wchar_t* t(const wchar_t* key)
+{
+    const Entry* e = findEntry(key);
+    if (!e) return key;
+    return isEn() ? e->en : e->vi;
+}
+
+std::wstring f(const wchar_t* key, const std::vector<std::wstring>& args)
+{
+    return formatString(t(key), args);
+}
+
+} // namespace setup_loc

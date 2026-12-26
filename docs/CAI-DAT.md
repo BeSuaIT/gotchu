@@ -1,44 +1,51 @@
 # Cài đặt & xử lý sự cố
 
-Gọt Chữ là **COM Add-in gốc cho Microsoft Word** (không phải Office Web Add-in, không dùng task pane). Sau khi cài, add-in xuất hiện trong hộp thoại **File → Options → Add-ins → Manage: COM Add-ins → Go…** và đăng ký công cụ trực tiếp trên ribbon: một nhóm **Gọt Chữ** trên tab **Home** và một tab ribbon riêng **Gọt Chữ**.
+Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, không dùng .NET), kèm **bộ cài native một tệp** có tự cập nhật. Add-in chạy được với **Word 2007–365**, cả bản **32-bit và 64-bit**, trên **Windows 7 SP1 trở lên** (32-bit hoặc 64-bit). Sau khi cài, add-in xuất hiện trong hộp thoại **File → Options → Add-ins → Manage: COM Add-ins → Go…** và đăng ký công cụ trực tiếp trên ribbon: một nhóm **Gọt Chữ** trên tab **Home** và một tab ribbon riêng **Gọt Chữ**.
 
 ## 1. Yêu cầu
 
 | Thành phần | Yêu cầu |
 | --- | --- |
-| Hệ điều hành | Windows 10 hoặc Windows 11 (64-bit). |
-| Microsoft Word | Word desktop **64-bit** (Microsoft 365, Word 2021/2019). Không hỗ trợ Word trên web, Word cho Mac hay Office 32-bit (x86) trong bản 1.0.0. |
-| .NET Framework | 4.8 (có sẵn trên Windows 10/11; nếu thiếu, cài từ trang Microsoft). |
-| Quyền cài đặt | Không cần quyền Administrator: mọi thứ ghi trong `HKCU` và `%LOCALAPPDATA%\Gotchu`. |
-| Chỉ khi build từ mã nguồn | Microsoft Office đã cài (để có bộ PIAs: `office.dll`, `Microsoft.Office.Interop.Word.dll`, `Extensibility.dll`, `stdole.dll`). Không cần Visual Studio, Node.js hay Internet. |
+| Hệ điều hành | Windows 7 SP1, Windows 8/8.1, Windows 10 hoặc Windows 11 — **cả 32-bit và 64-bit** (Windows 10/11 được khuyến nghị). |
+| Microsoft Word | Word desktop **2007, 2010, 2013, 2016, 2019, 2021 hoặc Microsoft 365** — cả bản **32-bit và 64-bit**. Không hỗ trợ Word trên web hay Word cho Mac. |
+| .NET Framework / VC++ Runtime | **Không cần.** Add-in và bộ cài là ứng dụng native C++, liên kết static CRT. |
+| Quyền cài đặt | Không cần quyền Administrator: mọi thứ ghi trong `HKCU` và `%LOCALAPPDATA%\Gotchu` (cả hai view registry 32-bit và 64-bit trên Windows 64-bit). |
+| Chỉ khi build từ mã nguồn | Visual Studio Build Tools / Visual Studio 2019–2022 với workload **Desktop development with C++** (MSVC + Windows SDK). **Không cần** cài Microsoft Office hay bộ PIAs. |
+| Chỉ khi dùng script dự phòng | Windows PowerShell 5.1 (có sẵn trên Windows 10/11; Windows 7/8 cần cài WMF 5.1 nếu muốn dùng script). |
 
 ## 2. Cài đặt
 
 ### 2.1. Bộ cài `Gotchu-Setup-<version>.exe` (khuyên dùng)
 
-1. Tải `Gotchu-Setup-1.0.0.exe` (và tệp `Gotchu-Setup-1.0.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
-2. Chạy `Gotchu-Setup-1.0.0.exe`. Đây là ứng dụng WinForms một tệp, đã nhúng sẵn add-in; không cần cài thêm gì.
+1. Tải `Gotchu-Setup-2.0.0.exe` (và tệp `Gotchu-Setup-2.0.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
+2. Chạy `Gotchu-Setup-2.0.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
    - Bộ cài **chưa được ký số code-signing**, nên Windows SmartScreen có thể hiện cảnh báo. Chọn **More info → Run anyway** nếu bạn tải tệp từ trang Releases chính thức.
    - Có thể đối chiếu mã SHA-256 với nội dung tệp `.sha256` trước khi chạy.
 3. Ở góc trên bên phải bộ cài, chọn ngôn ngữ giao diện **Tiếng Việt** hoặc **English**. Lựa chọn này áp dụng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (lưu trong registry, xem mục 2.4).
 4. Bấm **Cài đặt** (hoặc **Cài đặt lại** nếu máy đã có bản cũ). Bộ cài sẽ:
    - từ chối nếu **Microsoft Word đang mở** (hãy đóng hẳn Word rồi thử lại);
-   - từ chối nếu máy dùng **Office 32-bit (x86)**;
-   - sao chép add-in vào `%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.dll` và ghi đăng ký COM + COM Add-in vào `HKCU`.
+   - sao chép **cả hai** phiên bản add-in vào `%LOCALAPPDATA%\Gotchu\`:
+     - `Gotchu.AddIn.x64.dll` cho Word 64-bit,
+     - `Gotchu.AddIn.x86.dll` cho Word 32-bit;
+   - đăng ký COM + COM Add-in cho **cả hai view registry** (64-bit và 32-bit / `WOW6432Node`) để Word 64-bit dùng DLL x64 còn Word 32-bit trên Windows 64-bit dùng DLL x86. Không cần chọn phiên bản theo bitness — cùng một bộ cài chạy cho mọi máy;
+   - hiển thị "Microsoft Word: đã phát hiện (64-bit)" hoặc "(32-bit)" nếu nhận diện được (chỉ để tham khảo; không nhận diện được vẫn cài bình thường).
 5. Bấm **Đóng**, rồi mở Microsoft Word.
+
+Bộ cài dùng chung cho **cả Windows/Word cũ và mới**: không có bản riêng cho Windows 7 hay Windows 11.
 
 Khi mở, bộ cài tự kiểm tra bản phát hành mới nhất trên GitHub (xem mục 3.1). Muốn gỡ cài đặt, mở lại bộ cài và bấm **Gỡ cài đặt** (đóng Word trước nếu đang mở).
 
 ### 2.2. Cài bằng script (dự phòng)
 
-Nếu không chạy được bộ cài, dùng gói zip `Gotchu-1.0.0-win-x64.zip` (cũng có trong Releases):
+Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.0.0-win.zip` (cũng có trong Releases):
 
 1. Giải nén vào một thư mục bất kỳ, ví dụ `C:\Gotchu`. Trong thư mục có:
 
    ```text
-   Gotchu-Setup-1.0.0.exe
-   Gotchu-Setup-1.0.0.exe.sha256
-   Gotchu.AddIn.dll
+   Gotchu-Setup-2.0.0.exe
+   Gotchu-Setup-2.0.0.exe.sha256
+   Gotchu.AddIn.x86.dll
+   Gotchu.AddIn.x64.dll
    install.ps1
    uninstall.ps1
    HUONG-DAN.txt
@@ -46,7 +53,7 @@ Nếu không chạy được bộ cài, dùng gói zip `Gotchu-1.0.0-win-x64.zip
    NOTICE.md
    ```
 
-2. Mở PowerShell tại thư mục đó và chạy:
+2. Mở PowerShell 5.1 tại thư mục đó và chạy:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -58,12 +65,14 @@ Nếu không chạy được bộ cài, dùng gói zip `Gotchu-1.0.0-win-x64.zip
    powershell -ExecutionPolicy Bypass -File .\install.ps1 -Language en   # hoặc vi
    ```
 
-   Không cần `-ExecutionPolicy Bypass` nếu máy đã cho phép chạy script. Script không cài bộ cài tự cập nhật; muốn nhận cập nhật tự động, hãy dùng `Gotchu-Setup-<version>.exe`.
+   Script sao chép DLL, đăng ký cả hai view registry (64-bit và 32-bit) và không cài bộ cài tự cập nhật; muốn nhận cập nhật tự động, hãy dùng `Gotchu-Setup-<version>.exe`.
 
 3. Đóng hẳn Word nếu đang mở, rồi mở lại Word.
 4. Gỡ bằng script: `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1` (thêm `-KeepFiles` nếu muốn giữ `%LOCALAPPDATA%\Gotchu`).
 
 ### 2.3. Từ mã nguồn
+
+Yêu cầu: Windows + Visual Studio Build Tools (hoặc Visual Studio 2019/2022) có workload **Desktop development with C++** (MSVC + Windows SDK). Không cần Microsoft Office, không cần .NET SDK, không cần Node.js.
 
 ```powershell
 cd D:\VibeCoding\gotchu
@@ -72,24 +81,25 @@ powershell -ExecutionPolicy Bypass -File scripts\test.ps1
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
 
-- `build.ps1` dùng `csc.exe` của .NET Framework 4.x, tìm PIAs Office trong GAC và biên dịch `src\Gotchu.Core`, `src\Gotchu.AddIn`, `src\Gotchu.Tests` thành `dist\Gotchu.AddIn.dll` và `dist\Gotchu.Tests.exe`.
-- `install.ps1` sao chép DLL vào `%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.dll` rồi ghi đăng ký COM + COM Add-in vào `HKCU`.
+- `build.ps1` tự tìm `vcvarsall.bat` qua `vswhere.exe` (hoặc đường dẫn cài đặt phổ biến), biên dịch:
+  - `src\native\core` (logique thuần C++: Normalizer, Diff, Detector, FormatPlanner),
+  - `src\native\addin` + `src\native\common` → `dist\Gotchu.AddIn.x86.dll` (32-bit) và `dist\Gotchu.AddIn.x64.dll` (64-bit),
+  - `src\native\tests` → `dist\Gotchu.Tests.exe`.
+- `test.ps1` chạy 40 kiểm thử lõi native (không cần Word).
+- `install.ps1` sao chép DLL vào `%LOCALAPPDATA%\Gotchu\` và đăng ký COM cho cả hai view registry.
 - Muốn tạo bộ cài: `powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1` → `dist\Gotchu-Setup-<version>.exe` + `.sha256`.
-- Muốn đóng gói đầy đủ: `powershell -ExecutionPolicy Bypass -File scripts\package.ps1` → `dist\Gotchu-Setup-<version>.exe`, `.sha256` và `dist\Gotchu-<version>-win-x64.zip`.
-- Phiên bản được khai báo tập trung tại `src\SharedInfo.cs` (dùng chung cho add-in và bộ cài).
+- Muốn đóng gói đầy đủ: `powershell -ExecutionPolicy Bypass -File scripts\package.ps1` → `dist\Gotchu-Setup-<version>.exe`, `.sha256` và `dist\Gotchu-<version>-win.zip`.
+- Phiên bản được khai báo tập trung tại `src\native\version.h` (dùng chung cho add-in, bộ cài và script).
 
 ### 2.4. Bộ cài ghi những gì?
 
-Tất cả trong `HKEY_CURRENT_USER` (không đụng `HKLM`, không cần Admin):
+Tất cả trong `HKEY_CURRENT_USER` (không đụng `HKLM`, không cần Admin). Với mỗi **view registry** (Windows 64-bit: view 64 và view 32; Windows 32-bit: chỉ view mặc định):
 
 ```text
 HKCU\Software\Classes\CLSID\{0F317010-C158-4190-AF30-F3203BD84317}\InprocServer32
-    (Default)        = mscoree.dll
+    (Default)        = %LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x64.dll   (view 64-bit)
+                       %LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x86.dll   (view 32-bit / WOW6432Node)
     ThreadingModel   = Both
-    Class            = Gotchu.AddIn.GotchuAddIn
-    Assembly         = Gotchu.AddIn, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
-    RuntimeVersion   = v4.0.30319
-    CodeBase         = file:///C:/Users/<bạn>/AppData/Local/Gotchu/Gotchu.AddIn.dll
 
 HKCU\Software\Classes\Gotchu.WordAddIn
     (Default)        = {0F317010-C158-4190-AF30-F3203BD84317}
@@ -104,23 +114,26 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
 
 HKCU\Software\BeSuaIT\Gotchu
     Language         = vi | en          (ngôn ngữ giao diện add-in; thiếu khóa thì theo ngôn ngữ Windows)
-    InstalledVersion = 1.0.0
+    InstalledVersion = 2.0.0
 ```
+
+Khi cài đè lên bản cũ (kể cả bản .NET 1.x từng dùng `mscoree.dll`/`Assembly`/`CodeBase`), bộ cài xóa khóa CLSID/ProgID/Add-in cũ trước rồi ghi lại giá trị native.
 
 Tệp trên đĩa:
 
 ```text
-%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.dll      # bản add-in đang dùng
+%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x86.dll  # add-in cho Word 32-bit
+%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x64.dll  # add-in cho Word 64-bit
 %LOCALAPPDATA%\Gotchu\addin.log             # log chẩn đoán (chỉ sự kiện, không có nội dung tài liệu)
 ```
 
-Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-1.1.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó bộ cài cũ tự xóa và mở bộ cài mới. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
+Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.1.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
 
 ### 2.5. Kiểm tra sau khi cài
 
 1. Mở Word. Trên tab **Home** phải có nhóm **Gọt Chữ** gồm 3 nút: **Gọt nhanh**, **Chỉ vùng chọn**, **Tùy chọn…**.
 2. Cạnh tab Home (sau tab Home) có thêm tab ribbon **Gọt Chữ** với 3 nhóm: **Gọt nhanh**, **Gọt theo chuẩn**, **Thông tin**.
-3. Vào **File → Options → Add-ins**. Ở mục **Active Application Add-ins** phải thấy **Gọt Chữ** (Location: `…\AppData\Local\Gotchu\Gotchu.AddIn.dll`, Type: **COM Add-in**). Chọn **Manage: COM Add-ins → Go…** sẽ thấy **Gọt Chữ** đã được tích.
+3. Vào **File → Options → Add-ins**. Ở mục **Active Application Add-ins** phải thấy **Gọt Chữ** (Location: `…\AppData\Local\Gotchu\Gotchu.AddIn.x64.dll` với Word 64-bit, hoặc `…\Gotchu.AddIn.x86.dll` với Word 32-bit; Type: **COM Add-in**). Chọn **Manage: COM Add-ins → Go…** sẽ thấy **Gọt Chữ** đã được tích.
 4. Thử nhanh: dán vào Word đoạn
 
    ```text
@@ -133,12 +146,12 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
    Sở Kế hoạch và Đầu tư nói: “Chúng tôi chọn A, B và C - không phải D”.
    ```
 
-   Hộp thoại **Gọt Chữ — Kết quả** hiện ra với thống kê thay đổi. Nhấn `Ctrl+Z` một lần để hoàn tác.
+   Hộp thoại **Gọt Chữ — Kết quả** hiện ra với thống kê thay đổi. Nhấn `Ctrl+Z` một lần để hoàn tác (Word 2010 trở lên).
 
 ### 2.6. Gỡ cài đặt
 
-- **Bộ cài:** mở `Gotchu-Setup-<version>.exe`, bấm **Gỡ cài đặt**, xác nhận. Bộ cài không tự xóa chính nó; bạn có thể xóa tệp `.exe` sau đó.
-- **Script:** `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1` (xóa 3 khóa registry COM/Add-in, khóa `HKCU\Software\BeSuaIT\Gotchu` và thư mục `%LOCALAPPDATA%\Gotchu`).
+- **Bộ cài:** mở `Gotchu-Setup-<version>.exe`, bấm **Gỡ cài đặt**, xác nhận. Bộ cài xóa đăng ký COM/Add-in ở cả hai view registry, xóa `HKCU\Software\BeSuaIT\Gotchu` và thư mục `%LOCALAPPDATA%\Gotchu`. Bộ cài không tự xóa chính nó; bạn có thể xóa tệp `.exe` sau đó.
+- **Script:** `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`.
 
 Đóng hẳn Word rồi mở lại để thay đổi có hiệu lực.
 
@@ -146,36 +159,38 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 
 ### 3.1. Tự cập nhật qua bộ cài
 
-- Mỗi khi mở, bộ cài gọi GitHub API `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest` và so sánh phiên bản với bộ cài hiện tại.
+- Mỗi khi mở, bộ cài gọi GitHub API `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest` (qua WinHTTP, TLS 1.2) và so sánh phiên bản với bộ cài hiện tại.
 - Nếu có bản mới hơn **và** bản phát hành có tệp `Gotchu-Setup-<version>.exe`:
   1. bộ cài thông báo phiên bản mới;
   2. tải ngầm tệp cài mới **vào cùng thư mục với bộ cài hiện tại** (nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`);
-  3. nếu bản phát hành có kèm `<tên-tệp>.sha256`, bộ cài đối chiếu SHA-256 và hủy cập nhật nếu không khớp;
-  4. bộ cài khởi động một tiến trình PowerShell ẩn: chờ bản cũ thoát → **tự xóa bộ cài cũ** → **mở bộ cài mới**; sau đó bản cũ tự đóng.
+  3. nếu bản phát hành có kèm `<tên-tệp>.sha256`, bộ cài đối chiếu SHA-256 (qua Windows CNG/BCrypt) và hủy cập nhật nếu không khớp;
+  4. bộ cài sao chép chính nó thành một helper tạm trong `%TEMP%\Gotchu\`, khởi động helper ẩn rồi thoát; helper chờ tiến trình cũ kết thúc → **tự xóa bộ cài cũ** → **mở bộ cài mới** → tự xóa helper.
 - Có thể kiểm tra thủ công bằng liên kết **Kiểm tra cập nhật** trong bộ cài.
 - Nếu không có mạng hoặc GitHub không phản hồi, bộ cài bỏ qua và vẫn dùng bình thường.
+- **Windows 7:** Windows 7 cần hỗ trợ TLS 1.2 của WinHTTP (thường có sau Windows Update, gói KB3140245). Nếu máy quá cũ chưa có TLS 1.2, chức năng kiểm tra cập nhật sẽ báo lỗi và bỏ qua; khi đó hãy tải bộ cài mới thủ công từ Releases.
 
-> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v1.1.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
+> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.1.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
 
 ### 3.2. Cập nhật thủ công
 
 - Tải bộ cài mới từ Releases, chạy và bấm **Cài đặt lại** (nhớ đóng Word trước).
-- Hoặc từ mã nguồn: đóng hẳn Word → `build.ps1` → `install.ps1` → mở lại Word. (Nếu Word còn chạy, tệp DLL trong `%LOCALAPPDATA%\Gotchu` bị khóa nên bước sao chép sẽ lỗi; hãy đóng Word trước.)
+- Hoặc từ mã nguồn: đóng hẳn Word → `build.ps1` → `install.ps1` → mở lại Word.
 
 ## 4. Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 | --- | --- | --- |
-| Không thấy nhóm **Gọt Chữ** trên ribbon | Add-in chưa được bật, bị Word tắt do lỗi trước đó, hoặc Word đang ở Safe Mode | Vào **File → Options → Add-ins → Manage: COM Add-ins → Go…**, tích **Gọt Chữ** rồi OK. Khởi động lại Word. Kiểm tra `LoadBehavior` trong `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` phải là `3`. |
-| Word hiện “Word is running into problems with the 'gotchu.wordaddin' add-in…” | Word ghi nhận add-in từng gây lỗi (thường do bản build lỗi thời điểm thử nghiệm hoặc DLL bị khóa/ghi đè dở) | Chọn **No** để không tắt add-in; đóng Word, chạy lại bộ cài (hoặc `install.ps1`), mở lại Word. Nếu vẫn lỗi: **File → Options → Add-ins → Manage: Disabled Items → Go…**, bật lại **Gọt Chữ** (hoặc gỡ rồi cài lại). |
+| Không thấy nhóm **Gọt Chữ** trên ribbon | Add-in chưa được bật, bị Word tắt do lỗi trước đó, hoặc Word đang ở Safe Mode | Vào **File → Options → Add-ins → Manage: COM Add-ins → Go…**, tích **Gọt Chữ** rồi OK. Khởi động lại Word. Kiểm tra `LoadBehavior` trong `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` (và nhánh `WOW6432Node` nếu dùng Word 32-bit trên Windows 64-bit) phải là `3`. |
+| Word hiện “Word is running into problems with the 'got chu' add-in…” | Word ghi nhận add-in từng gây lỗi (thường do bản build lỗi thời điểm thử nghiệm hoặc DLL bị khóa/ghi đè dở) | Chọn **No** để không tắt add-in; đóng Word, chạy lại bộ cài (hoặc `install.ps1`), mở lại Word. Nếu vẫn lỗi: **File → Options → Add-ins → Manage: Disabled Items → Go…**, bật lại **Gọt Chữ** (hoặc gỡ rồi cài lại). |
+| Word báo “Safe mode” sau khi từng bị treo | Lần trước Word thoát không bình thường | Chọn **No** (không vào Safe Mode) để Word nạp add-in bình thường; nếu đã lỡ vào Safe Mode, đóng Word rồi mở lại. |
 | Add-in nằm trong **Inactive Application Add-ins** | `LoadBehavior` khác 3 hoặc bị tắt | Mở **Manage: COM Add-ins → Go…**, tích **Gọt Chữ**, OK, khởi động lại Word. |
 | Ribbon có tab **Gọt Chữ** nhưng Home không thấy nhóm | Cửa sổ Word hẹp, ribbon bị thu gọn | Bấm tab **Gọt Chữ**; hoặc bấm mũi tên/mở rộng ribbon; kéo rộng cửa sổ Word. |
 | Bộ cài báo “Microsoft Word đang mở…” | Tiến trình `WINWORD.EXE` còn chạy | Đóng hẳn mọi cửa sổ Word (kiểm tra Task Manager không còn `WINWORD.EXE`) rồi bấm **Cài đặt lại** / **Gỡ cài đặt** lại. |
-| Báo “Máy đang dùng Microsoft Office 32-bit (x86)…” khi cài | Bản 1.0.0 chỉ hỗ trợ Office 64-bit | Cài Office 64-bit hoặc mở issue để yêu cầu bản 32-bit. |
+| Bộ cài không chạy / báo thiếu DLL | Hiếm gặp — bộ cài là native, đã liên kết static CRT, không cần .NET/VC++ Runtime | Tải lại tệp từ Releases (đối chiếu SHA-256); kiểm tra Windows không chặn tệp (Properties → Unblock). |
 | Windows SmartScreen cảnh báo khi chạy bộ cài | Bộ cài chưa được ký số code-signing | Chọn **More info → Run anyway** nếu tải từ trang Releases chính thức; có thể đối chiếu SHA-256 với tệp `.sha256`. |
-| Bộ cài báo “Không kiểm tra được cập nhật…” | Không có mạng, GitHub API bị chặn/giới hạn tần suất, hoặc proxy | Bỏ qua (bộ cài vẫn cài/gỡ bình thường) hoặc tải bộ cài mới thủ công từ Releases. Có thể trỏ tới nguồn cập nhật khác bằng biến môi trường `GOTCHU_UPDATE_FEED` (URL trả JSON cùng định dạng GitHub Releases API). |
-| Cập nhật tải về nhưng không mở bộ cài mới | Chính sách PowerShell/hạn chế thư mục tạm chặn tiến trình thay thế | Mở thủ công tệp `Gotchu-Setup-<version-mới>.exe` nằm cạnh bộ cài cũ (hoặc trong `%TEMP%\Gotchu\Updates`). |
-| Build báo không tìm thấy PIA (`office.dll`, `Microsoft.Office.Interop.Word.dll`, `extensibility.dll`, `stdole.dll`) | Máy chưa cài Office hoặc thiếu PIAs .NET | Cài/repair Microsoft Office trên máy build, hoặc dùng gói phát hành (không cần build). |
+| Bộ cài báo “Không kiểm tra được cập nhật…” | Không có mạng, GitHub API bị chặn/giới hạn tần suất, proxy, hoặc Windows 7 thiếu TLS 1.2 | Bỏ qua (bộ cài vẫn cài/gỡ bình thường) hoặc tải bộ cài mới thủ công từ Releases. Có thể trỏ tới nguồn cập nhật khác bằng biến môi trường `GOTCHU_UPDATE_FEED` (URL trả JSON cùng định dạng GitHub Releases API). |
+| Cập nhật tải về nhưng không mở bộ cài mới | Chính sách chặn tiến trình/thư mục tạm | Mở thủ công tệp `Gotchu-Setup-<version-mới>.exe` nằm cạnh bộ cài cũ (hoặc trong `%TEMP%\Gotchu\Updates`). |
+| Word 2007: bấm `Ctrl+Z` không hoàn tác cả lần Gọt trong một bước | Word 2007 không có đối tượng `UndoRecord` (chỉ có từ Word 2010) | Đây là giới hạn của Word 2007. Add-in vẫn hoạt động; hộp thoại Kết quả hiển thị ghi chú “chưa gom được vào một bước hoàn tác”. Nên lưu bản sao trước khi Gọt; có thể hoàn tác thủ công. |
 | Không đổi được khổ giấy/lề hoặc không thấy số trang | Header/footer đang có nội dung; tài liệu nhiều section; hoặc đang ở chế độ chỉ vùng chọn | Đọc mục **GHI CHÚ** trong hộp thoại kết quả. Gọt Chữ cố ý giữ nguyên header/footer có sẵn và không tự thêm số trang khi tài liệu nhiều section. |
 | Báo lỗi “Không xác định được đúng vị trí ký tự cần sửa…” | Đoạn chứa field/content control/theo dõi thay đổi làm lệch vị trí ký tự | Gọt Chữ dừng trước khi ghi để tránh sửa nhầm. Chuyển field/content control liên quan thành văn bản thường hoặc sửa tay, rồi chạy lại. |
 | Câu có `&` tiếng Anh bị đổi thành “và” (hoặc ngược lại) | Quy tắc nhận diện tên riêng tiếng Anh là heuristic | Dùng **Tùy chọn & Xem trước** để kiểm tra; sửa tay trường hợp đặc biệt; báo lỗi kèm câu ví dụ đã ẩn thông tin nhạy cảm. |
@@ -189,21 +204,24 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 
 - Add-in chạy hoàn toàn trong tiến trình Word trên máy bạn; **không có backend, không telemetry, không gửi nội dung tài liệu ra ngoài**.
 - Add-in không tự kết nối mạng. Chỉ khi bạn bấm các nút **Quy tắc & giới hạn / Hướng dẫn cài đặt / Báo lỗi**, add-in mới mở URL tương ứng trên GitHub bằng trình duyệt mặc định.
-- **Bộ cài** có kết nối mạng duy nhất: kiểm tra bản phát hành mới nhất trên GitHub API và (nếu có bản mới) tải bộ cài mới cùng tệp `.sha256` từ GitHub Releases (hoặc từ URL trong biến môi trường `GOTCHU_UPDATE_FEED`). Bộ cài không gửi dữ liệu tài liệu; yêu cầu chỉ gồm `User-Agent` và header HTTP thông thường.
+- **Bộ cài** có kết nối mạng duy nhất: kiểm tra bản phát hành mới nhất trên GitHub API và (nếu có bản mới) tải bộ cài mới cùng tệp `.sha256` từ GitHub Releases (hoặc từ URL trong biến môi trường `GOTCHU_UPDATE_FEED`) qua WinHTTP. Bộ cài không gửi dữ liệu tài liệu; yêu cầu chỉ gồm `User-Agent` và header HTTP thông thường.
+- Bộ cài và add-in không dùng .NET Framework, không tải DLL phụ từ mạng, không dùng `eval`/script động. Helper cập nhật chỉ là bản sao tạm của chính bộ cài, chạy ẩn để chờ/xóa tệp cũ/mở tệp mới.
 - Log `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi thời điểm nạp/ngắt add-in và thông báo lỗi kỹ thuật; **không ghi văn bản tài liệu**.
-- Add-in không đọc/ghi tệp ngoài thư mục `%LOCALAPPDATA%\Gotchu` và registry `HKCU` của chính nó.
 - Khi báo lỗi trên GitHub Issues, hãy xóa thông tin cá nhân, bí mật công vụ và nội dung nhạy cảm khỏi văn bản mẫu.
 
 ## 6. Ghi chú cho nhà phát triển
 
 - Kiến trúc và luồng dữ liệu: [KIEN-TRUC.md](KIEN-TRUC.md).
 - Quy tắc và giới hạn: [QUY-TAC.md](QUY-TAC.md).
-- Quy trình build/test/package: xem `scripts/build.ps1`, `scripts/build-setup.ps1`, `scripts/test.ps1`, `scripts/package.ps1`. Khi thêm tệp `.cs` mới trong `src\Gotchu.Core`, `src\Gotchu.AddIn` hoặc `src\Gotchu.Setup`, không cần sửa danh sách biên dịch (script tự gom `*.cs`); nếu thêm tài nguyên nhúng (ảnh, XML), cập nhật danh sách `/resource:` trong `build.ps1` và hằng tiền tố trong `RibbonResources.cs`.
-- Phiên bản khai báo một lần tại `src\SharedInfo.cs`; `build.ps1`, `build-setup.ps1`, `package.ps1`, `install.ps1` đều đọc từ đây.
-- Khi sửa `ribbon.xml` / `ribbon.en.xml`, giữ đúng tên callback trong `AddIn.cs` và giữ nguyên `id` của control giữa hai ngôn ngữ:
-  - button: `OnAction(IRibbonControl control)`
-  - toggleButton: `OnToggle(IRibbonControl control, bool pressed)` + `GetPressed(IRibbonControl control)`
-  - ảnh: `GetImage(IRibbonControl control)` trả `stdole.IPictureDisp`
-  - `onLoad`: `OnRibbonLoaded(IRibbonUI ribbon)`
-- Chuỗi giao diện add-in nằm trong `src\Gotchu.AddIn\Localization.cs`; chuỗi giao diện bộ cài nằm trong `src\Gotchu.Setup\SetupStrings.cs`. Thêm ngôn ngữ mới = thêm một bảng chuỗi và một mục trong combobox ngôn ngữ của bộ cài.
-- Khi thử nghiệm, dùng tài liệu nháp và lưu bản sao trước. `Ctrl+Z` sau mỗi lần Gọt phải trả lại nguyên trạng toàn bộ (một bước “Gọt Chữ”).
+- Mã nguồn native nằm trong `src\native\`:
+  - `core\` — logic thuần C++ (không phụ thuộc Word): `normalizer.cpp`, `diff.cpp`, `detector.cpp`, `format_planner.cpp`, `text_util.h`.
+  - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks), `word_adapter.cpp` (late-bound Word Object Model), `dialogs.cpp` (Win32 dialog Kết quả & Tùy chọn), `localization.cpp`, `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc`, `addin.def`.
+  - `setup\` — bộ cài native: `setup_ui.cpp` (giao diện + luồng cập nhật), `installer.cpp` (cài/gỡ registry 2 view), `update.cpp` (WinHTTP + JSON + SHA-256 + helper thay thế), `setup_strings.cpp`, `setup.rc`, `setup.manifest`.
+  - `common\` — tiện ích dùng chung (`util.cpp`, `ui.cpp`).
+  - `tests\tests.cpp` — 40 kiểm thử lõi native.
+  - `version.h` — phiên bản dùng chung.
+- Khi thêm tệp `.cpp` mới trong `core\`, `addin\` hoặc `setup\`, cập nhật danh sách nguồn trong `scripts\build.ps1` / `scripts\build-setup.ps1`.
+- Khi sửa `ribbon.xml` / `ribbon.en.xml` (đặt trong `src\native\addin\resources\`), giữ namespace `http://schemas.microsoft.com/office/2006/01/customui` và cơ chế `loadImage="LoadImage"` + `image="icon-32.png"` để tương thích **cả Word 2007 lẫn 2010–365**; giữ đúng tên callback trong `addin.cpp` (`OnRibbonLoaded`, `GetPressed`, `LoadImage`, `OnAction`, `OnToggle`) và giữ nguyên `id` giữa hai ngôn ngữ.
+- Khi sửa giao diện Win32: kiểm tra ở cả hai ngôn ngữ và không để chữ bị cắt; các dialog dùng toạ độ pixel 96 DPI và tự scale theo DPI hệ thống.
+- Khi sửa bộ cài: nhớ ghi/xóa registry ở **cả hai view** (64-bit và 32-bit) trên Windows 64-bit; xem mục 2.4. Bộ cài được biên dịch 32-bit để chạy trên cả Windows 32-bit và 64-bit, dùng `KEY_WOW64_64KEY`/`KEY_WOW64_32KEY` để chọn view.
+- Khi thử nghiệm, dùng tài liệu nháp và lưu bản sao trước. `Ctrl+Z` sau mỗi lần Gọt phải trả lại nguyên trạng toàn bộ trên Word 2010+.

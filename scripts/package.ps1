@@ -1,12 +1,12 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  Đóng gói bản phát hành Gọt Chữ cho Windows x64.
+  Đóng gói bản phát hành Gọt Chữ cho Windows (Word 32-bit & 64-bit).
 .DESCRIPTION
   Tạo:
-    dist\Gotchu-Setup-<version>.exe          (bộ cài một tệp, tự kiểm tra cập nhật)
+    dist\Gotchu-Setup-<version>.exe          (bộ cài native một tệp, tự kiểm tra cập nhật)
     dist\Gotchu-Setup-<version>.exe.sha256   (mã kiểm tra SHA-256 để bộ cài tự xác minh khi cập nhật)
-    dist\Gotchu-<version>-win-x64.zip        (bộ cài + DLL + installer dự phòng + giấy phép + hướng dẫn)
+    dist\Gotchu-<version>-win.zip            (bộ cài + DLL 32/64-bit + installer dự phòng + giấy phép + hướng dẫn)
   Đính cả 3 tệp lên GitHub Release (tag v<version>).
 #>
 param(
@@ -15,36 +15,34 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$sharedInfo = Get-Content -LiteralPath (Join-Path $root 'src\SharedInfo.cs') -Raw -Encoding UTF8
+$headerText = Get-Content -LiteralPath (Join-Path $root 'src\native\version.h') -Raw -Encoding UTF8
 if ([string]::IsNullOrWhiteSpace($Version)) {
-    if ($sharedInfo -match 'AssemblyInformationalVersion\("([^"]+)"\)') { $Version = $Matches[1] }
-    else { throw 'Không đọc được phiên bản từ src\SharedInfo.cs.' }
+    if ($headerText -match 'GOTCHU_VERSION_STRING\s+"([^"]+)"') { $Version = $Matches[1] }
+    else { throw 'Không đọc được phiên bản từ src\native\version.h.' }
 }
 
 $dist = Join-Path $root 'dist'
 & (Join-Path $PSScriptRoot 'build-setup.ps1') -Version $Version
-if ($LASTEXITCODE -ne 0) { throw 'Build bộ cài thất bại.' }
 
 $setupExe = Join-Path $dist "Gotchu-Setup-$Version.exe"
 $setupSha = "$setupExe.sha256"
-if (-not (Test-Path -LiteralPath $setupExe)) { throw "Không tìm thấy $setupExe" }
+foreach ($required in @($setupExe, $setupSha, (Join-Path $dist 'Gotchu.AddIn.x86.dll'), (Join-Path $dist 'Gotchu.AddIn.x64.dll'))) {
+    if (-not (Test-Path -LiteralPath $required)) { throw "Không tìm thấy $required" }
+}
 
 $stage = Join-Path $dist 'package'
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
-foreach ($file in @($setupExe, $setupSha)) {
+foreach ($file in @($setupExe, $setupSha, (Join-Path $dist 'Gotchu.AddIn.x86.dll'), (Join-Path $dist 'Gotchu.AddIn.x64.dll'),
+                    (Join-Path $PSScriptRoot 'install.ps1'), (Join-Path $PSScriptRoot 'uninstall.ps1'),
+                    (Join-Path $root 'LICENSE'), (Join-Path $root 'NOTICE.md'))) {
     Copy-Item -LiteralPath $file -Destination (Join-Path $stage (Split-Path $file -Leaf)) -Force
 }
-Copy-Item -LiteralPath (Join-Path $dist 'Gotchu.AddIn.dll') -Destination (Join-Path $stage 'Gotchu.AddIn.dll') -Force
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'install.ps1') -Destination (Join-Path $stage 'install.ps1') -Force
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'uninstall.ps1') -Destination (Join-Path $stage 'uninstall.ps1') -Force
-Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $stage 'LICENSE') -Force
-Copy-Item -LiteralPath (Join-Path $root 'NOTICE.md') -Destination (Join-Path $stage 'NOTICE.md') -Force
 
 $guide = @"
-GỌT CHỮ $Version — BỘ CÀI CHO MICROSOFT WORD (WINDOWS X64)
-=========================================================
+GỌT CHỮ $Version — BỘ CÀI CHO MICROSOFT WORD (WINDOWS X86/X64)
+================================================================
 
 CÁCH CÀI (KHUYÊN DÙNG)
 1. Chạy:  Gotchu-Setup-$Version.exe
@@ -55,24 +53,27 @@ CÁCH CÀI (KHUYÊN DÙNG)
 BỘ CÀI TỰ KIỂM TRA CẬP NHẬT
 - Khi mở, bộ cài kiểm tra bản phát hành mới nhất trên GitHub.
 - Nếu có bản mới: thông báo, tải ngầm bộ cài mới vào cùng thư mục, tự đóng,
-  tự xóa bản cũ và tự mở bộ cài mới lên.
-- Có thể bấm "Kiểm tra cập nhật" để kiểm tra thủ công.
+  tự xóa bản cũ và tự mở bộ cài mới lên. Có thể bấm "Kiểm tra cập nhật" để kiểm tra thủ công.
 
 YÊU CẦU
-- Windows 10/11 64-bit, Microsoft Word desktop 64-bit (Microsoft 365 / Word 2019/2021).
-- .NET Framework 4.8 (có sẵn trên Windows 10/11).
-- Bản $Version chưa hỗ trợ Office 32-bit (x86), Word trên web hay Word cho Mac.
+- Windows 7 SP1 trở lên (32-bit hoặc 64-bit); Windows 10/11 được khuyến nghị.
+- Microsoft Word desktop 2007, 2010, 2013, 2016, 2019, 2021 hoặc Microsoft 365 (32-bit hoặc 64-bit).
+- KHÔNG cần .NET Framework, KHÔNG cần Visual C++ Runtime. Bộ cài và add-in là ứng dụng native.
+- Không hỗ trợ Word trên web hay Word cho Mac.
+- Trên Windows 7, tính năng tự cập nhật qua GitHub cần TLS 1.2 (thường có sẵn sau Windows Update).
 
 GỠ CÀI ĐẶT
 - Mở lại bộ cài và bấm "Gỡ cài đặt" (hoặc chạy uninstall.ps1).
 
-CÀI BẰNG SCRIPT (DỰ PHÒNG)
-- Nếu không dùng được bộ cài, chạy: powershell -ExecutionPolicy Bypass -File .\install.ps1
-- Gỡ bằng script:               powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
+CÀI BẰNG SCRIPT (DỰ PHÒNG — cần Windows PowerShell 5.1)
+- Giải nén tệp zip, mở PowerShell tại thư mục vừa giải nén và chạy:
+  powershell -ExecutionPolicy Bypass -File .\install.ps1
+- Gỡ bằng script: powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 
 LƯU Ý AN TOÀN
 - Gọt Chữ sửa trực tiếp tài liệu đang mở. Hãy lưu bản sao (Ctrl+S) trước khi Gọt.
-- Mỗi lần Gọt được gom vào một bước hoàn tác: Ctrl+Z trả lại toàn bộ.
+- Mỗi lần Gọt được gom vào một bước hoàn tác: Ctrl+Z trả lại toàn bộ (trên Word 2010 trở lên;
+  Word 2007 không có UndoRecord nên cần kiểm tra kỹ trước khi Gọt).
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 
@@ -85,7 +86,7 @@ TÀI LIỆU & GIẤY PHÉP
 $utf8Bom = New-Object System.Text.UTF8Encoding($true)
 [System.IO.File]::WriteAllText((Join-Path $stage 'HUONG-DAN.txt'), $guide, $utf8Bom)
 
-$zipPath = Join-Path $dist "Gotchu-$Version-win-x64.zip"
+$zipPath = Join-Path $dist "Gotchu-$Version-win.zip"
 if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zipPath -Force
 Remove-Item -LiteralPath $stage -Recurse -Force

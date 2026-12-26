@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  Chạy bộ kiểm thử lõi C# (Gotchu.Tests.exe).
+  Chạy bộ kiểm thử lõi native (Gotchu.Tests.exe).
 #  Nếu chưa có dist\Gotchu.Tests.exe thì tự gọi build.ps1.
 #>
 $ErrorActionPreference = 'Stop'

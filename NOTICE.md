@@ -2,7 +2,7 @@
 
 ## Tác giả dự án
 
-**Gọt Chữ** (tiếng Anh: *Gotchu*) — COM Add-in cho Microsoft Word (ribbon) và skill văn bản chuẩn hóa tiếng Việt.
+**Gọt Chữ** (tiếng Anh: *Gotchu*) — COM Add-in native cho Microsoft Word (ribbon) và skill văn bản chuẩn hóa tiếng Việt.
 
 - **Tác giả:** Bé Sữa (**BeSuaIT**) — https://github.com/BeSuaIT
 - **Mã nguồn:** https://github.com/BeSuaIT/gotchu
@@ -10,7 +10,7 @@
 
 Gọt Chữ gồm:
 
-1. **COM Add-in cho Microsoft Word** (C# / .NET Framework 4.8, ribbon + hộp thoại WinForms), **bộ cài WinForms tự cập nhật** (`Gotchu-Setup`), biểu tượng và tài liệu trong `src/`, `scripts/`, `assets/` và `docs/`: do Bé Sữa (BeSuaIT) viết.
+1. **COM Add-in native cho Microsoft Word** (C++ / Win32 COM cho Word 32-bit và 64-bit, giao diện Win32), **bộ cài native tự cập nhật** (`Gotchu-Setup`), biểu tượng và tài liệu trong `src/native/`, `scripts/`, `assets/` và `docs/`: do Bé Sữa (BeSuaIT) viết.
 2. **Skill văn bản độc lập** trong `skill/` (chỉ gồm Markdown, không có script): phỏng theo và chỉnh sửa từ `viet-style` (xem dưới).
 
 ## Nội dung phỏng theo viet-style

@@ -1,0 +1,563 @@
+#include <windows.h>
+#include <commctrl.h>
+#include <shellapi.h>
+#include <vector>
+#include <string>
+#include <memory>
+
+#include "resource.h"
+#include "installer.h"
+#include "update.h"
+#include "setup_strings.h"
+#include "../version.h"
+#include "../common/ui.h"
+#include "../common/util.h"
+#include "../core/text_util.h"
+
+#pragma comment(lib, "comctl32.lib")
+#pragma comment(lib, "user32.lib")
+#pragma comment(lib, "gdi32.lib")
+#pragma comment(lib, "advapi32.lib")
+#pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "version.lib")
+
+namespace {
+
+#define WM_APP_START_CHECK (WM_APP + 1)
+#define WM_APP_CHECK_DONE (WM_APP + 2)
+#define WM_APP_PROGRESS_UPDATE (WM_APP + 3)
+#define WM_APP_DOWNLOAD_DONE (WM_APP + 4)
+
+struct SetupState
+{
+    HINSTANCE hInst = nullptr;
+    HWND dlg = nullptr;
+    HBRUSH brCream = nullptr;
+    HBRUSH brFooter = nullptr;
+    HBRUSH brHeader = nullptr;
+    HBRUSH brWhite = nullptr;
+    HFONT fTitle = nullptr;
+    HFONT fSubtitle = nullptr;
+    HFONT fLangLabel = nullptr;
+    HFONT fHeadline = nullptr;
+    HFONT fBody = nullptr;
+    HFONT fSmall = nullptr;
+    HFONT fTiny = nullptr;
+    HFONT fLink = nullptr;
+    HFONT fInfo = nullptr;
+    HFONT fUpdate = nullptr;
+    HFONT fBtn = nullptr;
+    HICON logo = nullptr;
+    int footerTop = 0;
+    std::wstring lang = L"vi";
+    install::InstalledInfo installed;
+    bool busy = false;
+    bool updateInProgress = false;
+    bool manualCheck = false;
+    std::wstring statusText;
+    updater::UpdateInfo pending;
+
+    void initGfx()
+    {
+        brCream = CreateSolidBrush(ui::Cream);
+        brFooter = CreateSolidBrush(ui::FooterBg);
+        brHeader = CreateSolidBrush(ui::DarkGreen);
+        brWhite = CreateSolidBrush(ui::White);
+        fTitle = ui::createFont(20.0, true, false, false, L"Cambria");
+        fSubtitle = ui::createFont(9.5, false, false, false, L"Segoe UI");
+        fLangLabel = ui::createFont(8.25, false, false, false, L"Segoe UI");
+        fHeadline = ui::createFont(13.0, true, false, false, L"Segoe UI");
+        fBody = ui::createFont(9.75, false, false, false, L"Segoe UI");
+        fSmall = ui::createFont(8.75, false, false, false, L"Segoe UI");
+        fTiny = ui::createFont(8.0, false, false, false, L"Segoe UI");
+        fLink = ui::createFont(9.0, false, false, true, L"Segoe UI");
+        fInfo = ui::createFont(9.5, false, false, false, L"Segoe UI");
+        fUpdate = ui::createFont(9.25, true, false, false, L"Segoe UI");
+        fBtn = ui::createFont(9.75, false, false, false, L"Segoe UI");
+        logo = (HICON)LoadImageW(hInst, MAKEINTRESOURCEW(IDI_GOTCHU), IMAGE_ICON, ui::sx(48), ui::sy(48), LR_DEFAULTCOLOR);
+    }
+
+    void destroyGfx()
+    {
+        HBRUSH brushes[] = { brCream, brFooter, brHeader, brWhite };
+        for (HBRUSH b : brushes) if (b) DeleteObject(b);
+        HFONT fonts[] = { fTitle, fSubtitle, fLangLabel, fHeadline, fBody, fSmall, fTiny, fLink, fInfo, fUpdate, fBtn };
+        ui::destroyFonts(fonts, _countof(fonts));
+        if (logo) DestroyIcon(logo);
+        brCream = brFooter = brHeader = brWhite = nullptr;
+        fTitle = fSubtitle = fLangLabel = fHeadline = fBody = fSmall = fTiny = fLink = fInfo = fUpdate = fBtn = nullptr;
+        logo = nullptr;
+    }
+};
+
+SetupState* getState(HWND hwnd) { return (SetupState*)GetWindowLongPtrW(hwnd, DWLP_USER); }
+
+void updateButtons(HWND hwnd, SetupState* st)
+{
+    bool locked = st->busy || st->updateInProgress;
+    EnableWindow(GetDlgItem(hwnd, IDC_BTN_INSTALL), !locked);
+    EnableWindow(GetDlgItem(hwnd, IDC_BTN_UNINSTALL), !locked && st->installed.registered);
+    EnableWindow(GetDlgItem(hwnd, IDC_LINK_UPDATE), !locked);
+    EnableWindow(GetDlgItem(hwnd, IDC_LANG_COMBO), !locked);
+    EnableWindow(GetDlgItem(hwnd, IDC_BTN_CLOSE), !st->busy);
+}
+
+void refreshInfo(HWND hwnd, SetupState* st)
+{
+    st->installed = install::installedInfo();
+    install::OfficeInfo office = install::detectOffice();
+    std::wstring wordValue = !office.found ? setup_loc::t(L"word.not_found")
+                                            : setup_loc::t(office.is64 ? L"word.detected64" : L"word.detected32");
+    std::wstring installedValue = st->installed.registered
+        ? setup_loc::f(L"installed.yes", { st->installed.version.empty() ? L"?" : st->installed.version })
+        : setup_loc::t(L"installed.no");
+
+    SetDlgItemTextW(hwnd, IDC_INFO_INSTALLER, setup_loc::f(L"info.installer", { install::version3() }).c_str());
+    SetDlgItemTextW(hwnd, IDC_INFO_WORD, setup_loc::f(L"info.word", { wordValue }).c_str());
+    SetDlgItemTextW(hwnd, IDC_INFO_INSTALLED, setup_loc::f(L"info.installed", { installedValue }).c_str());
+    SetDlgItemTextW(hwnd, IDC_BTN_INSTALL, setup_loc::t(st->installed.registered ? L"btn.reinstall" : L"btn.install"));
+    SetDlgItemTextW(hwnd, IDC_BTN_UNINSTALL, setup_loc::t(L"btn.uninstall"));
+    updateButtons(hwnd, st);
+}
+
+void applyLanguage(HWND hwnd, SetupState* st)
+{
+    SetWindowTextW(hwnd, setup_loc::t(L"app.window_title"));
+    SetDlgItemTextW(hwnd, IDC_HEADER_TITLE, L"Gọt Chữ");
+    SetDlgItemTextW(hwnd, IDC_HEADER_SUBTITLE, setup_loc::t(L"app.subtitle"));
+    SetDlgItemTextW(hwnd, IDC_LANG_LABEL, setup_loc::t(L"lang.label"));
+    SetDlgItemTextW(hwnd, IDC_HEADLINE, setup_loc::t(L"headline"));
+    SetDlgItemTextW(hwnd, IDC_INTRO, setup_loc::t(L"intro"));
+    SetDlgItemTextW(hwnd, IDC_BULLETS, setup_loc::t(L"bullets"));
+    SetDlgItemTextW(hwnd, IDC_LANG_NOTE, setup_loc::t(L"lang.note"));
+    SetDlgItemTextW(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"));
+    SetDlgItemTextW(hwnd, IDC_BTN_CLOSE, setup_loc::t(L"btn.close"));
+    SetDlgItemTextW(hwnd, IDC_CREDITS, setup_loc::t(L"credits"));
+    SetDlgItemTextW(hwnd, IDC_UPDATE_STATUS, st->statusText.c_str());
+    refreshInfo(hwnd, st);
+}
+
+void setProgressMode(HWND hwnd, int mode)
+{
+    HWND bar = GetDlgItem(hwnd, IDC_PROGRESS);
+    if (!bar) return;
+    LONG_PTR style = GetWindowLongPtrW(bar, GWL_STYLE);
+    if (mode == 1)
+    {
+        SetWindowLongPtrW(bar, GWL_STYLE, style | PBS_MARQUEE);
+        SendMessageW(bar, PBM_SETMARQUEE, TRUE, 30);
+        ShowWindow(bar, SW_SHOW);
+    }
+    else if (mode == 2)
+    {
+        SendMessageW(bar, PBM_SETMARQUEE, FALSE, 0);
+        SetWindowLongPtrW(bar, GWL_STYLE, style & ~PBS_MARQUEE);
+        SendMessageW(bar, PBM_SETRANGE32, 0, 100);
+        SendMessageW(bar, PBM_SETPOS, 0, 0);
+        ShowWindow(bar, SW_SHOW);
+    }
+    else
+    {
+        SendMessageW(bar, PBM_SETMARQUEE, FALSE, 0);
+        SetWindowLongPtrW(bar, GWL_STYLE, style & ~PBS_MARQUEE);
+        ShowWindow(bar, SW_HIDE);
+    }
+}
+
+void setStatus(HWND hwnd, SetupState* st, const std::wstring& text)
+{
+    st->statusText = text;
+    SetDlgItemTextW(hwnd, IDC_UPDATE_STATUS, text.c_str());
+}
+
+// ---------------------------------------------------------------------------
+// Luồng kiểm tra cập nhật & tải bộ cài mới
+// ---------------------------------------------------------------------------
+
+struct CheckOutcome
+{
+    bool found = false;
+    bool hasError = false;
+    std::wstring error;
+    updater::UpdateInfo info;
+};
+
+DWORD WINAPI checkThreadProc(LPVOID param)
+{
+    HWND hwnd = (HWND)param;
+    CheckOutcome* out = new CheckOutcome();
+    out->found = updater::check(out->info, out->error);
+    out->hasError = !out->found && !out->error.empty();
+    PostMessageW(hwnd, WM_APP_CHECK_DONE, 0, (LPARAM)out);
+    return 0;
+}
+
+struct DownloadContext
+{
+    HWND hwnd;
+    updater::UpdateInfo info;
+};
+
+struct DownloadOutcome
+{
+    bool ok = false;
+    std::wstring path;
+    std::wstring error;
+};
+
+DWORD WINAPI downloadThreadProc(LPVOID param)
+{
+    DownloadContext* ctx = (DownloadContext*)param;
+    HWND hwnd = ctx->hwnd;
+    DownloadOutcome* out = new DownloadOutcome();
+    out->path = updater::download(ctx->info,
+        [hwnd](int percent) { PostMessageW(hwnd, WM_APP_PROGRESS_UPDATE, (WPARAM)percent, 0); },
+        out->error);
+    out->ok = !out->path.empty();
+    delete ctx;
+    PostMessageW(hwnd, WM_APP_DOWNLOAD_DONE, 0, (LPARAM)out);
+    return 0;
+}
+
+void startCheck(HWND hwnd, SetupState* st, bool manual)
+{
+    if (st->updateInProgress) return;
+    st->updateInProgress = true;
+    st->manualCheck = manual;
+    updateButtons(hwnd, st);
+    setProgressMode(hwnd, 1);
+    setStatus(hwnd, st, setup_loc::t(L"update.checking"));
+    HANDLE th = CreateThread(nullptr, 0, checkThreadProc, hwnd, 0, nullptr);
+    if (th) CloseHandle(th);
+    else { st->updateInProgress = false; setProgressMode(hwnd, 0); updateButtons(hwnd, st); }
+}
+
+void handleCheckDone(HWND hwnd, SetupState* st, CheckOutcome* out)
+{
+    std::unique_ptr<CheckOutcome> holder(out);
+    if (out->found)
+    {
+        st->pending = out->info;
+        std::wstring msg = setup_loc::f(L"update.available", { out->info.latestVersion, install::version3() });
+        MessageBoxW(hwnd, msg.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONINFORMATION);
+        setStatus(hwnd, st, setup_loc::f(L"update.downloading", { out->info.latestVersion }));
+        setProgressMode(hwnd, 2);
+        DownloadContext* ctx = new DownloadContext{ hwnd, out->info };
+        HANDLE th = CreateThread(nullptr, 0, downloadThreadProc, ctx, 0, nullptr);
+        if (th) CloseHandle(th);
+        else
+        {
+            delete ctx;
+            st->updateInProgress = false;
+            setProgressMode(hwnd, 0);
+            setStatus(hwnd, st, setup_loc::f(L"update.failed_download", { L"CreateThread failed" }));
+            updateButtons(hwnd, st);
+        }
+        return;
+    }
+
+    st->updateInProgress = false;
+    setProgressMode(hwnd, 0);
+    if (out->hasError)
+    {
+        if (st->manualCheck) setStatus(hwnd, st, setup_loc::f(L"update.failed_check_manual", { out->error }));
+        else setStatus(hwnd, st, setup_loc::t(L"update.failed_check_auto"));
+    }
+    else
+    {
+        setStatus(hwnd, st, setup_loc::f(L"update.latest", { install::version3() }));
+        if (st->manualCheck)
+            MessageBoxW(hwnd, st->statusText.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONINFORMATION);
+    }
+    updateButtons(hwnd, st);
+}
+
+void handleDownloadDone(HWND hwnd, SetupState* st, DownloadOutcome* out)
+{
+    std::unique_ptr<DownloadOutcome> holder(out);
+    if (out->ok)
+    {
+        setStatus(hwnd, st, setup_loc::f(L"update.downloaded_restart", { st->pending.latestVersion }));
+        UpdateWindow(hwnd);
+        Sleep(900);
+        std::wstring error;
+        if (updater::launchReplacement(out->path, error))
+        {
+            ExitProcess(0);
+        }
+        st->updateInProgress = false;
+        setProgressMode(hwnd, 0);
+        setStatus(hwnd, st, setup_loc::f(L"update.failed_download", { error }));
+        updateButtons(hwnd, st);
+        std::wstring msg = std::wstring(setup_loc::t(L"update.helper_failed")) + L"\r\n" + out->path + L"\r\n" + error;
+        MessageBoxW(hwnd, msg.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONWARNING);
+        return;
+    }
+
+    st->updateInProgress = false;
+    setProgressMode(hwnd, 0);
+    setStatus(hwnd, st, setup_loc::f(L"update.failed_download", { out->error }));
+    updateButtons(hwnd, st);
+}
+
+void doInstall(HWND hwnd, SetupState* st)
+{
+    if (st->busy || st->updateInProgress) return;
+    if (install::isWordRunning())
+    {
+        MessageBoxW(hwnd, setup_loc::t(L"install.word_running"), L"Gọt Chữ", MB_OK | MB_ICONWARNING);
+        return;
+    }
+    st->busy = true;
+    updateButtons(hwnd, st);
+    HCURSOR oldCursor = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    try
+    {
+        install::install(st->lang);
+        st->busy = false;
+        refreshInfo(hwnd, st);
+        std::wstring msg = setup_loc::f(L"install.success", { install::version3() });
+        MessageBoxW(hwnd, msg.c_str(), L"Gọt Chữ", MB_OK | MB_ICONINFORMATION);
+    }
+    catch (const std::exception& ex)
+    {
+        st->busy = false;
+        refreshInfo(hwnd, st);
+        std::wstring msg = setup_loc::f(L"install.failed", { util::utf8ToWide(ex.what()) });
+        MessageBoxW(hwnd, msg.c_str(), L"Gọt Chữ", MB_OK | MB_ICONERROR);
+    }
+    SetCursor(oldCursor);
+    updateButtons(hwnd, st);
+    if (st->dlg) SetFocus(GetDlgItem(hwnd, IDC_BTN_INSTALL));
+}
+
+void doUninstall(HWND hwnd, SetupState* st)
+{
+    if (st->busy || st->updateInProgress) return;
+    if (install::isWordRunning())
+    {
+        MessageBoxW(hwnd, setup_loc::t(L"uninstall.word_running"), L"Gọt Chữ", MB_OK | MB_ICONWARNING);
+        return;
+    }
+    if (MessageBoxW(hwnd, setup_loc::t(L"uninstall.confirm"), L"Gọt Chữ", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+
+    st->busy = true;
+    updateButtons(hwnd, st);
+    HCURSOR oldCursor = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    try
+    {
+        install::uninstall();
+        st->busy = false;
+        refreshInfo(hwnd, st);
+        MessageBoxW(hwnd, setup_loc::t(L"uninstall.success"), L"Gọt Chữ", MB_OK | MB_ICONINFORMATION);
+    }
+    catch (const std::exception& ex)
+    {
+        st->busy = false;
+        refreshInfo(hwnd, st);
+        std::wstring msg = setup_loc::f(L"uninstall.failed", { util::utf8ToWide(ex.what()) });
+        MessageBoxW(hwnd, msg.c_str(), L"Gọt Chữ", MB_OK | MB_ICONERROR);
+    }
+    SetCursor(oldCursor);
+    updateButtons(hwnd, st);
+    if (st->dlg) SetFocus(GetDlgItem(hwnd, IDC_BTN_INSTALL));
+}
+
+INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    SetupState* st = getState(hwnd);
+    switch (msg)
+    {
+    case WM_INITDIALOG:
+    {
+        st = (SetupState*)lParam;
+        st->dlg = hwnd;
+        st->hInst = (HINSTANCE)GetWindowLongPtrW(hwnd, GWLP_HINSTANCE);
+        SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)st);
+
+        ui::setDialogIcon(hwnd, st->hInst, IDI_GOTCHU);
+        ui::sizeDialogClient(hwnd, 660, 640);
+        ui::centerWindow(hwnd, nullptr);
+        st->footerTop = 640 - 96;
+        st->initGfx();
+
+        // Ngôn ngữ ban đầu: theo bản đã cài (nếu có), nếu chưa thì theo ngôn ngữ Windows.
+        install::InstalledInfo initial = install::installedInfo();
+        std::wstring lang = initial.language;
+        if (lang != L"vi" && lang != L"en")
+        {
+            LANGID uiLang = GetUserDefaultUILanguage();
+            lang = ((uiLang & 0x3FF) == 0x2A) ? L"vi" : L"en";
+        }
+        st->lang = lang;
+        setup_loc::g_lang = lang;
+
+        ui::label(hwnd, IDC_HEADER_TITLE, L"Gọt Chữ", 80, 8, 300, 42, st->fTitle, SS_NOPREFIX);
+        ui::label(hwnd, IDC_HEADER_SUBTITLE, setup_loc::t(L"app.subtitle"), 83, 48, 360, 22, st->fSubtitle, SS_NOPREFIX);
+        ui::label(hwnd, IDC_LANG_LABEL, setup_loc::t(L"lang.label"), 434, 46, 208, 20, st->fLangLabel, SS_RIGHT | SS_NOPREFIX);
+        HWND combo = ui::control(hwnd, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
+                                 0, IDC_LANG_COMBO, 510, 16, 132, 200, st->fBody);
+        SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)L"Tiếng Việt");
+        SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)L"English");
+        SendMessageW(combo, CB_SETCURSEL, lang == L"en" ? 1 : 0, 0);
+
+        ui::label(hwnd, IDC_HEADLINE, setup_loc::t(L"headline"), 22, 98, 616, 26, st->fHeadline, SS_NOPREFIX);
+        ui::label(hwnd, IDC_INTRO, setup_loc::t(L"intro"), 22, 128, 616, 40, st->fBody, SS_NOPREFIX);
+        ui::label(hwnd, IDC_BULLETS, setup_loc::t(L"bullets"), 22, 170, 616, 104, st->fBody, SS_NOPREFIX);
+
+        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_INFO, 22, 280, 616, 78, nullptr);
+        ui::label(hwnd, IDC_INFO_INSTALLER, L"", 34, 288, 592, 20, st->fInfo, SS_NOPREFIX);
+        ui::label(hwnd, IDC_INFO_WORD, L"", 34, 310, 592, 20, st->fInfo, SS_NOPREFIX);
+        ui::label(hwnd, IDC_INFO_INSTALLED, L"", 34, 332, 592, 20, st->fInfo, SS_NOPREFIX);
+
+        ui::label(hwnd, IDC_LANG_NOTE, setup_loc::t(L"lang.note"), 22, 364, 616, 34, st->fSmall, SS_NOPREFIX);
+        ui::label(hwnd, IDC_UPDATE_STATUS, L"", 22, 400, 616, 46, st->fUpdate, SS_NOPREFIX);
+        HWND bar = ui::control(hwnd, PROGRESS_CLASSW, L"", WS_CHILD | PBS_SMOOTH, 0, IDC_PROGRESS, 22, 448, 616, 16, nullptr);
+        SendMessageW(bar, PBM_SETRANGE32, 0, 100);
+        ui::label(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"), 22, 472, 300, 22, st->fLink, SS_NOTIFY | SS_NOPREFIX);
+
+        ui::label(hwnd, IDC_CREDITS, setup_loc::t(L"credits"), 18, st->footerTop + 16, 250, 48, st->fTiny, SS_NOPREFIX);
+        HWND btnInstall = ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, 0, IDC_BTN_INSTALL,
+                                      280, st->footerTop + 29, 140, 38, st->fBtn);
+        ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_UNINSTALL,
+                    428, st->footerTop + 29, 114, 38, st->fBtn);
+        ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_CLOSE,
+                    548, st->footerTop + 29, 94, 38, st->fBtn);
+
+        applyLanguage(hwnd, st);
+        setProgressMode(hwnd, 0);
+        PostMessageW(hwnd, WM_APP_START_CHECK, 0, 0);
+        SetFocus(btnInstall);
+        return FALSE;
+    }
+    case WM_CTLCOLORSTATIC:
+    {
+        if (!st) break;
+        HDC hdc = (HDC)wParam;
+        int id = GetDlgCtrlID((HWND)lParam);
+        switch (id)
+        {
+        case IDC_HEADER_TITLE:
+            SetTextColor(hdc, ui::HeaderText); SetBkColor(hdc, ui::DarkGreen); return (LRESULT)st->brHeader;
+        case IDC_HEADER_SUBTITLE:
+            SetTextColor(hdc, ui::HeaderSubText); SetBkColor(hdc, ui::DarkGreen); return (LRESULT)st->brHeader;
+        case IDC_LANG_LABEL:
+            SetTextColor(hdc, RGB(204, 214, 205)); SetBkColor(hdc, ui::DarkGreen); return (LRESULT)st->brHeader;
+        case IDC_INFO_INSTALLER:
+        case IDC_INFO_WORD:
+        case IDC_INFO_INSTALLED:
+            SetTextColor(hdc, RGB(40, 50, 44)); SetBkColor(hdc, ui::White); return (LRESULT)st->brWhite;
+        case IDC_PANEL_INFO:
+            SetBkColor(hdc, ui::White); return (LRESULT)st->brWhite;
+        case IDC_CREDITS:
+            SetTextColor(hdc, RGB(112, 120, 114)); SetBkColor(hdc, ui::FooterBg); return (LRESULT)st->brFooter;
+        case IDC_UPDATE_STATUS:
+            SetTextColor(hdc, ui::Green); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
+        case IDC_LINK_UPDATE:
+            SetTextColor(hdc, ui::LinkRed); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
+        case IDC_LANG_NOTE:
+            SetTextColor(hdc, RGB(100, 108, 102)); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
+        default:
+            SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
+        }
+    }
+    case WM_CTLCOLORBTN:
+    {
+        if (!st) break;
+        HDC hdc = (HDC)wParam;
+        SetTextColor(hdc, ui::Ink);
+        SetBkColor(hdc, ui::FooterBg);
+        return (LRESULT)st->brFooter;
+    }
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+    {
+        if (!st) break;
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint(hwnd, &ps);
+        RECT rc;
+        GetClientRect(hwnd, &rc);
+        ui::fillRectColor(hdc, rc, ui::Cream);
+        RECT header = { 0, 0, rc.right, ui::sy(88) };
+        ui::fillRectColor(hdc, header, ui::DarkGreen);
+        RECT footer = { 0, ui::sy(st->footerTop), rc.right, rc.bottom };
+        ui::fillRectColor(hdc, footer, ui::FooterBg);
+        RECT line = { 0, ui::sy(st->footerTop), rc.right, ui::sy(st->footerTop) + 1 };
+        ui::fillRectColor(hdc, line, ui::BorderColor);
+        if (st->logo) DrawIconEx(hdc, ui::sx(18), ui::sy(20), st->logo, ui::sx(48), ui::sy(48), 0, nullptr, DI_NORMAL);
+        EndPaint(hwnd, &ps);
+        return TRUE;
+    }
+    case WM_APP_START_CHECK:
+        if (st) startCheck(hwnd, st, false);
+        return 0;
+    case WM_APP_CHECK_DONE:
+        if (st) handleCheckDone(hwnd, st, (CheckOutcome*)lParam);
+        return 0;
+    case WM_APP_PROGRESS_UPDATE:
+        if (st)
+        {
+            HWND bar = GetDlgItem(hwnd, IDC_PROGRESS);
+            SendMessageW(bar, PBM_SETPOS, (WPARAM)wParam, 0);
+        }
+        return 0;
+    case WM_APP_DOWNLOAD_DONE:
+        if (st) handleDownloadDone(hwnd, st, (DownloadOutcome*)lParam);
+        return 0;
+    case WM_COMMAND:
+    {
+        if (!st) break;
+        int id = LOWORD(wParam);
+        int code = HIWORD(wParam);
+        if (id == IDC_LANG_COMBO && code == CBN_SELCHANGE)
+        {
+            if (!st->updateInProgress)
+            {
+                int sel = (int)SendMessageW(GetDlgItem(hwnd, IDC_LANG_COMBO), CB_GETCURSEL, 0, 0);
+                st->lang = sel == 1 ? L"en" : L"vi";
+                setup_loc::g_lang = st->lang;
+                applyLanguage(hwnd, st);
+            }
+            return TRUE;
+        }
+        if (id == IDC_BTN_INSTALL && code == BN_CLICKED) { doInstall(hwnd, st); return TRUE; }
+        if (id == IDC_BTN_UNINSTALL && code == BN_CLICKED) { doUninstall(hwnd, st); return TRUE; }
+        if ((id == IDC_BTN_CLOSE || id == IDCANCEL) && code == BN_CLICKED)
+        {
+            if (!st->busy) EndDialog(hwnd, 0);
+            return TRUE;
+        }
+        if (id == IDC_LINK_UPDATE && code == STN_CLICKED)
+        {
+            startCheck(hwnd, st, true);
+            return TRUE;
+        }
+        break;
+    }
+    case WM_CLOSE:
+        if (st && !st->busy) EndDialog(hwnd, 0);
+        return TRUE;
+    default:
+        break;
+    }
+    return FALSE;
+}
+
+} // namespace
+
+int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int)
+{
+    if (updater::handleApplyUpdateArgs()) return 0;
+
+    INITCOMMONCONTROLSEX icc;
+    icc.dwSize = sizeof(icc);
+    icc.dwICC = ICC_STANDARD_CLASSES | ICC_PROGRESS_CLASS | ICC_WIN95_CLASSES;
+    InitCommonControlsEx(&icc);
+
+    SetupState state;
+    state.hInst = hInstance;
+    DialogBoxParamW(hInstance, MAKEINTRESOURCEW(IDD_SETUP), nullptr, SetupDlgProc, (LPARAM)&state);
+    state.destroyGfx();
+    return 0;
+}

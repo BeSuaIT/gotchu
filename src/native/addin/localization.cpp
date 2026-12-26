@@ -1,0 +1,338 @@
+#include "localization.h"
+#include "../common/util.h"
+#include "../core/text_util.h"
+
+namespace loc {
+
+std::wstring g_lang = L"vi";
+
+namespace {
+
+struct Entry
+{
+    const wchar_t* key;
+    const wchar_t* vi;
+    const wchar_t* en;
+};
+
+const Entry kEntries[] = {
+    // --- chung ---
+    { L"std.general", L"Quy định chung (V01–V05)", L"General rules (V01–V05)" },
+    { L"std.admin", L"Hành chính & hồ sơ dự án (NĐ 30/2020/NĐ-CP)", L"Administrative & project documents (Decree 30/2020/NĐ-CP)" },
+    { L"std.apa", L"Học thuật (APA 7)", L"Academic (APA 7)" },
+    { L"short.general", L"Quy định chung", L"General rules" },
+    { L"short.admin", L"NĐ 30/2020/NĐ-CP", L"Decree 30/2020/NĐ-CP" },
+    { L"short.apa", L"APA 7", L"APA 7" },
+    { L"scope.document", L"toàn bộ tài liệu", L"whole document" },
+    { L"scope.selection", L"vùng chọn", L"selection" },
+    { L"status.selection", L"Gọt Chữ: chỉ áp dụng cho vùng chọn", L"Gọt Chữ: selection only" },
+    { L"status.document", L"Gọt Chữ: áp dụng cho toàn bộ tài liệu", L"Gọt Chữ: whole document" },
+
+    // --- lỗi ---
+    { L"err.browser_open", L"Không mở được trình duyệt: {0}", L"Could not open the browser: {0}" },
+    { L"err.not_connected", L"Chưa kết nối được với Microsoft Word.", L"Not connected to Microsoft Word." },
+    { L"err.selection_story", L"Vùng chọn phải nằm trong phần thân tài liệu (không chọn trong header/footer, footnote hay hộp văn bản).", L"The selection must be in the main document body (not in a header/footer, footnote or text box)." },
+    { L"err.no_selection", L"Chưa có vùng chọn nào trong tài liệu. Hãy bôi đen đoạn cần Gọt hoặc tắt “Chỉ vùng chọn”.", L"Nothing is selected. Select the text to normalize or turn off “Selection only”." },
+    { L"err.no_document", L"Chưa có tài liệu nào đang mở trong Word.", L"No document is open in Word." },
+    { L"err.no_document_detail", L"Chưa có tài liệu nào đang mở trong Word. ({0})", L"No document is open in Word. ({0})" },
+    { L"err.no_action", L"Hãy chọn ít nhất một việc: sửa ký tự & dấu câu hoặc áp dụng thể thức.", L"Choose at least one action: fix characters & punctuation or apply formatting." },
+    { L"err.no_paragraphs", L"Không tìm thấy đoạn văn nào để Gọt.", L"No paragraphs found to normalize." },
+    { L"err.position", L"Không xác định được vị trí ký tự cần sửa trong Word. Gọt Chữ chưa thay đổi tài liệu của bạn.", L"Could not locate the exact characters to edit in Word. Gọt Chữ has not changed your document." },
+    { L"err.position_mismatch", L"Không xác định được đúng vị trí ký tự cần sửa trong đoạn văn (có thể do field, content control hoặc theo dõi thay đổi). Gọt Chữ chưa thay đổi tài liệu của bạn.", L"Could not verify the exact character positions in a paragraph (possibly due to fields, content controls or tracked changes). Gọt Chữ has not changed your document." },
+    { L"err.apply_generic", L"Không thể áp dụng thay đổi vào tài liệu. Tài liệu có thể đang được bảo vệ, chỉ đọc hoặc có nội dung đặc biệt. Chi tiết: {0}", L"Could not apply the changes to the document. The document may be protected, read-only or contain special content. Details: {0}" },
+
+    // --- ghi chú của WordAdapter ---
+    { L"note.header_footer_present", L"Header/footer đang có nội dung nên Gọt Chữ giữ nguyên, không tự thêm số trang để tránh trùng hoặc ghi đè.", L"The document already has header/footer content, so Gọt Chữ leaves it unchanged and does not add a page number to avoid duplicates or overwriting." },
+    { L"note.multi_section", L"Tài liệu có nhiều section: Gọt Chữ áp dụng khổ giấy/lề cho mọi section nhưng giữ nguyên header/footer hiện có và không tự thêm số trang.", L"This document has multiple sections: Gọt Chữ applies page size/margins to every section but keeps existing headers/footers and does not add page numbers." },
+    { L"note.selection_layout", L"Bạn đang áp dụng cho vùng chọn: khổ giấy, lề và số trang không bị thay đổi; chỉ đoạn được chọn được định dạng.", L"You are applying to the selection: page size, margins and page numbers are unchanged; only the selected paragraphs are formatted." },
+
+    // --- nhãn đếm ---
+    { L"count.dash", L"gạch dài → gạch ngắn", L"long dash → short hyphen" },
+    { L"count.quote", L"nháy thẳng → nháy cong", L"straight → curly quotes" },
+    { L"count.ampersand", L"“&” → “và”", L"“&” → “và”" },
+    { L"count.comma", L"bỏ phẩy trước “và”", L"comma removed before “và”" },
+    { L"count.pageRange", L"khoảng số → gạch en dash", L"number range → en dash" },
+
+    // --- hộp thoại kết quả ---
+    { L"result.window_title", L"Gọt Chữ — Kết quả", L"Gọt Chữ — Result" },
+    { L"result.title", L"Đã gọt xong", L"All done" },
+    { L"result.standard_line", L"Chuẩn: {0} · {1}", L"Standard: {0} · {1}" },
+    { L"result.auto_detected", L"Tự động nhận diện: {0}", L"Auto-detected: {0}" },
+    { L"result.signals", L"Dấu hiệu: {0}.", L"Signals: {0}." },
+    { L"result.no_signals", L"Không thấy dấu hiệu hành chính hay học thuật rõ ràng — dùng Quy định chung.", L"No clear administrative or academic signals — using General rules." },
+    { L"result.undo_grouped", L"Nhấn Ctrl+Z để hoàn tác toàn bộ lần Gọt này.", L"Press Ctrl+Z to undo this entire run." },
+    { L"result.undo_not_grouped", L"Lưu ý: lần Gọt này chưa gom được vào một bước hoàn tác — hãy kiểm tra trước khi tiếp tục.", L"Note: this run could not be grouped into a single undo step — please check before continuing." },
+    { L"result.section_text", L"KÝ TỰ & DẤU CÂU", L"CHARACTERS & PUNCTUATION" },
+    { L"result.text_disabled", L"  • Không sửa ký tự & dấu câu (đang tắt).", L"  • Characters & punctuation were not changed (disabled)." },
+    { L"result.no_text_changes", L"  • Không có ký tự/dấu câu cần sửa.", L"  • No character or punctuation changes needed." },
+    { L"result.replaced", L"  → Đã sửa {0} vị trí trong {1} đoạn (đã kiểm tra {2} đoạn).", L"  → Fixed {0} positions in {1} paragraphs ({2} checked)." },
+    { L"result.section_layout", L"THỂ THỨC — {0}", L"FORMATTING — {0}" },
+    { L"result.layout_applied", L"  → Đã áp dụng cho toàn bộ đoạn cấp thân tài liệu (bỏ qua định dạng bố cục của đoạn trong bảng).", L"  → Applied to body-level paragraphs (table paragraph layout left unchanged)." },
+    { L"result.section_notes", L"GHI CHÚ", L"NOTES" },
+    { L"result.general_note", L"Ghi chú chung: chỉ ký tự đích được thay đổi; định dạng xung quanh (in đậm/nghiêng/cỡ chữ/màu) được giữ nguyên. Không xử lý footnote, endnote, hộp văn bản, shape, comment hay tracked changes.", L"Note: only the target characters are changed; surrounding formatting (bold/italic/size/colour) is preserved. Footnotes, endnotes, text boxes, shapes, comments and tracked changes are not processed." },
+    { L"result.one_note", L"  • {0}", L"  • {0}" },
+
+    // --- hộp thoại tùy chọn ---
+    { L"options.window_title", L"Gọt Chữ — Tùy chọn & Xem trước", L"Gọt Chữ — Options & Preview" },
+    { L"options.title", L"Gọt Chữ — Tùy chọn & Xem trước", L"Gọt Chữ — Options & Preview" },
+    { L"options.subtitle", L"Chọn chuẩn, phạm vi và quy tắc; xem trước văn bản rồi áp dụng. Hộp thoại này chưa sửa tài liệu.", L"Choose the standard, scope and rules; preview the text, then apply. This dialog has not changed the document." },
+    { L"options.standard_label", L"CHUẨN ÁP DỤNG", L"STANDARD" },
+    { L"options.standard.auto", L"Tự động nhận diện (khuyên dùng)", L"Auto-detect (recommended)" },
+    { L"options.standard.general", L"Quy định chung — V01 đến V05", L"General rules — V01 to V05" },
+    { L"options.standard.admin", L"Hành chính & hồ sơ dự án — NĐ 30/2020/NĐ-CP", L"Administrative & project documents — Decree 30/2020/NĐ-CP" },
+    { L"options.standard.apa", L"Học thuật — APA 7", L"Academic — APA 7" },
+    { L"options.scope_label", L"PHẠM VI", L"SCOPE" },
+    { L"options.scope.document", L"Toàn bộ tài liệu", L"Whole document" },
+    { L"options.scope.selection", L"Vùng chọn (đoạn giao vùng bôi đen)", L"Selection (touched paragraphs)" },
+    { L"options.what_label", L"LÀM GÌ?", L"WHAT TO DO" },
+    { L"options.check_text", L"Sửa ký tự & dấu câu", L"Fix characters & punctuation" },
+    { L"options.check_layout", L"Áp dụng thể thức trình bày (NĐ 30 / APA 7)", L"Apply layout formatting (Decree 30 / APA 7)" },
+    { L"options.info_label", L"CHUẨN NÀY LÀM GÌ?", L"WHAT THIS STANDARD DOES" },
+    { L"options.auto.line1", L"Tự động nhận diện theo dấu hiệu trong văn bản (có thể chọn tay nếu muốn):", L"Auto-detects from signals in the text (you can also pick a standard manually):" },
+    { L"options.auto.admin", L"• Hành chính / hồ sơ dự án: Quốc hiệu, “Số:”, “Kính gửi:”, “Nơi nhận:”, tên loại văn bản…", L"• Administrative / project documents: national header, “Số:”, “Kính gửi:”, “Nơi nhận:”, document type…" },
+    { L"options.auto.academic", L"• Học thuật: “Tài liệu tham khảo” / “References”, DOI, trích dẫn (Tác giả, năm), “et al.”…", L"• Academic: “Tài liệu tham khảo” / “References”, DOI, (Author, year) citations, “et al.”…" },
+    { L"options.auto.other", L"• Còn lại: Quy định chung (V01–V05).", L"• Anything else: General rules (V01–V05)." },
+    { L"options.auto.note", L"Thể thức chỉ được áp dụng khi kết quả là Hành chính hoặc APA 7; văn bản thường chỉ sửa ký tự & dấu câu.", L"Formatting is only applied when the result is Administrative or APA 7; ordinary text only gets character and punctuation fixes." },
+    { L"options.info.rules_heading", L"Quy tắc chính:", L"Main rules:" },
+    { L"options.info.admin_note", L"Chỗ Nghị định không quy định (nháy cong, “và”, phẩy trước “và”…) dùng Quy định chung.", L"Where the Decree is silent (curly quotes, “và”, comma before “và”…), the General rules apply." },
+    { L"options.info.apa_note", L"APA 7 thắng Quy định chung: giữ “&” trong trích dẫn/danh mục, dùng en dash cho khoảng trang; câu văn xuôi tiếng Việt vẫn dùng “và”.", L"APA 7 overrides the General rules: keep “&” in citations/references and use en dashes for ranges; Vietnamese prose still uses “và”." },
+    { L"options.preview_label", L"KẾT QUẢ XEM TRƯỚC", L"PREVIEW SUMMARY" },
+    { L"options.preview_placeholder", L"Bấm “Xem trước” để xem chuẩn sẽ áp dụng, số thay đổi ký tự/dấu câu, các khối thể thức dự kiến và văn bản sau khi Gọt.", L"Click “Preview” to see the standard that will be applied, the number of character/punctuation changes, the expected layout blocks and the text after normalization." },
+    { L"options.preview_text_label", L"VĂN BẢN SAU KHI GỌT (rút gọn nếu quá dài)", L"TEXT AFTER NORMALIZATION (truncated if too long)" },
+    { L"options.caution", L"Lưu ý: Gọt Chữ sửa trực tiếp tài liệu đang mở. Hãy lưu bản sao (Ctrl+S hoặc File → Save a Copy) trước khi Áp dụng.\r\nÁp dụng sẽ sửa tài liệu thật; Ctrl+Z hoàn tác toàn bộ lần Gọt này.", L"Note: Gọt Chữ edits the open document directly. Save a copy (Ctrl+S or File → Save a Copy) before applying.\r\nApplying changes the real document; Ctrl+Z undoes the entire run." },
+    { L"options.btn_close", L"Đóng", L"Close" },
+    { L"options.btn_preview", L"Xem trước", L"Preview" },
+    { L"options.btn_apply", L"Áp dụng", L"Apply" },
+    { L"options.err_no_paragraphs", L"Không tìm thấy đoạn văn nào trong phạm vi đã chọn.", L"No paragraphs found in the selected scope." },
+    { L"preview.standard_auto", L"Chuẩn áp dụng: {0} (tự động nhận diện)", L"Standard: {0} (auto-detected)" },
+    { L"preview.standard_manual", L"Chuẩn áp dụng: {0} (chọn tay)", L"Standard: {0} (manual)" },
+    { L"preview.scope", L"Phạm vi: {0} · {1} đoạn.", L"Scope: {0} · {1} paragraphs." },
+    { L"preview.signals", L"Dấu hiệu: {0}.", L"Signals: {0}." },
+    { L"preview.no_signals", L"Dấu hiệu: không có dấu hiệu hành chính/học thuật rõ ràng — dùng Quy định chung.", L"Signals: no clear administrative or academic signals — using General rules." },
+    { L"preview.text_prefix", L"Ký tự & dấu câu: ", L"Characters & punctuation: " },
+    { L"preview.text_none", L"không có gì cần sửa.", L"nothing to fix." },
+    { L"preview.text_off", L"đang tắt.", L"disabled." },
+    { L"preview.changes", L"{0} thay đổi: {1}.", L"{0} changes: {1}." },
+    { L"preview.layout_heading", L"Thể thức dự kiến ({0}):", L"Expected formatting ({0}):" },
+    { L"preview.layout_note", L"Lưu ý: ước tính thể thức dựa trên đoạn thật (canh giữa/in đậm) nhưng chỉ chính xác hoàn toàn khi Áp dụng.", L"Note: the estimate uses real paragraphs (centred/bold) but is only fully accurate once applied." },
+    { L"preview.truncated", L"… (còn {0} ký tự; bản xem trước đã rút gọn)", L"… ({0} more characters; preview truncated)" },
+
+    // --- mô tả chuẩn ---
+    { L"guide.admin.short", L"A4 · lề T/D 2 cm, trái 3 cm, phải 1,6 cm · Times New Roman 14 · giãn dòng 1,5 · thụt đầu dòng 1 cm", L"A4 · margins T/B 2 cm, left 3 cm, right 1.6 cm · Times New Roman 14 · 1.5 line spacing · 1 cm first-line indent" },
+    { L"guide.apa.short", L"A4 · lề 2,54 cm · Times New Roman 12 · giãn dòng đôi · thụt đầu dòng 1,27 cm · canh trái", L"A4 · 2.54 cm margins · Times New Roman 12 · double spacing · 1.27 cm first-line indent · left-aligned" },
+    { L"guide.general.short", L"Gạch dài → “-” · nháy thẳng → nháy cong · “&” → “và” · bỏ phẩy trước “và” · nháy đơn cong khi trích lồng", L"Dashes → “-” · straight → curly quotes · “&” → “và” · no comma before “và” · curly single quotes for nested quotations" },
+    { L"guide.general.1", L"V01 — gạch dài (—, –), dấu trừ (−) và biến thể gạch ngang → gạch nối ngắn -.", L"V01 — em dash (—), en dash (–), minus (−) and other dash variants → short hyphen -." },
+    { L"guide.general.2", L"V02 — nháy kép thẳng \"…\" → nháy kép cong “…”.", L"V02 — straight double quotes \"…\" → curly double quotes “…”." },
+    { L"guide.general.3", L"V03 — “&” → “và” trong phần tiếng Việt; giữ trong tên/viết tắt tiếng Anh như R&D, Johnson & Johnson.", L"V03 — “&” → “và” in Vietnamese text; kept in English names/abbreviations such as R&D, Johnson & Johnson." },
+    { L"guide.general.4", L"V04 — bỏ phẩy trước “và”: “A, B, và C” → “A, B và C”.", L"V04 — remove the comma before “và”: “A, B, và C” → “A, B và C”." },
+    { L"guide.general.5", L"V05 — trích lồng dùng nháy đơn cong ‘…’ bên trong nháy kép.", L"V05 — use curly single quotes ‘…’ for a quotation nested inside double quotes." },
+    { L"guide.general.6", L"Không sửa nội dung trích nguyên văn, code, URL hay tiếng Anh; một số tên riêng tiếng Anh được giữ “&” theo quy tắc nhận diện.", L"Verbatim quotations, code, URLs and English text are not rewritten; some English proper names keep “&” under the detection rule." },
+    { L"guide.admin.1", L"Khổ A4, lề trên/dưới 2 cm, trái 3 cm, phải 1,6 cm (mặc định trong khoảng Nghị định cho phép).", L"A4 paper; top/bottom margins 2 cm, left 3 cm, right 1.6 cm (defaults within the ranges allowed by the Decree)." },
+    { L"guide.admin.2", L"Times New Roman, màu đen, cỡ 14; thân bài canh đều hai lề, giãn dòng 1,5, cách đoạn 6 pt, thụt đầu dòng 1 cm.", L"Times New Roman, black, 14 pt; body text justified, 1.5 line spacing, 6 pt after paragraphs, 1 cm first-line indent." },
+    { L"guide.admin.3", L"Nhận diện và định dạng: Quốc hiệu (13 đậm), Tiêu ngữ (14 đậm), địa danh ngày tháng (14 nghiêng), Số/Ký hiệu (13), V/v (13), tên loại + trích yếu “Về việc…” (14 đậm), Kính gửi, Nơi nhận (12 đậm nghiêng; danh sách 11), quyền hạn ký (TM./KT./TL./TƯQ./Q. — 14 đậm), Phụ lục.", L"Detects and formats: national header (13 bold), motto (14 bold), place/date (14 italic), number/symbol (13), V/v summary (13), document type + “Về việc…” summary (14 bold), Kính gửi, Nơi nhận (12 bold italic; list 11), signing authority (TM./KT./TL./TƯQ./Q. — 14 bold), appendices." },
+    { L"guide.admin.4", L"Số trang: canh giữa lề trên, cỡ 13, bắt đầu từ 1 và ẩn ở trang đầu — chỉ thêm khi header/footer đang trống và tài liệu có một section.", L"Page number: centred in the top margin, 13 pt, starting at 1 and hidden on the first page — only added when headers/footers are empty and the document has a single section." },
+    { L"guide.admin.5", L"Không tự vẽ đường kẻ trang trí, khung mật/khẩn, không tự sắp xếp lại bảng/biểu, không tự tạo chỗ ký.", L"Does not draw decorative rules or confidentiality/urgency boxes, does not rebuild tables, and does not create signature blocks." },
+    { L"guide.apa.1", L"Khổ A4, lề đều 2,54 cm (1 inch); Times New Roman 12, màu đen.", L"A4 paper, 2.54 cm (1 in) margins on all sides; Times New Roman 12, black." },
+    { L"guide.apa.2", L"Thân bài canh trái (không canh đều), giãn dòng đôi, không thêm khoảng cách trước/sau đoạn, thụt đầu dòng 1,27 cm (0,5 inch).", L"Body text left-aligned (not justified), double-spaced, no extra space before/after paragraphs, 1.27 cm (0.5 in) first-line indent." },
+    { L"guide.apa.3", L"Đoạn đã canh giữa hoặc in đậm toàn đoạn được xem là tiêu đề và giữ nguyên canh lề/thụt dòng hiện có (chỉ chuẩn hóa phông, giãn dòng, khoảng cách đoạn).", L"Paragraphs already centred or fully bold are treated as headings and keep their existing alignment/indentation (only font, line spacing and paragraph spacing are normalised)." },
+    { L"guide.apa.4", L"Mục “Tài liệu tham khảo” / “References”: canh giữa, in đậm; các mục sau đó thụt treo 1,27 cm (hanging indent), canh trái, giãn dòng đôi.", L"“Tài liệu tham khảo” / “References” heading: centred, bold; following entries get a 1.27 cm hanging indent, left-aligned, double-spaced." },
+    { L"guide.apa.5", L"Số trang ở góc trên bên phải, cỡ 12, có ở mọi trang — chỉ thêm khi header/footer đang trống và tài liệu có một section.", L"Page number at top right, 12 pt, on every page — only added when headers/footers are empty and the document has a single section." },
+    { L"guide.apa.6", L"Không tự dựng trang bìa, không tự phân cấp tiêu đề, không tự đánh số bảng/hình, không tự sửa nội dung danh mục tài liệu tham khảo.", L"Does not build the title page, heading levels, tables/figures, or the reference list content." },
+
+    // --- nhãn khối thể thức ---
+    { L"style.body", L"thân bài", L"body text" },
+    { L"style.centered", L"đoạn canh giữa", L"centred paragraph" },
+    { L"style.quoc-hieu", L"Quốc hiệu", L"national header" },
+    { L"style.tieu-ngu", L"Tiêu ngữ", L"national motto" },
+    { L"style.ngay-thang", L"địa danh, ngày tháng", L"place, date" },
+    { L"style.so-ky-hieu", L"Số, ký hiệu", L"number, symbol" },
+    { L"style.v-v", L"trích yếu V/v", L"V/v summary" },
+    { L"style.ten-loai", L"tên loại văn bản", L"document type" },
+    { L"style.trich-yeu", L"trích yếu “Về việc…”", L"“Về việc…” summary" },
+    { L"style.kinh-gui", L"Kính gửi", L"Kính gửi (recipients)" },
+    { L"style.kinh-gui-item", L"dòng nơi nhận của Kính gửi", L"Kính gửi recipient line" },
+    { L"style.noi-nhan", L"Nơi nhận", L"Nơi nhận (distribution)" },
+    { L"style.noi-nhan-item", L"dòng danh sách Nơi nhận", L"Nơi nhận list line" },
+    { L"style.quyen-han", L"quyền hạn người ký", L"signing authority" },
+    { L"style.phu-luc", L"Phụ lục", L"Appendix" },
+    { L"style.phu-luc-tieu-de", L"tên phụ lục", L"appendix title" },
+    { L"style.phu-luc-ghi-chu", L"ghi chú phụ lục", L"appendix note" },
+    { L"style.apa-body", L"đoạn thân bài APA", L"APA body paragraph" },
+    { L"style.apa-heading", L"tiêu đề (giữ canh lề)", L"heading (alignment kept)" },
+    { L"style.apa-ref-heading", L"tiêu đề danh mục tham khảo", L"reference list heading" },
+    { L"style.apa-ref-entry", L"mục tài liệu tham khảo", L"reference entry" }
+};
+
+const Entry* findEntry(const std::wstring& key)
+{
+    for (size_t i = 0; i < _countof(kEntries); i++)
+        if (key == kEntries[i].key) return &kEntries[i];
+    return nullptr;
+}
+
+} // namespace
+
+bool isEn() { return g_lang == L"en"; }
+
+void applyFromRegistry()
+{
+    std::wstring lang;
+    std::wstring env = trim(util::getEnv(L"GOTCHU_LANG"));
+    if (!env.empty()) lang = toLower(env);
+    if (lang != L"vi" && lang != L"en")
+    {
+        bool found = false;
+        std::wstring reg = util::getRegString(HKEY_CURRENT_USER, L"Software\\BeSuaIT\\Gotchu", L"Language", 0, &found);
+        if (found) lang = toLower(trim(reg));
+    }
+    if (lang != L"vi" && lang != L"en")
+    {
+        LANGID uiLang = GetUserDefaultUILanguage();
+        lang = ((uiLang & 0x3FF) == 0x2A) ? L"vi" : L"en";
+    }
+    g_lang = lang;
+}
+
+const wchar_t* t(const wchar_t* key)
+{
+    const Entry* e = findEntry(key);
+    if (!e) return key;
+    return isEn() ? e->en : e->vi;
+}
+
+std::wstring t(const std::wstring& key)
+{
+    return t(key.c_str());
+}
+
+std::wstring f(const wchar_t* key, const std::vector<std::wstring>& args)
+{
+    return formatString(t(key), args);
+}
+
+std::wstring standard(StandardId standard)
+{
+    switch (standard)
+    {
+    case StandardId::Admin: return t(L"std.admin");
+    case StandardId::Apa: return t(L"std.apa");
+    default: return t(L"std.general");
+    }
+}
+
+std::wstring shortStandard(StandardId standard)
+{
+    switch (standard)
+    {
+    case StandardId::Admin: return t(L"short.admin");
+    case StandardId::Apa: return t(L"short.apa");
+    default: return t(L"short.general");
+    }
+}
+
+std::wstring countLabel(const std::wstring& key)
+{
+    if (key == L"dash") return t(L"count.dash");
+    if (key == L"quote") return t(L"count.quote");
+    if (key == L"ampersand") return t(L"count.ampersand");
+    if (key == L"commaBeforeVa") return t(L"count.comma");
+    if (key == L"pageRange") return t(L"count.pageRange");
+    return key;
+}
+
+std::wstring styleKind(const std::wstring& key)
+{
+    std::wstring full = L"style." + key;
+    const Entry* e = findEntry(full);
+    if (e) return isEn() ? e->en : e->vi;
+    if (const wchar_t* vi = styleKindLabel(key)) return vi;
+    return key;
+}
+
+std::wstring guideShort(StandardId standard)
+{
+    switch (standard)
+    {
+    case StandardId::Admin: return t(L"guide.admin.short");
+    case StandardId::Apa: return t(L"guide.apa.short");
+    default: return t(L"guide.general.short");
+    }
+}
+
+std::vector<std::wstring> guideBullets(StandardId standard)
+{
+    const wchar_t* prefix = standard == StandardId::Admin ? L"guide.admin." :
+                            (standard == StandardId::Apa ? L"guide.apa." : L"guide.general.");
+    std::vector<std::wstring> out;
+    for (int i = 1; i <= 12; i++)
+    {
+        std::wstring key = std::wstring(prefix) + std::to_wstring(i);
+        if (!findEntry(key)) break;
+        out.push_back(t(key));
+    }
+    return out;
+}
+
+std::wstring reason(const std::wstring& label)
+{
+    if (!isEn()) return label;
+    static const Entry map[] = {
+        { L"Quốc hiệu Việt Nam", nullptr, L"Vietnamese national header" },
+        { L"Tiêu ngữ \"Độc lập - Tự do - Hạnh phúc\"", nullptr, L"National motto \"Độc lập - Tự do - Hạnh phúc\"" },
+        { L"dòng \"Số:\"", nullptr, L"\"Số:\" line" },
+        { L"\"Kính gửi:\"", nullptr, L"\"Kính gửi:\" line" },
+        { L"\"Nơi nhận:\"", nullptr, L"\"Nơi nhận:\" line" },
+        { L"tên loại văn bản hành chính", nullptr, L"administrative document type" },
+        { L"cụm từ hành chính", nullptr, L"administrative wording" },
+        { L"mục \"Tài liệu tham khảo\"", nullptr, L"\"Tài liệu tham khảo\" section" },
+        { L"mục \"References\"", nullptr, L"\"References\" section" },
+        { L"DOI", nullptr, L"DOI" },
+        { L"\"et al.\"", nullptr, L"\"et al.\"" },
+        { L"trích dẫn (Tác giả, năm)", nullptr, L"(Author, year) citation" },
+        { L"từ khóa học thuật", nullptr, L"academic keyword" },
+        { L"\"pp.\" + số trang", nullptr, L"\"pp.\" + page number" }
+    };
+    for (size_t i = 0; i < _countof(map); i++)
+        if (label == map[i].key) return map[i].en;
+    return label;
+}
+
+std::wstring noteText(const std::wstring& vietnameseNote)
+{
+    if (!isEn()) return vietnameseNote;
+    static const Entry map[] = {
+        { L"Không tự vẽ đường kẻ ngang dưới Quốc hiệu, Tiêu ngữ, tên cơ quan, trích yếu.", nullptr, L"Does not draw horizontal rules under the national header, motto, agency name or summary." },
+        { L"Không tự tạo khung độ mật / mức độ khẩn và không sắp xếp lại bảng, biểu.", nullptr, L"Does not create confidentiality/urgency boxes and does not rebuild tables." },
+        { L"Các khối không nhận diện được (ví dụ trích yếu không bắt đầu bằng “Về việc”) giữ kiểu thân bài.", nullptr, L"Unrecognised blocks (for example a summary not starting with “Về việc”) keep body formatting." },
+        { L"Trang bìa, phân cấp tiêu đề, bảng, hình và nội dung danh mục tài liệu tham khảo không được tự động dàn trang.", nullptr, L"Title pages, heading levels, tables, figures and reference-list content are not reformatted automatically." },
+        { L"Đoạn đã canh giữa hoặc in đậm được coi là tiêu đề và giữ nguyên canh lề/thụt dòng hiện có.", nullptr, L"Centred or bold paragraphs are treated as headings and keep their existing alignment/indentation." },
+        { L"Mục “Tài liệu tham khảo” / “References” được nhận diện theo đúng tên mục; các mục sau đó được thụt treo đến khi gặp “Phụ lục” / “Appendix”.", nullptr, L"The “Tài liệu tham khảo” / “References” heading is matched by name; following entries get a hanging indent until “Phụ lục” / “Appendix”." }
+    };
+    for (size_t i = 0; i < _countof(map); i++)
+        if (vietnameseNote == map[i].key) return map[i].en;
+    return vietnameseNote;
+}
+
+std::vector<std::wstring> reasons(const DetectionResult& detection)
+{
+    std::vector<std::wstring> source = reasonsFor(detection);
+    std::vector<std::wstring> out;
+    for (const auto& s : source) out.push_back(reason(s));
+    return out;
+}
+
+std::wstring joinReasons(const DetectionResult& detection, int maxCount)
+{
+    std::vector<std::wstring> list = reasons(detection);
+    if (list.empty()) return L"";
+    int count = std::min<int>(maxCount, (int)list.size());
+    std::wstring out;
+    for (int i = 0; i < count; i++)
+    {
+        if (i > 0) out += L"; ";
+        out += list[(size_t)i];
+    }
+    return out;
+}
+
+} // namespace loc

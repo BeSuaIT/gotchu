@@ -1,0 +1,42 @@
+#pragma once
+
+#define IDI_GOTCHU 1
+#define IDR_RIBBON_XML 101
+#define IDR_RIBBON_EN_XML 102
+#define IDR_ICON16 110
+#define IDR_ICON32 111
+#define IDR_ICON64 112
+
+#define IDD_RESULT 201
+#define IDD_OPTIONS 202
+
+// Header controls: 2000..2099
+#define IDC_HEADER_TITLE 2001
+#define IDC_HEADER_SUBTITLE 2002
+
+// Panel / edit controls: 2100..2199
+#define IDC_INFO_EDIT 2101
+#define IDC_SUMMARY_EDIT 2102
+#define IDC_PREVIEW_EDIT 2103
+#define IDC_RESULT_BODY 2104
+#define IDC_PANEL_LEFT 2110
+#define IDC_PANEL_RIGHT 2111
+
+// Footer controls: 2200..2299
+#define IDC_FOOTER_UNDO 2201
+#define IDC_FOOTER_HINT 2202
+
+// Normal controls: 1000..1999
+#define IDC_STD_LABEL 1001
+#define IDC_CBO_STD 1002
+#define IDC_SCOPE_LABEL 1003
+#define IDC_RAD_DOC 1004
+#define IDC_RAD_SEL 1005
+#define IDC_WHAT_LABEL 1006
+#define IDC_CHK_TEXT 1007
+#define IDC_CHK_LAYOUT 1008
+#define IDC_INFO_LABEL 1009
+#define IDC_PREVIEW_LABEL 1010
+#define IDC_PREVIEW_TEXT_LABEL 1011
+#define IDC_BTN_PREVIEW 1012
+#define IDC_BTN_APPLY 1013

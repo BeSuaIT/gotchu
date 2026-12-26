@@ -1,0 +1,538 @@
+#include "../core/gotchu_core.h"
+#include "../core/text_util.h"
+#include <cstdio>
+#include <iostream>
+#include <random>
+#include <sstream>
+
+using namespace gotchu;
+
+static int passed = 0;
+static int failed = 0;
+
+static std::string toUtf8(const std::wstring& w)
+{
+    if (w.empty()) return "";
+    int need = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+    std::string out((size_t)need, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), &out[0], need, nullptr, nullptr);
+    return out;
+}
+
+static void printLine(const std::wstring& w)
+{
+    std::string s = toUtf8(w);
+    fwrite(s.data(), 1, s.size(), stdout);
+    fputc('\n', stdout);
+}
+
+template <typename Fn>
+static void Test(const std::wstring& name, Fn body)
+{
+    try
+    {
+        body();
+        passed++;
+        printLine(L"  PASS  " + name);
+    }
+    catch (const std::exception& ex)
+    {
+        failed++;
+        printLine(L"  FAIL  " + name);
+        std::string msg = ex.what();
+        printLine(L"        " + std::wstring(msg.begin(), msg.end()));
+    }
+}
+
+static std::wstring W(const std::string& s) { return std::wstring(s.begin(), s.end()); }
+
+static void EqW(const std::wstring& actual, const std::wstring& expected, const std::wstring& context)
+{
+    if (actual != expected)
+    {
+        throw std::runtime_error(toUtf8(context) + "\n  expected: [" + toUtf8(expected) + "]\n  actual:   [" + toUtf8(actual) + "]");
+    }
+}
+
+static void EqI(int actual, int expected, const std::wstring& context)
+{
+    if (actual != expected)
+        throw std::runtime_error(toUtf8(context) + ": expected " + std::to_string(expected) + ", actual " + std::to_string(actual));
+}
+
+static void True(bool condition, const std::wstring& context)
+{
+    if (!condition) throw std::runtime_error(toUtf8(context));
+}
+
+static std::wstring Quote(const std::wstring& input, int& count) { return normalizeQuotes(input, count); }
+static std::wstring Quote(const std::wstring& input) { int ignored = 0; return normalizeQuotes(input, ignored); }
+static std::wstring Amp(const std::wstring& input) { int ignored = 0; return normalizeAmpersands(input, ignored); }
+
+static std::vector<ParagraphInfo> Paras(std::initializer_list<const wchar_t*> texts)
+{
+    std::vector<ParagraphInfo> list;
+    for (const wchar_t* t : texts) list.push_back(ParagraphInfo(t, false, false, false));
+    return list;
+}
+
+static LayoutPlan PlanAdmin(std::initializer_list<const wchar_t*> texts) { return planAdmin(Paras(texts)); }
+
+static std::wstring JoinKinds(const LayoutPlan& plan)
+{
+    std::wstring out;
+    for (size_t i = 0; i < plan.styles.size(); i++)
+    {
+        if (i > 0) out.push_back(L',');
+        out += plan.styles[i] ? plan.styles[i]->kind : L"NULL";
+    }
+    return out;
+}
+
+static void AssertHunksValid(const std::wstring& oldText, const std::wstring& newText)
+{
+    std::vector<Hunk> hunks = hunkDiff(oldText, newText);
+    std::wstring sb;
+    int pos = 0;
+    for (const Hunk& hunk : hunks)
+    {
+        True(hunk.start >= pos, L"hunks tăng dần, không chồng nhau");
+        True(hunk.end >= hunk.start, L"end >= start");
+        sb += oldText.substr((size_t)pos, (size_t)(hunk.start - pos));
+        sb += hunk.text;
+        pos = hunk.end;
+        (void)oldText;
+    }
+    sb += oldText.substr((size_t)pos);
+    EqW(sb, newText, L"ghép hunk phải ra newText");
+}
+
+static std::wstring randomString(std::mt19937& rng, const std::wstring& alphabet, int maxLen)
+{
+    int len = (int)(rng() % (unsigned)(maxLen + 1));
+    std::wstring sb;
+    for (int i = 0; i < len; i++) sb.push_back(alphabet[rng() % alphabet.size()]);
+    return sb;
+}
+
+int main()
+{
+    SetConsoleOutputCP(CP_UTF8);
+    printLine(L"Gọt Chữ — kiểm thử lõi C++ (native)");
+
+    Test(L"V01 — gạch dài, en dash, dấu trừ về gạch nối ngắn", [] {
+        int n = 0;
+        EqW(normalizeDashes(L"A — B – C − D ‒ E ― F", n), L"A - B - C - D - E - F", L"dash normalize");
+        EqI(n, 5, L"dash count");
+        EqW(normalizeText(L"2020–2025", StandardId::General).text, L"2020-2025", L"range general");
+        EqW(normalizeText(L"mức −5", StandardId::General).text, L"mức -5", L"minus sign");
+        EqW(normalizeText(L"A-B", StandardId::General).text, L"A-B", L"hyphen unchanged");
+    });
+
+    Test(L"V02 — nháy kép thẳng thành nháy kép cong", [] {
+        EqW(Quote(L"Anh ấy nói \"xin chào\"."), L"Anh ấy nói “xin chào”.", L"basic double quotes");
+        EqW(Quote(L"\"Đừng đi\", anh nói."), L"“Đừng đi”, anh nói.", L"closing before comma");
+        EqW(Quote(L"Anh ấy nói: \"Đừng đi\"."), L"Anh ấy nói: “Đừng đi”.", L"opening after colon");
+    });
+
+    Test(L"V05 — trích lồng dùng nháy đơn cong; nháy đơn cấp ngoài thành nháy kép cong", [] {
+        EqW(Quote(L"\"Nó bảo 'đi đi'.\""), L"“Nó bảo ‘đi đi’.”", L"nested single");
+        EqW(Quote(L"'Xin chào'"), L"“Xin chào”", L"outer single");
+        EqW(Quote(L"‘Xin chào’"), L"“Xin chào”", L"outer curly single");
+        EqW(Quote(L"\"Ông ấy nói 'xin chào', rồi đi.\""), L"“Ông ấy nói ‘xin chào’, rồi đi.”", L"nested with comma");
+        EqW(Quote(L"'Nó bảo \"đi đi\".'"), L"“Nó bảo ‘đi đi’.”", L"double nested in single");
+        EqW(Quote(L"Anh ấy nói 'Đừng đi'."), L"Anh ấy nói “Đừng đi”.", L"top-level single");
+        EqW(Quote(L"\"outer \"inner\" outer\""), L"“outer ‘inner’ outer”", L"double nested");
+    });
+
+    Test(L"Apostrophe tiếng Anh được giữ nguyên", [] {
+        int n = 0;
+        std::wstring text = L"client's don't students' rock 'n' roll";
+        EqW(Quote(text, n), text, L"apostrophes");
+        EqI(n, 0, L"apostrophe quote count");
+        EqW(Quote(L"\"client's file\""), L"“client's file”", L"apostrophe in double quote");
+        EqW(Quote(L"\"students' rights\""), L"“students' rights”", L"trailing possessive");
+        EqW(Quote(L"Ông ấy viết \"client's file\" trong báo cáo."), L"Ông ấy viết “client's file” trong báo cáo.", L"English in Vietnamese");
+    });
+
+    Test(L"Nháy cong đã đúng là idempotent", [] {
+        const wchar_t* samples[] = {
+            L"“Xin chào”", L"“Nó bảo ‘đi đi’.”", L"“Ông ấy nói ‘xin chào’, rồi đi.”",
+            L"Anh ấy nói “xin chào”.", L"“client's file”"
+        };
+        for (const wchar_t* sample : samples)
+        {
+            int n = 0;
+            std::wstring once = Quote(sample, n);
+            EqW(once, sample, L"idempotent text");
+            EqI(n, 0, L"idempotent count");
+        }
+    });
+
+    Test(L"V03 — thay & bằng và trong phần tiếng Việt", [] {
+        EqW(Amp(L"Sở Kế hoạch & Đầu tư"), L"Sở Kế hoạch và Đầu tư", L"Vietnamese agencies");
+        EqW(Amp(L"Nguyễn Văn A & Trần Thị B"), L"Nguyễn Văn A và Trần Thị B", L"Vietnamese names");
+        EqW(Amp(L"Nghiên cứu & phát triển"), L"Nghiên cứu và phát triển", L"lowercase Vietnamese");
+        EqW(Amp(L"Bộ NN & PTNT"), L"Bộ NN và PTNT", L"all-caps abbreviations");
+        EqW(Amp(L"A & B"), L"A và B", L"single-letter names");
+        EqW(Amp(L"Sở&Đầu tư"), L"Sở và Đầu tư", L"no spaces");
+        EqW(Amp(L"& Đầu tư"), L"Và Đầu tư", L"sentence start");
+    });
+
+    Test(L"V03 — giữ & trong tên riêng, từ viết tắt và token tiếng Anh", [] {
+        const wchar_t* samples[] = {
+            L"Johnson & Johnson", L"Apple & Google", L"Research & Development", L"R&D", L"AT&T",
+            L"P&G", L"M&A", L"Q&A", L"A&B", L"https://example.com/?a=1&b=2", L"Samsung & LG"
+        };
+        for (const wchar_t* sample : samples)
+        {
+            int n = 0;
+            std::wstring result = normalizeAmpersands(sample, n);
+            EqW(result, sample, L"keep & in " + std::wstring(sample));
+            EqI(n, 0, L"amp count " + std::wstring(sample));
+        }
+    });
+
+    Test(L"V04 — bỏ dấu phẩy trước và", [] {
+        int n = 0;
+        EqW(normalizeCommaBeforeVa(L"A, B, và C", n), L"A, B và C", L"basic comma");
+        EqI(n, 1, L"comma count");
+        EqW(normalizeCommaBeforeVa(L"A, B,và C", n), L"A, B và C", L"no space after comma");
+        EqW(normalizeCommaBeforeVa(L"A,   Và B", n), L"A và B", L"capitalized và");
+        EqW(normalizeCommaBeforeVa(L"A, vàng B", n), L"A, vàng B", L"vàng untouched");
+        EqW(normalizeCommaBeforeVa(L"A, và B, và C", n), L"A và B và C", L"multiple");
+        EqW(normalizeCommaBeforeVa(L"A, B và C", n), L"A, B và C", L"already correct");
+    });
+
+    Test(L"Quy định chung — phối hợp V01–V05", [] {
+        NormalizeResult result = normalizeText(
+            L"Sở Kế hoạch & Đầu tư nói: \"Chúng tôi chọn A, B, và C – không phải D\".", StandardId::General);
+        EqW(result.text, L"Sở Kế hoạch và Đầu tư nói: “Chúng tôi chọn A, B và C - không phải D”.", L"combined");
+        EqI(result.counts.dash, 1, L"dash");
+        EqI(result.counts.quote, 2, L"quote");
+        EqI(result.counts.ampersand, 1, L"amp");
+        EqI(result.counts.commaBeforeVa, 1, L"comma");
+        EqI(result.counts.total(), 5, L"total");
+        NormalizeResult again = normalizeText(result.text, StandardId::General);
+        EqW(again.text, result.text, L"idempotent");
+        EqI(again.counts.total(), 0, L"idempotent counts");
+    });
+
+    Test(L"Hành chính — dùng cùng quy tắc ký tự, dấu câu với Quy định chung", [] {
+        NormalizeResult result = normalizeText(
+            L"Công văn số 05/UBND-VP & \"Kính gửi: A, B, và C\" — năm 2025.", StandardId::Admin);
+        EqW(result.text, L"Công văn số 05/UBND-VP và “Kính gửi: A, B và C” - năm 2025.", L"admin text");
+        EqI(result.counts.ampersand, 1, L"admin amp");
+    });
+
+    Test(L"APA 7 — giữ &, không bỏ phẩy trước và, đổi khoảng số sang en dash", [] {
+        NormalizeResult result = normalizeText(
+            L"Tỷ lệ (Nguyễn & Trần, 2020) đạt 45-67% trong giai đoạn 2020 - 2025; Sở Kế hoạch & Đầu tư, A, B, và C.",
+            StandardId::Apa);
+        EqW(result.text,
+            L"Tỷ lệ (Nguyễn & Trần, 2020) đạt 45–67% trong giai đoạn 2020–2025; Sở Kế hoạch & Đầu tư, A, B, và C.",
+            L"APA text");
+        EqI(result.counts.dash, 0, L"APA no dash change");
+        EqI(result.counts.ampersand, 0, L"APA keeps &");
+        EqI(result.counts.commaBeforeVa, 0, L"APA keeps comma");
+        EqI(result.counts.pageRange, 2, L"APA ranges");
+    });
+
+    Test(L"APA 7 — nháy cong, trích lồng, apostrophe; không đụng số điện thoại", [] {
+        NormalizeResult result = normalizeText(
+            L"Tác giả viết \"kết quả 'rất tốt'\" (client's view), liên hệ 0901-234-567, trang 45–67.", StandardId::Apa);
+        EqW(result.text,
+            L"Tác giả viết “kết quả ‘rất tốt’” (client's view), liên hệ 0901-234-567, trang 45–67.",
+            L"APA quotes");
+        EqI(result.counts.quote, 4, L"quote count");
+        EqI(result.counts.pageRange, 0, L"existing en dash not counted");
+    });
+
+    Test(L"APA 7 — khoảng số có sẵn en dash và khoảng trắng", [] {
+        int n = 0;
+        EqW(normalizeNumericRanges(L"tr. 45 – 67", n), L"tr. 45–67", L"spaced en dash");
+        EqW(normalizeNumericRanges(L"tr. 45 - 67", n), L"tr. 45–67", L"spaced hyphen");
+        EqW(normalizeNumericRanges(L"COVID-19", n), L"COVID-19", L"COVID-19 untouched");
+        EqW(normalizeNumericRanges(L"-12", n), L"-12", L"negative untouched");
+        EqW(normalizeNumericRanges(L"ĐT: 024-3123-4567", n), L"ĐT: 024-3123-4567", L"phone protected");
+        EqW(normalizeNumericRanges(L"(2019-2024)", n), L"(2019–2024)", L"year range");
+    });
+
+    Test(L"V03 + V04 — kết hợp khi & đứng sau dấu phẩy", [] {
+        NormalizeResult result = normalizeText(L"A, & B", StandardId::General);
+        EqW(result.text, L"A và B", L"comma + amp");
+        EqI(result.counts.ampersand, 1, L"amp");
+        EqI(result.counts.commaBeforeVa, 1, L"comma");
+    });
+
+    Test(L"normalizeBlock — mỗi dòng độc lập, giữ dòng trống, xuống dòng chuẩn hóa", [] {
+        NormalizeResult result = normalizeBlock(L"Anh nói \"a\".\r\nChị nói \"b\".\n", StandardId::General);
+        EqW(result.text, L"Anh nói “a”.\nChị nói “b”.\n", L"block text");
+        EqI(result.counts.quote, 4, L"block quote count");
+        EqW(normalizeBlock(L"", StandardId::General).text, L"", L"empty");
+        EqW(normalizeBlock(L"a\n\nb", StandardId::General).text, L"a\n\nb", L"blank line");
+        EqW(normalizeBlock(L"\n", StandardId::General).text, L"\n", L"single newline");
+    });
+
+    // ---------------- Detector ----------------
+    Test(L"foldVietnamese — bỏ dấu và đ → d", [] {
+        EqW(foldVietnamese(L"ĐỘC LẬP - Tự do"), L"doc lap - tu do", L"fold");
+        EqW(foldVietnamese(L"Nguyễn Văn Ánh"), L"nguyen van anh", L"fold name");
+    });
+
+    std::wstring adminDoc =
+        L"CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\n"
+        L"Độc lập - Tự do - Hạnh phúc\n\n"
+        L"Số: 05/QĐ-UBND\n"
+        L"Hà Nội, ngày 05 tháng 01 năm 2026\n\n"
+        L"QUYẾT ĐỊNH\n"
+        L"Về việc ban hành Kế hoạch chuyển đổi số\n\n"
+        L"ỦY BAN NHÂN DÂN THÀNH PHỐ HÀ NỘI\n"
+        L"Căn cứ Luật Tổ chức chính quyền địa phương;\n"
+        L"QUYẾT ĐỊNH:\n"
+        L"Điều 1. Ban hành kèm theo Quyết định này Kế hoạch chuyển đổi số.\n"
+        L"Nơi nhận:\n- Như trên;\n- Lưu: VT, VP.";
+
+    std::wstring academicDoc =
+        L"TÀI LIỆU THAM KHẢO\n\n"
+        L"Nguyễn, V. A. (2020). Nghiên cứu về ngôn ngữ học. Nhà xuất bản Giáo dục.\n\n"
+        L"Smith, J., & Jones, M. (2021). A study of writing. Journal of Writing, 12(3), 45–67.\n"
+        L"https://doi.org/10.1234/abcd\n\n"
+        L"Trong nghiên cứu gần đây (Nguyễn, 2020; Smith & Jones, 2021), các tác giả cho thấy...";
+
+    Test(L"nhận diện văn bản hành chính", [&] {
+        DetectionResult r = detect(adminDoc);
+        EqI((int)r.standard, (int)StandardId::Admin, L"admin standard");
+        True(r.confidence != L"low", L"admin confidence");
+        bool hasReason = false;
+        for (const auto& x : r.adminReasons) if (x == L"Quốc hiệu Việt Nam") hasReason = true;
+        True(hasReason, L"admin reason");
+        True(r.adminScore >= 8, L"admin score");
+    });
+
+    Test(L"nhận diện văn bản học thuật theo Tài liệu tham khảo và trích dẫn", [&] {
+        DetectionResult r = detect(academicDoc);
+        EqI((int)r.standard, (int)StandardId::Apa, L"apa standard");
+        True(r.confidence != L"low", L"apa confidence");
+        bool hasReason = false;
+        for (const auto& x : r.academicReasons) if (x.find(L"Tài liệu tham khảo") != std::wstring::npos) hasReason = true;
+        True(hasReason, L"academic reason");
+        True(r.academicScore >= 7, L"academic score");
+    });
+
+    Test(L"nhận diện References tiếng Anh + DOI", [] {
+        std::wstring text = L"References\n\nSmith, J. (2020). Writing well. https://doi.org/10.1000/xyz\nBrown, A. (2019). Another source.";
+        EqI((int)detect(text).standard, (int)StandardId::Apa, L"references");
+    });
+
+    Test(L"văn bản thông thường và rỗng → quy định chung", [] {
+        std::wstring general = L"Ghi chú họp nhóm\n\nMinh nói: \"Tuần này mình làm phần giao diện – còn phần kiểm thử để sau\".\nMọi người đồng ý, và chốt lịch vào thứ Sáu.";
+        EqI((int)detect(general).standard, (int)StandardId::General, L"general");
+        EqI((int)detect(L"").standard, (int)StandardId::General, L"empty");
+        EqI((int)detect(L"   ").standard, (int)StandardId::General, L"spaces");
+    });
+
+    Test(L"hồ sơ dự án có Quốc hiệu/Kính gửi → hành chính", [] {
+        std::wstring text = L"CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n\nTỜ TRÌNH\nVề việc phê duyệt chủ trương đầu tư dự án\n\nKính gửi: Ủy ban nhân dân tỉnh\n\nNội dung tờ trình...";
+        EqI((int)detect(text).standard, (int)StandardId::Admin, L"project dossier");
+    });
+
+    Test(L"bản trích hành chính không có Quốc hiệu nhưng có Số + Kính gửi", [] {
+        std::wstring text = L"Số: 12/UBND-VX\nV/v tổ chức họp\n\nKính gửi: Sở Tài chính";
+        EqI((int)detect(text).standard, (int)StandardId::Admin, L"truncated admin");
+    });
+
+    // ---------------- Diff ----------------
+    Test(L"diff — chuỗi giống nhau không có hunk", [] {
+        EqI((int)hunkDiff(L"xin chào", L"xin chào").size(), 0, L"equal");
+        EqI((int)hunkDiff(L"", L"").size(), 0, L"empty");
+    });
+
+    Test(L"diff — thay một ký tự", [] {
+        std::vector<Hunk> hunks = hunkDiff(L"xin chao", L"xin chào");
+        EqI((int)hunks.size(), 1, L"one hunk");
+        EqI(hunks[0].start, 6, L"start");
+        EqI(hunks[0].end, 7, L"end");
+        EqW(hunks[0].text, L"à", L"text");
+    });
+
+    Test(L"diff — nhiều thay đổi rời nhau", [] {
+        std::vector<Hunk> hunks = hunkDiff(L"A – \"B\" – C", L"A - “B” - C");
+        EqI((int)hunks.size(), 4, L"four hunks");
+        AssertHunksValid(L"A – \"B\" – C", L"A - “B” - C");
+    });
+
+    Test(L"diff — thêm, xóa, thay thế", [] {
+        const wchar_t* pairs[][2] = {
+            { L"abc", L"abXc" }, { L"abXc", L"abc" }, { L"abc", L"XYZ" },
+            { L"", L"xin chào" }, { L"xin chào", L"" }, { L"aaaa", L"aa" }, { L"aa", L"aaaa" }
+        };
+        for (size_t i = 0; i < _countof(pairs); i++) AssertHunksValid(pairs[i][0], pairs[i][1]);
+    });
+
+    Test(L"diff — chuỗi ngẫu nhiên (250 cặp, kiểm tra ghép lại)", [] {
+        std::mt19937 rng(123456789u);
+        std::wstring alphabet = L"abcde “”\"–-&, và";
+        for (int i = 0; i < 250; i++)
+        {
+            std::wstring a = randomString(rng, alphabet, 40);
+            std::wstring b = randomString(rng, alphabet, 40);
+            AssertHunksValid(a, b);
+        }
+    });
+
+    Test(L"diff — văn bản thật sau khi chuẩn hóa", [] {
+        std::wstring oldText = L"Sở Kế hoạch & Đầu tư nói: \"Chúng tôi chọn A, B, và C – không phải D\".";
+        std::wstring newText = normalizeText(oldText, StandardId::General).text;
+        AssertHunksValid(oldText, newText);
+        AssertHunksValid(L"Sở Kế hoạch & Đầu tư", normalizeText(L"Sở Kế hoạch & Đầu tư", StandardId::General).text);
+    });
+
+    // ---------------- FormatPlanner ----------------
+    Test(L"hằng số trang A4 và lề mặc định", [] {
+        PageLayoutSpec admin = PageLayoutSpec::forStandard(StandardId::Admin);
+        PageLayoutSpec apa = PageLayoutSpec::forStandard(StandardId::Apa);
+        True(std::abs(admin.pageWidth - 595.28f) < 0.1f, L"A4 width");
+        True(std::abs(admin.pageHeight - 841.89f) < 0.1f, L"A4 height");
+        True(std::abs(admin.topMargin - 2.0f * PageLayoutSpec::cm) < 0.01f, L"top margin");
+        True(std::abs(admin.leftMargin - 3.0f * PageLayoutSpec::cm) < 0.01f, L"left margin");
+        True(std::abs(admin.rightMargin - 1.6f * PageLayoutSpec::cm) < 0.01f, L"right margin");
+        True(std::abs(apa.topMargin - 2.54f * PageLayoutSpec::cm) < 0.01f, L"APA margin");
+        True(admin.pageNumber.hideFirstPage, L"admin hide first page");
+        True(apa.pageNumber.align == PlanAlign::Right, L"APA page number right");
+    });
+
+    Test(L"matchKey — bỏ dấu, gộp khoảng trắng, bỏ dấu hai chấm cuối", [] {
+        EqW(matchKey(L"  CỘNG HÒA   XÃ HỘI CHỦ NGHĨA VIỆT NAM \r"), L"cong hoa xa hoi chu nghia viet nam", L"match 1");
+        EqW(matchKey(L"Nơi nhận:"), L"noi nhan", L"match 2");
+        EqW(matchKey(L"Độc lập – Tự do – Hạnh phúc"), L"doc lap - tu do - hanh phuc", L"match 3");
+    });
+
+    Test(L"Nghị định 30 — nhận diện các khối chính", [] {
+        LayoutPlan plan = PlanAdmin({
+            L"CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", L"Độc lập - Tự do - Hạnh phúc", L"Số: 05/QĐ-UBND",
+            L"Hà Nội, ngày 05 tháng 01 năm 2026", L"QUYẾT ĐỊNH", L"Về việc ban hành Kế hoạch chuyển đổi số",
+            L"Kính gửi: Ủy ban nhân dân thành phố", L"Nội dung đoạn thân bài.", L"TM. ỦY BAN NHÂN DÂN",
+            L"Nơi nhận:", L"- Như trên;", L"- Lưu: VT, VP." });
+        EqW(JoinKinds(plan), L"quoc-hieu,tieu-ngu,so-ky-hieu,ngay-thang,ten-loai,trich-yeu,kinh-gui,body,quyen-han,noi-nhan,noi-nhan-item,noi-nhan-item", L"admin kinds");
+        ParagraphStyle quocHieu = *plan.styles[0];
+        True(quocHieu.align == PlanAlign::Center, L"quoc hieu center");
+        True(quocHieu.font.bold == true && quocHieu.font.size == 13, L"quoc hieu font");
+        ParagraphStyle ngay = *plan.styles[3];
+        True(ngay.align == PlanAlign::Center && ngay.font.italic == true && ngay.font.size == 14, L"date style");
+        ParagraphStyle body = *plan.styles[7];
+        True(body.align == PlanAlign::Justify, L"body justify");
+        True(std::abs(body.firstLineIndent - PageLayoutSpec::cm) < 0.01f, L"body indent");
+        True(body.lineSpacingRule == 1 && body.spaceAfter == 6 && body.leftIndent == 0, L"body spacing");
+        True(plan.styles[9]->font.size == 12 && plan.styles[9]->font.bold == true && plan.styles[9]->font.italic == true, L"noi nhan font");
+        True(plan.styles[10]->font.size == 11 && plan.styles[10]->font.bold == false, L"noi nhan item font");
+    });
+
+    Test(L"Nghị định 30 — Số, V/v, ngày tháng, tiêu đề không nhầm với thân bài", [] {
+        LayoutPlan plan = PlanAdmin({
+            L"Số: 12/UBND-VX", L"V/v tổ chức hội nghị", L"Thành phố Hồ Chí Minh, ngày 29 tháng 6 năm 2019",
+            L"Tờ trình", L"Về việc xin chủ trương", L"Nội dung nói về ngày 05 tháng 01 năm 2026 trong câu.", L"Kết thúc." });
+        EqW(JoinKinds(plan), L"so-ky-hieu,v-v,ngay-thang,body,body,body,body", L"mixed admin kinds");
+    });
+
+    Test(L"Nghị định 30 — Kính gửi nhiều nơi và Nơi nhận danh sách", [] {
+        LayoutPlan plan = PlanAdmin({
+            L"Kính gửi:", L"- Bộ Tài chính;", L"- Bộ Kế hoạch và Đầu tư.", L"Nội dung công văn.",
+            L"Nơi nhận:", L"- Như trên;", L"- Lưu: VT, VP." });
+        EqW(JoinKinds(plan), L"kinh-gui,kinh-gui-item,kinh-gui-item,body,noi-nhan,noi-nhan-item,noi-nhan-item", L"recipient lists");
+    });
+
+    Test(L"Nghị định 30 — phụ lục và ghi chú kèm theo", [] {
+        LayoutPlan plan = PlanAdmin({
+            L"PHỤ LỤC I", L"DANH MỤC DỰ ÁN ĐẦU TƯ",
+            L"(Kèm theo Tờ trình số 05/TTr-UBND ngày 05 tháng 01 năm 2026)",
+            L"Nội dung phụ lục.", L"Phụ lục kèm theo hồ sơ gồm nhiều tài liệu.",
+            L"Phụ lục II", L"(Kèm theo Tờ trình số 05/TTr-UBND)" });
+        EqW(JoinKinds(plan), L"phu-luc,phu-luc-tieu-de,phu-luc-ghi-chu,body,body,phu-luc,phu-luc-ghi-chu", L"appendix");
+    });
+
+    Test(L"Nghị định 30 — giữ canh giữa cho đoạn đã canh giữa; bỏ qua bảng", [] {
+        std::vector<ParagraphInfo> paras = {
+            ParagraphInfo(L"DỰ ÁN ĐẦU TƯ XÂY DỰNG\r", false, true, false),
+            ParagraphInfo(L"Một đoạn trong bảng\r", true, false, false),
+            ParagraphInfo(L"Nội dung thường\r", false, false, false)
+        };
+        LayoutPlan plan = planAdmin(paras);
+        EqW(plan.styles[0]->kind, L"centered", L"centered kind");
+        True(!plan.styles[0]->hasAlign && plan.styles[0]->firstLineIndent == 0, L"keep centered");
+        True(plan.styles[1] == nullptr, L"table skipped");
+        EqW(plan.styles[2]->kind, L"body", L"body after table");
+        True(plan.counts.find(L"ten-loai") == plan.counts.end(), L"not title");
+    });
+
+    Test(L"Nghị định 30 — quyền hạn ký các loại", [] {
+        const wchar_t* texts[] = { L"TM. ỦY BAN NHÂN DÂN", L"KT. CHỦ TỊCH", L"TL. GIÁM ĐỐC", L"TƯQ. GIÁM ĐỐC", L"Q. GIÁM ĐỐC" };
+        for (const wchar_t* text : texts)
+            EqW(planAdmin(Paras({ text })).styles[0]->kind, L"quyen-han", text);
+    });
+
+    Test(L"Nghị định 30 — bỏ qua đoạn rỗng khi nhận diện trích yếu sau tên loại", [] {
+        LayoutPlan plan = PlanAdmin({ L"TỜ TRÌNH", L"", L"Về việc phê duyệt dự án" });
+        EqW(JoinKinds(plan), L"ten-loai,body,trich-yeu", L"blank between title and summary");
+    });
+
+    Test(L"APA 7 — thân bài, tiêu đề giữ canh lề, mục tài liệu tham khảo thụt treo", [] {
+        std::vector<ParagraphInfo> paras = {
+            ParagraphInfo(L"Tên đề tài\r", false, true, true),
+            ParagraphInfo(L"Đoạn mở đầu.\r", false, false, false),
+            ParagraphInfo(L"Đoạn trong bảng.\r", true, false, false),
+            ParagraphInfo(L"Tiêu đề cấp 2\r", false, false, true),
+            ParagraphInfo(L"TÀI LIỆU THAM KHẢO\r", false, false, false),
+            ParagraphInfo(L"Nguyễn, V. A. (2020). Tên sách. Nhà xuất bản.\r", false, false, false),
+            ParagraphInfo(L"Smith, J. (2021). Article title. Journal, 12(3), 45–67.\r", false, false, false),
+            ParagraphInfo(L"PHỤ LỤC\r", false, false, false),
+            ParagraphInfo(L"Nội dung sau phụ lục.\r", false, false, false)
+        };
+        LayoutPlan plan = planApa(paras);
+        EqW(JoinKinds(plan), L"apa-heading,apa-body,NULL,apa-heading,apa-ref-heading,apa-ref-entry,apa-ref-entry,apa-heading,apa-body", L"APA kinds");
+        ParagraphStyle body = *plan.styles[1];
+        True(body.align == PlanAlign::Left, L"APA body left");
+        True(std::abs(body.firstLineIndent - 36.0f) < 0.01f && body.lineSpacingRule == 2 && body.spaceAfter == 0, L"APA body spacing");
+        True(!plan.styles[0]->hasAlign && !plan.styles[0]->hasFirstLineIndent, L"APA heading keeps alignment/indent");
+        True(plan.styles[4]->align == PlanAlign::Center && plan.styles[4]->font.bold == true, L"ref heading");
+        True(plan.styles[5]->align == PlanAlign::Left && plan.styles[5]->firstLineIndent == -36.0f && plan.styles[5]->leftIndent == 36.0f, L"ref entry hanging");
+    });
+
+    Test(L"APA 7 — các biến thể tên mục tài liệu tham khảo", [] {
+        const wchar_t* headings[] = { L"Tài liệu tham khảo", L"DANH MỤC TÀI LIỆU THAM KHẢO", L"Danh mục tham khảo", L"References", L"REFERENCE LIST" };
+        for (const wchar_t* heading : headings)
+        {
+            LayoutPlan plan = planApa(Paras({ heading, L"Một mục tham khảo." }));
+            EqW(plan.styles[0]->kind, L"apa-ref-heading", heading);
+            EqW(plan.styles[1]->kind, L"apa-ref-entry", heading);
+        }
+    });
+
+    Test(L"Nhãn hiển thị cho mọi kind được tạo ra", [] {
+        LayoutPlan admin = PlanAdmin({
+            L"CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", L"Độc lập - Tự do - Hạnh phúc", L"Số: 01/QĐ-UBND",
+            L"Hà Nội, ngày 01 tháng 01 năm 2026", L"V/v thông báo", L"QUYẾT ĐỊNH", L"Về việc thông báo",
+            L"Kính gửi: Các đơn vị", L"- Đơn vị A;", L"Nội dung", L"TM. ỦY BAN NHÂN DÂN", L"Nơi nhận:",
+            L"- Như trên;", L"PHỤ LỤC I", L"TÊN PHỤ LỤC", L"(Kèm theo văn bản)" });
+        std::vector<ParagraphInfo> apaParas = {
+            ParagraphInfo(L"Tiêu đề", false, true, false), ParagraphInfo(L"Nội dung", false, false, false),
+            ParagraphInfo(L"TÀI LIỆU THAM KHẢO", false, false, false), ParagraphInfo(L"Một mục", false, false, false)
+        };
+        LayoutPlan apa = planApa(apaParas);
+        auto check = [](const LayoutPlan& plan) {
+            for (const auto& style : plan.styles)
+            {
+                if (!style) continue;
+                const wchar_t* label = styleKindLabel(style->kind);
+                if (style->kind == L"body" || style->kind == L"centered") continue;
+                True(label != nullptr, L"missing label for " + style->kind);
+            }
+        };
+        check(admin);
+        check(apa);
+    });
+
+    printLine(L"");
+    printLine(L"Kết quả: " + std::to_wstring(passed) + L" đạt, " + std::to_wstring(failed) + L" lỗi.");
+    return failed > 0 ? 1 : 0;
+}

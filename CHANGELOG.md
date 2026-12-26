@@ -2,6 +2,25 @@
 
 Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); dự án dùng phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.0.0] — 2026-12-27
+
+### Thay đổi lớn
+
+- **Viết lại add-in sang native C++ / Win32 COM** (`src/native/`): **không còn phụ thuộc .NET Framework**, không cần Visual C++ Runtime (liên kết static CRT), không cần Office PIAs lúc build hay chạy. Toàn bộ logic lõi (Normalizer, Diff, Detector, FormatPlanner) được port sang C++ và kiểm chứng bằng **40 kiểm thử native** (`src/native/tests/tests.cpp`).
+- **Hỗ trợ Word cũ và Windows cũ:** chạy trên **Word 2007, 2010, 2013, 2016, 2019, 2021, Microsoft 365** và **Windows 7 SP1 trở lên** — cả bản **32-bit và 64-bit**:
+  - Add-in có hai DLL native: `Gotchu.AddIn.x86.dll` (Word 32-bit) và `Gotchu.AddIn.x64.dll` (Word 64-bit).
+  - Ribbon dùng customUI 2006/01 + `loadImage` để tương thích Word 2007 (vẫn chạy tốt trên Word 2010–365).
+  - Word 2007 không có `UndoRecord`: add-in vẫn áp dụng thay đổi nhưng không gom được một bước hoàn tác; hộp thoại Kết quả hiển thị ghi chú. Word 2010+ giữ nguyên hoàn tác một lần `Ctrl+Z`.
+- **Bộ cài native một tệp mới** `Gotchu-Setup-2.0.0.exe` (Win32 x86, static CRT, DPI-aware, giao diện vi/en): nhúng sẵn cả hai DLL, tự nhận biết Word 32/64-bit để hiển thị, cài đặt/sửa registry cho **cả hai view** (64-bit và `WOW6432Node`), từ chối khi Word đang mở, gỡ cài đặt sạch. Một bộ cài duy nhất dùng cho cả Windows/Word cũ và mới — không cần tách hai bản.
+- **Tự cập nhật native:** kiểm tra GitHub Releases API qua WinHTTP (TLS 1.2), tải bộ cài mới vào cùng thư mục, xác minh SHA-256 bằng Windows CNG (BCrypt), dùng helper tạm chờ tiến trình cũ thoát → tự xóa bộ cài cũ → mở bộ cài mới → tự xóa helper.
+- **Giao diện Win32 native** cho các hộp thoại Kết quả, Tùy chọn & Xem trước và bộ cài, giữ nguyên phong cách màu xanh Gọt Chữ, icon Gọt Chữ, song ngữ Việt/Anh (kể cả ghi chú thể thức ở chế độ tiếng Anh). Các dialog tự scale theo DPI.
+- **Script & CI:** `scripts/build.ps1` / `build-setup.ps1` / `package.ps1` chỉ cần Visual Studio Build Tools (MSVC + Windows SDK), không cần Microsoft Office; `install.ps1`/`uninstall.ps1` cập nhật cho DLL native và hai view registry; CI build add-in, bộ cài, zip và upload artifact không cần PIAs Office.
+- **Tài liệu:** cập nhật README (VN/EN), `docs/CAI-DAT.md`, `docs/KIEN-TRUC.md`, `docs/QUY-TAC.md`, `CONTRIBUTING.md`, `SECURITY.md`, `NOTICE.md` cho kiến trúc native, yêu cầu Windows 7+/Word 2007+ và giới hạn của Word 2007.
+
+### Đã loại bỏ
+
+- Mã nguồn C#/.NET Framework cũ (`src/Gotchu.Core`, `src/Gotchu.AddIn`, `src/Gotchu.Setup`, `src/Gotchu.Tests`, `src/SharedInfo.cs`) — thay bằng `src/native/` và `src/native/version.h`.
+
 ## [1.0.0] — 2026-12-27
 
 ### Thêm mới

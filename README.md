@@ -8,8 +8,9 @@
 
 [![Giấy phép: CC BY-NC 4.0](https://img.shields.io/badge/Giấy%20phép-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
 [![Tải bản mới nhất](https://img.shields.io/badge/T%E1%BA%A3i%20v%E1%BB%81-B%E1%BA%A3n%20m%E1%BB%9Bi%20nh%E1%BA%A5t-2ea44f?logo=github)](https://github.com/BeSuaIT/gotchu/releases/latest)
-![Microsoft Word 64-bit](https://img.shields.io/badge/Microsoft%20Word-64--bit-2B579A?logo=microsoftword&logoColor=white)
-![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![Microsoft Word 2007–365](https://img.shields.io/badge/Microsoft%20Word-2007%E2%80%93365%20%C2%B7%2032%2F64--bit-2B579A?logo=microsoftword&logoColor=white)
+![Windows 7+](https://img.shields.io/badge/Windows-7%20tr%E1%BB%9F%20l%C3%AAn-0078D4?logo=windows&logoColor=white)
+![Không cần .NET](https://img.shields.io/badge/Kh%C3%B4ng%20c%E1%BA%A7n-.NET%20%2F%20VC%2B%2B%20Runtime-512BD4)
 ![Dữ liệu xử lý cục bộ](https://img.shields.io/badge/D%E1%BB%AF%20li%E1%BB%87u-x%E1%BB%AD%20l%C3%BD%20c%E1%BB%A5c%20b%E1%BB%99-1E5B45)
 
 Tiếng Việt · [English](README.en.md)
@@ -28,7 +29,8 @@ Bạn viết xong một văn bản, nhưng vẫn lẫn gạch dài `–`, nháy 
 - **Ba chuẩn có sẵn** — Quy định chung, Hành chính theo Nghị định 30/2020/NĐ-CP, và Học thuật APA 7. Gọt Chữ tự nhận diện chuẩn phù hợp, hoặc bạn chọn thủ công.
 - **Chỉ sửa đúng chỗ cần sửa** — giữ nguyên in đậm, nghiêng, phông chữ, màu sắc và nội dung của bạn.
 - **Xem trước trước khi áp dụng** — biết chính xác chuẩn nào sẽ dùng và văn bản trông ra sao.
-- **Một lần `Ctrl+Z` là xong** — mỗi lần Gọt được gom vào một bước hoàn tác duy nhất.
+- **Một lần `Ctrl+Z` là xong** — mỗi lần Gọt được gom vào một bước hoàn tác duy nhất (trên Word 2010 trở lên; Word 2007 không có tính năng này của Word).
+- **Chạy nhẹ, không cần cài thêm gì** — viết native C++, không cần .NET Framework hay Visual C++ Runtime; chạy trên Word 2007–365 (cả 32-bit và 64-bit) và Windows 7 trở lên.
 - **Riêng tư tuyệt đối** — mọi xử lý diễn ra trên máy bạn; không gửi tài liệu đi đâu, không thu thập dữ liệu.
 
 | Chuẩn | Dùng cho | Gọt Chữ làm gì |
@@ -41,14 +43,20 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 
 ## Cài đặt
 
-**Yêu cầu:** Windows 10/11 (64-bit) và Microsoft Word desktop **64-bit** (Microsoft 365, Word 2021/2019). Không cần quyền Administrator. Bản 1.0.0 chưa hỗ trợ Office 32-bit, Word trên web hay Word cho Mac.
+**Yêu cầu:**
+- **Windows 7 SP1 trở lên** (32-bit hoặc 64-bit; Windows 10/11 được khuyến nghị).
+- **Microsoft Word desktop 2007, 2010, 2013, 2016, 2019, 2021 hoặc Microsoft 365** — cả bản 32-bit và 64-bit.
+- **Không cần .NET Framework, không cần Visual C++ Runtime, không cần quyền Administrator.** Bộ cài và add-in đều là ứng dụng native.
+- Không hỗ trợ Word trên web hay Word cho Mac.
 
-1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-1.0.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
-2. Chạy `Gotchu-Setup-1.0.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
+1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-2.0.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
+2. Chạy `Gotchu-Setup-2.0.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
 3. Ở góc trên bên phải bộ cài, chọn **Tiếng Việt** hoặc **English** — ngôn ngữ này dùng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word.
-4. Bấm **Cài đặt**. Xong! Mở Microsoft Word là dùng được ngay.
+4. Bấm **Cài đặt**. Bộ cài tự nhận biết Word 32-bit hay 64-bit và cài đúng phiên bản add-in (thực chất cài sẵn cả hai để dùng được với mọi bản Office). Xong! Mở Microsoft Word là dùng được ngay.
 
-> Chưa thấy bản phát hành? Bạn có thể [tự build và đóng gói](docs/CAI-DAT.md) từ mã nguồn trên máy có cài Microsoft Office.
+> Bộ cài này dùng chung cho **cả Windows/Word cũ và mới** — không cần chọn bản riêng cho Win7/Word 2007 hay Win11/Word 365.
+>
+> Chưa thấy bản phát hành? Bạn có thể [tự build và đóng gói](docs/CAI-DAT.md) từ mã nguồn (chỉ cần Visual Studio Build Tools, không cần cài Microsoft Office).
 
 ## Cách dùng
 
@@ -67,18 +75,20 @@ Sau khi cài, Gọt Chữ xuất hiện ở hai nơi trong Word:
 | **APA 7** | Áp dụng ngay Học thuật APA 7. |
 | **Quy tắc & giới hạn**, **Hướng dẫn cài đặt**, **Báo lỗi** | Mở tài liệu hoặc trang báo lỗi trên GitHub. |
 
-Sau mỗi lần Gọt, hộp thoại **Kết quả** tóm tắt chuẩn đã dùng, số thay đổi, các khối thể thức đã định dạng và ghi chú. Không hài lòng? Nhấn **`Ctrl+Z`** một lần để trở về nguyên trạng. Với văn bản quan trọng, hãy lưu bản sao trước khi Gọt.
+Sau mỗi lần Gọt, hộp thoại **Kết quả** tóm tắt chuẩn đã dùng, số thay đổi, các khối thể thức đã định dạng và ghi chú. Không hài lòng? Nhấn **`Ctrl+Z`** một lần để trở về nguyên trạng (Word 2010 trở lên). Với văn bản quan trọng, hãy lưu bản sao trước khi Gọt.
 
 Giao diện tiếng Anh: trong Word, nút và hộp thoại tự đổi theo ngôn ngữ bạn chọn lúc cài (hoặc theo ngôn ngữ Windows nếu chưa chọn).
 
 ## Cập nhật & gỡ cài đặt
 
-- **Tự cập nhật:** mỗi khi mở bộ cài, Gọt Chữ kiểm tra bản mới trên GitHub. Nếu có bản mới, bộ cài thông báo, tải ngầm bộ cài mới vào cùng thư mục, rồi tự đóng, tự xóa bản cũ và mở bản mới. Bạn cũng có thể bấm **Kiểm tra cập nhật** bất cứ lúc nào.
+- **Tự cập nhật:** mỗi khi mở bộ cài, Gọt Chữ kiểm tra bản mới trên GitHub. Nếu có bản mới, bộ cài thông báo, tải ngầm bộ cài mới vào cùng thư mục, xác minh SHA-256 (nếu bản phát hành có `.sha256`), rồi tự đóng, tự xóa bản cũ và mở bản mới. Bạn cũng có thể bấm **Kiểm tra cập nhật** bất cứ lúc nào.
+  - Trên Windows 7, kiểm tra cập nhật qua GitHub cần TLS 1.2 (thường đã có sau Windows Update).
 - **Gỡ cài đặt:** mở lại bộ cài và bấm **Gỡ cài đặt**. (Không cần mở Word khi cài/gỡ; nếu Word đang mở, bộ cài sẽ nhắc bạn đóng Word trước.)
 
 ## Giới hạn cần biết
 
-- Chỉ dùng cho **Windows + Microsoft Word desktop 64-bit**.
+- Chỉ dùng cho **Windows + Microsoft Word desktop** (Word 2007–365, 32-bit và 64-bit).
+- **Word 2007** không có `UndoRecord`: các thay đổi vẫn được áp dụng nhưng không gom thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
 - Không xử lý footnote, endnote, hộp văn bản, hình khối, comment, theo dõi thay đổi hay header/footer có sẵn nội dung (trừ việc thêm số trang khi header/footer còn trống); đoạn trong bảng chỉ được sửa ký tự, không áp bố cục.
 - Việc nhận diện chuẩn, tên riêng tiếng Anh và khối thể thức là tự động theo dấu hiệu; với văn bản nhiều tên riêng hoặc trích dẫn phức tạp, hãy dùng **Tùy chọn & Xem trước**.
 - Không tự dựng trang bìa, không vẽ đường kẻ/khung, không dàn lại bảng, không sửa nội dung danh mục tài liệu tham khảo.
@@ -90,7 +100,7 @@ Xem đầy đủ tại [docs/QUY-TAC.md](docs/QUY-TAC.md).
 
 - [docs/CAI-DAT.md](docs/CAI-DAT.md) — hướng dẫn cài đặt chi tiết, bộ cài ghi gì vào máy, xử lý sự cố, cài bằng script dự phòng.
 - [docs/QUY-TAC.md](docs/QUY-TAC.md) — toàn bộ quy tắc ký tự, dấu câu và thể thức của ba chuẩn.
-- [docs/KIEN-TRUC.md](docs/KIEN-TRUC.md) — kiến trúc, kiểm thử, quy trình build & phát hành.
+- [docs/KIEN-TRUC.md](docs/KIEN-TRUC.md) — kiến trúc native, kiểm thử, quy trình build & phát hành.
 - [skill/](skill/) — skill văn bản độc lập (chỉ Markdown) dành cho trợ lý AI khi soạn và rà văn bản tiếng Việt.
 
 ## Giấy phép & ghi công

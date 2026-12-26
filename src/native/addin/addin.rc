@@ -1,0 +1,54 @@
+#include <winres.h>
+#include "resource.h"
+#include "../version.h"
+
+IDI_GOTCHU ICON "assets\\icon.ico"
+
+IDR_RIBBON_XML RCDATA "src\\native\\addin\\resources\\ribbon.xml"
+IDR_RIBBON_EN_XML RCDATA "src\\native\\addin\\resources\\ribbon.en.xml"
+IDR_ICON16 RCDATA "src\\native\\addin\\resources\\icon-16.png"
+IDR_ICON32 RCDATA "src\\native\\addin\\resources\\icon-32.png"
+IDR_ICON64 RCDATA "src\\native\\addin\\resources\\icon-64.png"
+
+IDD_RESULT DIALOGEX 0, 0, 200, 150
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
+CAPTION "Got Chu"
+FONT 9, "Segoe UI"
+BEGIN
+END
+
+IDD_OPTIONS DIALOGEX 0, 0, 200, 150
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
+CAPTION "Got Chu"
+FONT 9, "Segoe UI"
+BEGIN
+END
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION GOTCHU_VERSION_COMMA
+ PRODUCTVERSION GOTCHU_VERSION_COMMA
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x2L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "BeSuaIT"
+            VALUE "FileDescription", "Gotchu - Vietnamese text normalizer for Microsoft Word"
+            VALUE "FileVersion", GOTCHU_VERSION_STRING
+            VALUE "InternalName", "Gotchu.AddIn"
+            VALUE "LegalCopyright", "Copyright (C) 2026 BeSuaIT. CC BY-NC 4.0"
+            VALUE "OriginalFilename", "Gotchu.AddIn.dll"
+            VALUE "ProductName", "Gotchu (Got Chu)"
+            VALUE "ProductVersion", GOTCHU_VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
