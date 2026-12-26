@@ -1,0 +1,51 @@
+name: ✨ Đề xuất quy tắc / tính năng
+description: Đề xuất thêm hoặc sửa quy tắc ký tự, dấu câu, thể thức, nhận diện hoặc giao diện
+title: "[Đề xuất] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Vấn đề hoặc nhu cầu
+      description: Ví dụ hiện tại gây khó gì, hoặc chuẩn nào chưa được hỗ trợ?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Đề xuất cụ thể
+      placeholder: Quy tắc nên là gì? Thuộc chuẩn nào (Quy định chung Vxx / NĐ 30 Hxx / APA 7)?
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Ví dụ trước → sau
+      render: text
+      placeholder: |
+        Trước: ...
+        Sau:   ...
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Nguồn tham chiếu
+      description: Điều/khoản/phụ lục Nghị định 30/2020/NĐ-CP, apastyle.apa.org, quy định trường/tạp chí, hoặc lý do thực tiễn.
+      placeholder: https://apastyle.apa.org/... hoặc Phụ lục I, Mục ...
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Nên áp dụng ở lớp nào?
+      options:
+        - Tự động trong add-in (chắc chắn, chỉ dựa vào ký tự/dấu câu)
+        - Hướng dẫn trong skill văn bản (cần ngữ cảnh, AI/người đọc rà)
+        - Cả hai
+        - Chưa rõ
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Xác nhận
+      options:
+        - label: Tôi đã xóa thông tin cá nhân/nhạy cảm khỏi ví dụ gửi lên.
+          required: true

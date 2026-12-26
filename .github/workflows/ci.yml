@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Kiểm thử, kiểm tra kiểu & dựng dist
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cài dependency (chỉ devDependencies)
+        run: npm ci
+
+      - name: Chạy kiểm thử
+        run: npm test
+
+      - name: Kiểm tra kiểu
+        run: npm run typecheck
+
+      - name: Dựng dist và kiểm tra tài nguyên manifest
+        run: npm run build

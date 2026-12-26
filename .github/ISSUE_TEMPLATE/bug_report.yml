@@ -1,0 +1,83 @@
+name: 🐞 Báo lỗi
+description: Giao diện sai, quy tắc sai, lỗi khi áp dụng vào Word…
+title: "[Lỗi] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cảm ơn bạn đã báo lỗi! **Đừng dán thông tin cá nhân, bí mật công vụ hay văn bản nhạy cảm.** Hãy dùng ví dụ giả lập hoặc ẩn thông tin trước khi gửi.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Bạn gặp lỗi ở đâu?
+      options:
+        - Trong Microsoft Word (add-in)
+        - Trên trang xem trước/demo ngoài Word
+        - Trong skill văn bản (AI dùng skill)
+        - Khi build/cài đặt/máy chủ local
+        - Khác
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Môi trường
+      description: Hệ điều hành, phiên bản Word (ví dụ Microsoft 365 trên Windows 11), trình duyệt nếu là demo.
+      placeholder: Windows 11 · Word desktop Microsoft 365 (phiên bản 16.0.x)
+    validations:
+      required: true
+  - type: dropdown
+    id: standard
+    attributes:
+      label: Chuẩn đang chọn
+      options:
+        - Tự động nhận diện
+        - Quy định chung (V01–V05)
+        - Hành chính / hồ sơ dự án (NĐ 30/2020/NĐ-CP)
+        - Học thuật (APA 7)
+        - Không liên quan đến chuẩn (lỗi giao diện/cài đặt)
+  - type: input
+    id: options
+    attributes:
+      label: Phạm vi & tùy chọn
+      placeholder: Toàn bộ tài liệu · sửa ký tự & dấu câu: bật · thể thức: bật
+  - type: textarea
+    id: input
+    attributes:
+      label: Văn bản đầu vào (đã ẩn thông tin nhạy cảm)
+      render: text
+      placeholder: Dán đoạn ngắn tái hiện lỗi…
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kết quả mong đợi
+      placeholder: Chuẩn nào nói gì? Bạn mong Gọt Chữ làm gì?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Kết quả thực tế & thông báo lỗi
+      placeholder: Mô tả kết quả, toast lỗi, ảnh chụp màn hình đã che thông tin…
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+      placeholder: |
+        1. Mở tài liệu…
+        2. Chọn…
+        3. Bấm…
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Xác nhận
+      options:
+        - label: Tôi đã tìm trong Issues xem lỗi này đã được báo chưa.
+          required: true
+        - label: Tôi đã xóa thông tin cá nhân/nhạy cảm khỏi nội dung gửi lên.
+          required: true

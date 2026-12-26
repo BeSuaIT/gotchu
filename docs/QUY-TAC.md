@@ -1,0 +1,193 @@
+# Quy tắc & giới hạn
+
+Tài liệu này đối chiếu ba chuẩn trong Gọt Chữ, nói rõ **phần nào add-in tự làm**, **phần nào skill văn bản hướng dẫn**, và **những gì cố ý không tự động hóa**. Quy tắc gốc đầy đủ nằm trong [`skill/SKILL.md`](../skill/SKILL.md), [`skill/references/nghi-dinh-30.md`](../skill/references/nghi-dinh-30.md) và [`skill/references/apa-7.md`](../skill/references/apa-7.md).
+
+## 1. Chọn chuẩn
+
+Mỗi văn bản chỉ theo một chuẩn:
+
+| Loại văn bản | Chuẩn | Trong add-in |
+| --- | --- | --- |
+| Học thuật: bài luận, bài báo, đề tài, luận văn, case study, bài thi có trích dẫn nguồn | **APA 7** | Chế độ `apa` |
+| Hành chính: quyết định, công văn, tờ trình, thông báo, biên bản, báo cáo gửi cơ quan nhà nước; **hồ sơ dự án**, thuyết minh, dự án | **Nghị định 30/2020/NĐ-CP** (thể thức, kỹ thuật trình bày); chỗ Nghị định không quy định thì dùng Quy định chung | Chế độ `admin` |
+| Khác: thư, báo cáo nội bộ, ghi chú, nội dung website, văn bản thông thường | **Quy định chung** (V01–V05) | Chế độ `general` |
+
+**Tự động nhận diện** trong add-in là heuristic theo từ khóa, không phải phân loại ngữ nghĩa:
+
+- Tín hiệu hành chính: Quốc hiệu `CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM` (+6), Tiêu ngữ `Độc lập - Tự do - Hạnh phúc` (+5) sau khi bỏ dấu và chuẩn hóa gạch; dòng bắt đầu `Số:` (+2); `Kính gửi:` (+2); `Nơi nhận:` (+2); tên loại văn bản hành chính (+1,5); cụm từ hành chính như `Ủy ban nhân dân`, `căn cứ` (+0,75).
+- Tín hiệu học thuật: `Tài liệu tham khảo` (+5); dòng `References` / `Reference list` / `Bibliography` (+4); DOI (+2); `et al.` (+1,5); trích dẫn dạng `(Tác giả, năm)` (+2 mỗi lần, tối đa 3 lần); từ khóa học thuật (+0,75); `pp.` + số trang (+1).
+- Chọn `admin` nếu điểm hành chính ≥ 5,5 và ≥ điểm học thuật; hoặc điểm hành chính ≥ 4 với ít nhất 2 tín hiệu (bản trích không có Quốc hiệu) và điểm học thuật < 5. Chọn `apa` nếu điểm học thuật ≥ 5 và > điểm hành chính. Còn lại `general`.
+- **Luôn có thể chọn tay** ở mục 1; lựa chọn thủ công ghi đè nhận diện. Bấm **Xem trước** để xem lý do nhận diện.
+
+Vì là heuristic, một văn bản vừa có Quốc hiệu vừa có danh mục tham khảo (ví dụ hồ sơ dự án kèm tài liệu tham khảo) có thể được nhận diện là hành chính — đúng nếu đó là hồ sơ dự án. Khi không chắc, hãy chọn tay.
+
+## 2. Quy định chung V01–V05
+
+| Mã | Quy tắc | Add-in (general, admin, APA nếu ghi rõ) | Skill văn bản |
+| --- | --- | --- | --- |
+| V01 | Gạch ngang/dấu nối: dùng `-` (U+002D), không dùng `—` (U+2014), `–` (U+2013), `−` (U+2212), U+2010–U+2015 | `general`, `admin`: thay mọi ký tự U+2010–U+2015, U+2212, U+FE58, U+FE63, U+FF0D bằng `-`. `apa`: **không** thay gạch; giữ en dash/em dash theo APA. | Có; hướng dẫn cách viết lại câu thay gạch dài. |
+| V02 | Nháy kép: dùng `“…”`; không dùng `"…"`; nháy đơn thẳng `'…'` không dùng làm nháy trích dẫn | Cả ba chế độ: chuyển nháy thẳng thành nháy cong theo trạng thái mở/đóng; cặp nháy đơn cấp ngoài thành nháy kép cong. Apostrophe tiếng Anh trong từ (`client's`, `don't`, `students'`) giữ nguyên. | Có. |
+| V03 | Liên từ “và”: dùng chữ “và”, không dùng `&` trong phần tiếng Việt | `general`, `admin`: thay `&` bằng “và” (viết hoa “Và” nếu đứng đầu đoạn). Giữ `&` trong token dính liền (`R&D`, `AT&T`, `P&G`, `M&A`, `Q&A`, URL) và tên tiếng Anh dạng `Từ Viết Hoa & Từ Viết Hoa` (ví dụ `Johnson & Johnson`, `Apple & Google`). `apa`: **không** thay `&`. | Có; nhắc giữ `&` trong trích dẫn ngoặc và danh mục APA. |
+| V04 | Không đặt dấu phẩy trước “và” | `general`, `admin`: `,\s*và` → ` và` (sau khi V03 chạy, nên `A, & B` cũng thành `A và B`). `apa`: **không** tự bỏ phẩy trước “và”. | Có; câu văn xuôi tiếng Việt theo quy tắc này, tiếng Anh theo APA. |
+| V05 | Trích lồng trong trích dẫn: nháy đơn cong `‘…’` bên trong nháy kép | Cả ba chế độ: nháy đơn/đôi lồng bên trong nháy kép thành `‘…’`; trạng thái được xử lý theo từng đoạn, không rò sang đoạn sau. | Có. |
+
+### 2.1. Trạng thái nháy (V02/V05)
+
+Bộ chuyển nháy là máy trạng thái theo từng đoạn:
+
+- Ngoài nháy: `"` mở → `“`, đóng → `”`; `"` đứng sau khoảng trắng/dấu mở ngoặc và trước chữ được coi là mở; đứng sau chữ và trước khoảng trắng/dấu kết câu được coi là đóng.
+- Trong nháy kép: `'` hoặc `"` lồng bên trong được chuyển thành `‘…’`.
+- Cặp nháy đơn cấp ngoài `'…'` được đổi thành nháy kép cong `“…”` (V02 không dùng nháy đơn làm nháy chính).
+- Apostrophe giữa hai chữ cái hoặc sau chữ cái cuối từ (sở hữu cách) giữ nguyên dấu thẳng; `'90s` và `rock 'n' roll` được nhận diện là apostrophe.
+- Nhánh xử lý nháy đã cong sẵn: giữ nguyên `“…”`, `‘…’`; chuyển `‘…’` cấp ngoài thành `“…”`; chuyển nháy kép cong lồng bên trong thành `‘…’`. Nhờ vậy chạy lại lần hai không đổi gì (idempotent).
+
+**Giới hạn:** trường hợp mở/đóng nháy lắt léo (nhiều đoạn trích lồng, nháy dùng làm inch/ký hiệu phút, đoạn văn không có dấu câu rõ ràng) có thể bị đoán sai. Luôn xem trước với văn bản nhiều trích dẫn.
+
+### 2.2. Ampersand (V03)
+
+`&` được **giữ nguyên** khi:
+
+1. Là một phần token dính liền: ký tự ngay trước và ngay sau đều là chữ Latin/số (`R&D`, `P&G`, `AT&T`, `Q&A`, `?a=1&b=2`).
+2. Hai phía (bỏ khoảng trắng) là hai từ Latin đầy đủ, mỗi từ bắt đầu bằng chữ in hoa, không chứa ký tự tiếng Việt có dấu, và **ít nhất một từ không viết hoa toàn bộ** (`Johnson & Johnson`, `Apple & Google`, `Samsung & LG`, `Research & Development`).
+
+`&` bị đổi thành “và” trong các trường hợp còn lại, kể cả:
+
+- Một hoặc hai phía có chữ tiếng Việt có dấu: `Sở Kế hoạch & Đầu tư`, `Nguyễn Văn A & Trần Thị B`, `an toàn & tiết kiệm`.
+- Hai phía đều là chữ viết hoa toàn bộ: `A & B`, `Bộ NN & PTNT`, `UBND & CP`.
+- `&` đứng cạnh dấu câu/ngoặc: `Sở&Đầu tư` → `Sở và Đầu tư`.
+
+**Giới hạn:** tên riêng tiếng Anh viết hoa toàn bộ (`ACME & CO`) hoặc tên tiếng Việt không dấu (`Hanoi & Halong`) có thể bị xử lý theo hướng ngược lại; tên tiếng Anh có chữ thường đầu (`eBay & PayPal`) bị đổi thành “và”. Đây là đánh đổi có chủ đích để không phá các tên/viết tắt tiếng Anh phổ biến.
+
+### 2.3. Khoảng số trong APA
+
+- `apa`: mọi mẫu `<chữ số>[ \t]*[-–][ \t]*<chữ số>` được đưa về `<số>–<số>` dùng en dash U+2013, không khoảng trắng: `45-67` → `45–67`, `2018 - 2023` → `2018–2023`, `45 – 67` → `45–67`.
+- Bỏ qua dãy giống số điện thoại bắt đầu bằng `0` và có 2–3 nhóm số cách nhau bởi `-` hoặc khoảng trắng (ví dụ `0901-234-567`, `024-3123-4567`).
+- **Không** đổi `COVID-19`, `-12` (không có chữ số bên trái), hay `12-abc`.
+- **Không** tự xóa `pp.` hay `tr.` trong trích dẫn; không tự sửa khoảng trang thành `pp.` — việc dùng `p.`/`pp.`/`tr.` phụ thuộc ngữ cảnh (trích dẫn nguyên văn, chương sách, danh mục tham khảo) và nằm trong phần hướng dẫn của skill.
+- **Giới hạn:** mã số có dạng `số-số` (ví dụ số hiệu `12-345`) cũng có thể bị đổi thành en dash; kiểm tra lại nếu tài liệu có nhiều mã số.
+
+## 3. Nghị định 30/2020/NĐ-CP — add-in làm gì?
+
+### 3.1. Trang, lề, phông, số trang
+
+| Hạng mục | Giá trị add-in áp dụng | Nguồn |
+| --- | --- | --- |
+| Khổ giấy | A4: 21,0 × 29,7 cm (595,28 × 841,89 pt) | Phụ lục I, Phần I, Mục I |
+| Lề | Trên 2,0 cm; dưới 2,0 cm; trái 3,0 cm; phải 1,6 cm | Mặc định trong khoảng Nghị định cho phép (trên/dưới 2–2,5 cm; trái 3–3,5 cm; phải 1,5–2 cm) |
+| Phông chữ | Times New Roman, màu đen | Nghị định |
+| Cỡ chữ nền | 14 pt (một số khối 11–13 pt theo quy định) | Bộ cỡ mặc định (a) |
+| Giãn dòng thân bài | 1,5 dòng (`lineSpacing = 18` trong Word JS API); cách đoạn sau 6 pt; thụt đầu dòng 1 cm | Trong khoảng cho phép (đơn đến 1,5 dòng; cách đoạn tối thiểu 6 pt; thụt 1–1,27 cm) |
+| Số trang | Canh giữa lề trên, Times New Roman 13, ẩn trang đầu, bắt đầu từ 1 | Nghị định |
+| Khoảng cách header/footer | 1,0 cm | Lựa chọn của Gọt Chữ |
+
+Điều kiện áp dụng phần trang & số trang:
+
+- Chỉ áp dụng khi phạm vi là **toàn bộ tài liệu** và máy hỗ trợ `WordApiDesktop 1.3`.
+- Chỉ tự thêm số trang khi tài liệu có **đúng 1 section**, header/footer (primary + first page của cả header và footer) **đang trống**, và máy hỗ trợ `WordApi 1.5`.
+- Nếu header/footer đã có nội dung: giữ nguyên tất cả, không đổi `differentFirstPageHeaderFooter`, không thêm số trang; ghi chú rõ.
+- Nếu tài liệu nhiều section: đổi khổ giấy/lề cho mọi section nếu API hỗ trợ, nhưng giữ nguyên header/footer và không tự thêm số trang; ghi chú rõ.
+- Nếu áp dụng cho **vùng chọn**: không đổi khổ giấy/lề/số trang; chỉ định dạng các đoạn giao với vùng chọn.
+- Khi Word thiếu API: bỏ qua phần tương ứng, vẫn làm phần còn lại, ghi chú trong kết quả.
+
+### 3.2. Các khối được nhận diện và định dạng
+
+Các khối dưới đây chỉ xét **đoạn cấp thân tài liệu** (không xử lý đoạn trong bảng: giữ nguyên định dạng bảng). So khớp không phân biệt hoa/thường, bỏ dấu tiếng Việt, gộp khoảng trắng, chuẩn hóa các loại gạch về `-`, bỏ dấu hai chấm cuối khi so khớp khóa.
+
+| Khối | Cách nhận diện | Định dạng add-in áp dụng |
+| --- | --- | --- |
+| Quốc hiệu | Khóa khớp `cong hoa xa hoi chu nghia viet nam` (tức `CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM` sau khi bỏ dấu) | Canh giữa, Times New Roman 13, in đậm, không nghiêng, giãn dòng đơn, không thụt đầu dòng, cách sau 0 |
+| Tiêu ngữ | Khóa khớp `doc lap - tu do - hanh phuc` | Canh giữa, 14 đậm, không nghiêng, đơn, cách sau 6 pt |
+| Địa danh, ngày tháng | Cả dòng dạng `[Địa danh,] ngày D tháng M năm YYYY` (cho phép dấu chấm cuối) | Canh giữa, 14 nghiêng, không đậm, đơn, cách sau 0 |
+| Số, ký hiệu | Bắt đầu `Số:` (không phân biệt hoa thường) | Canh giữa, 13 thường, không đậm/nghiêng, đơn, cách sau 0 |
+| Trích yếu công văn `V/v` | Bắt đầu `V/v ` (có chữ sau) | Canh giữa, 13 thường, không đậm/nghiêng, đơn, cách sau 6 pt |
+| Tên loại văn bản | Dòng (sau khi bỏ dấu, viết thường, bỏ dấu hai chấm) thuộc danh sách tên loại (nghị quyết, quyết định, chỉ thị, quy chế, quy định, thông cáo, thông báo, hướng dẫn, chương trình, kế hoạch, phương án, đề án, dự án, báo cáo, biên bản, tờ trình, công văn, công điện, bản ghi nhớ, bản thỏa thuận, hợp đồng, giấy ủy quyền, giấy mời, giấy giới thiệu, giấy nghỉ phép, phiếu gửi, phiếu chuyển, phiếu báo, thư công, thuyết minh, sao y, trích sao, sao lục) **và** toàn bộ chữ cái đang in hoa | Canh giữa, 14 đậm, không nghiêng, đơn, cách trước 6 pt, cách sau 0 |
+| Trích yếu “Về việc…” | Dòng không rỗng ngay sau tên loại văn bản (cho phép có dòng trống giữa) và bắt đầu `Về việc` | Canh giữa, 14 đậm, không nghiêng, đơn, cách sau 6 pt |
+| Kính gửi | Bắt đầu `Kính gửi:` | Canh trái, 14 thường, không đậm/nghiêng, giãn dòng 1,5, không thụt đầu dòng, cách sau 6 pt |
+| Danh sách nơi nhận của Kính gửi | Các dòng bắt đầu `-` ngay sau dòng Kính gửi (cho đến dòng không phải `-`) | Canh trái, 14 thường, không thụt đầu dòng, giãn dòng 1,5, cách sau 6 pt |
+| Nơi nhận | Bắt đầu `Nơi nhận:` | Canh trái, 12 đậm nghiêng, đơn, không thụt, cách sau 0 |
+| Danh sách Nơi nhận | Các dòng bắt đầu `-` hoặc `Lưu:` sau dòng Nơi nhận (bỏ qua dòng trống) | Canh trái, 11 thường, không nghiêng/đậm, đơn, không thụt, cách sau 0 |
+| Quyền hạn người ký | Bắt đầu `TM.`, `KT.`, `TL.`, `TƯQ.` hoặc `Q.` | Canh giữa, 14 đậm, không nghiêng, đơn, cách trước 6 pt, cách sau 0 |
+| Phụ lục | Dòng chỉ gồm `Phụ lục` hoặc `Phụ lục <số La Mã>` (cho phép dấu `:`/`.` cuối) | Canh giữa, 14 đậm, đơn, cách trước 6 pt |
+| Tên phụ lục | Dòng không rỗng ngay sau dòng Phụ lục, không bắt đầu bằng `(` | Canh giữa, 14 đậm, đơn, cách sau 0 |
+| Ghi chú phụ lục | Dòng bắt đầu `(` ngay sau dòng Phụ lục hoặc tên phụ lục | Canh giữa, 14 nghiêng, không đậm, đơn, cách sau 6 pt |
+| Đoạn đã canh giữa | Đoạn cấp thân có `alignment = Centered` nhưng không khớp các khối trên | Giữ canh giữa (`keep`), bỏ thụt đầu dòng, giãn dòng đơn, cách sau 6 pt; không đổi phông/cỡ/in đậm |
+| Thân bài | Mọi đoạn cấp thân còn lại (kể cả dòng trống) | Canh đều hai lề, 14 (thừa hưởng phông nền), giữ nguyên in đậm/nghiêng hiện có, thụt đầu dòng 1 cm, trái 0, phải 0, giãn dòng 1,5, cách trước 0, cách sau 6 pt |
+
+**Không tự động (cố ý):**
+
+- Đường kẻ ngang dưới Quốc hiệu/Tiêu ngữ/tên cơ quan/trích yếu (Word API không có thuộc tính viền đoạn đơn giản; Gọt Chữ không chèn đối tượng lạ để tránh phá cấu trúc).
+- Bố cục hai cột trên/dưới kiểu mẫu Nghị định (tên cơ quan bên trái – Quốc hiệu bên phải; chữ ký bên phải – Nơi nhận bên trái). Gọt Chữ định dạng trên dòng hiện có, không tự tạo bảng/khung.
+- Khung độ mật, khung mức độ khẩn, dấu chỉ phạm vi lưu hành, địa chỉ cơ quan ở chân trang, ký hiệu người soạn thảo/số lượng bản.
+- Chức vụ và họ tên người ký (không đủ tin cậy để đoán; chỉ nhận diện dòng quyền hạn `TM./KT./…`).
+- Định dạng chi tiết Điều/Khoản/Điểm, Phần/Chương/Mục, căn cứ ban hành in nghiêng, viện dẫn văn bản: các phần này nằm trong hướng dẫn của skill; add-in giữ chúng ở dạng thân bài để tránh làm đậm/in nghiêng nhầm cả đoạn văn dài.
+- Bảng biểu, sơ đồ, hình ảnh, chữ ký số, bản sao (sao y/sao lục/trích sao).
+- Nội dung trích yếu không bắt đầu bằng “Về việc” (ví dụ “Ban hành Kế hoạch…”) sẽ giữ kiểu thân bài.
+
+### 3.3. Vì sao chọn lề 2,0 / 2,0 / 3,0 / 1,6 cm?
+
+Nghị định cho phép các khoảng: lề trên và dưới 20–25 mm, lề trái 30–35 mm, lề phải 15–20 mm. Gọt Chữ chọn các giá trị mặc định hợp lệ và phổ biến trong thực hành: trên/dưới 20 mm, trái 30 mm, phải 16 mm (gần 15–20 mm). Nếu cơ quan/trường yêu cầu mốc khác trong khoảng cho phép, sửa `PAGE_LAYOUTS.admin` trong `src/core/format-plan.js` và cập nhật ghi chú/kiểm thử.
+
+## 4. APA 7 — add-in làm gì?
+
+### 4.1. Trang, phông, đoạn, số trang
+
+| Hạng mục | Giá trị add-in áp dụng |
+| --- | --- |
+| Khổ giấy | A4: 21,0 × 29,7 cm |
+| Lề | 2,54 cm cả bốn cạnh (1 inch) |
+| Phông chữ nền | Times New Roman 12, màu đen |
+| Giãn dòng | Đôi (`lineSpacing = 24`), trước 0, sau 0 |
+| Canh lề thân bài | Trái (không canh đều), thụt đầu dòng 1,27 cm, trái 0, phải 0 |
+| Mục tài liệu tham khảo | Dòng tiêu đề (xem 4.2): canh giữa, in đậm; mục sau đó: thụt treo 1,27 cm (`leftIndent = 36`, `firstLineIndent = -36`), canh trái, giãn dòng đôi |
+| Số trang | Góc trên bên phải, Times New Roman 12, hiển thị mọi trang (`differentFirstPageHeaderFooter = false`) |
+
+Điều kiện áp dụng trang & số trang giống mục 3.1: chỉ khi toàn bộ tài liệu, đúng 1 section, header/footer trống, và host hỗ trợ API tương ứng.
+
+### 4.2. Các khối được nhận diện
+
+| Khối | Cách nhận diện | Định dạng add-in |
+| --- | --- | --- |
+| Tiêu đề danh mục tài liệu tham khảo | Khóa khớp `tai lieu tham khao`, `danh muc tai lieu tham khao`, `danh muc tham khao`, `references`, `reference list` | Canh giữa, in đậm, không nghiêng, thụt đầu dòng 0, trái 0, giãn dòng đôi, trước/sau 0. Bật trạng thái “đang trong danh mục tham khảo”. |
+| Mục tài liệu tham khảo | Mọi đoạn cấp thân sau tiêu đề danh mục, cho đến khi gặp `Phụ lục` / `Appendix` / `Appendices` | Canh trái, thụt treo 1,27 cm, trái 1,27 cm, phải 0, giãn dòng đôi, trước/sau 0. Kể cả dòng trống giữa các mục cũng được định dạng thụt treo (vô hại). |
+| Đoạn đã canh giữa hoặc in đậm toàn đoạn (ngoài danh mục) | `paragraph.alignment = Centered` hoặc `paragraph.font.bold = true` (không phải “mixed”) | Coi là tiêu đề: giữ nguyên canh lề/thụt dòng hiện có, chỉ chuẩn hóa phông nền TNR 12, giãn dòng đôi, trước/sau 0. Không tự đổi thành canh giữa hay in đậm. |
+| Phụ lục / Appendix / Appendices (sau danh mục) | Khóa khớp chính xác | Kết thúc trạng thái danh mục; giữ canh lề/thụt dòng hiện có (như tiêu đề), chuẩn hóa phông/giãn dòng/trước sau. Các đoạn sau đó trở lại thân bài APA. |
+| Thân bài APA | Các đoạn cấp thân còn lại (kể cả dòng trống) | Canh trái, thụt đầu dòng 1,27 cm, trái 0, phải 0, giãn dòng đôi, trước/sau 0; giữ nguyên in đậm/nghiêng cục bộ. |
+
+**Không tự động (cố ý):**
+
+- Trang bìa, tóm tắt, từ khóa, phân cấp tiêu đề 5 mức (add-in chỉ “đoán” tiêu đề đã canh giữa/in đậm để không phá định dạng hiện có; không tự tạo tiêu đề).
+- Nội dung trích dẫn trong bài, danh mục tài liệu tham khảo (thứ tự, in nghiêng tên sách/tạp chí, DOI, `et al.`, `&`, dấu câu quanh nháy) — nằm trong skill văn bản và cần người dùng/người kiểm tra đối chiếu.
+- Bảng, hình, ghi chú bảng/hình, phụ lục, chú thích cuối.
+- Chuyển động dấu câu vào/ra trong nháy: add-in chỉ đổi ký tự nháy, không tự dời dấu phẩy/chấm câu.
+- Tiêu đề in đậm một phần hoặc đoạn thân có cụm in đậm đầu câu: `paragraph.font.bold` trả về “mixed”, nên đoạn đó vẫn được xử lý như thân bài (tốt); nhưng đoạn thân **in đậm toàn bộ** sẽ bị coi là tiêu đề và bỏ thụt đầu dòng. Kiểm tra lại nếu bạn in đậm cả đoạn.
+- Trường hợp tiêu đề danh mục viết khác (ví dụ “Tài liệu tham khảo chính”, “Works Cited”) không được nhận diện.
+
+### 4.3. Vì sao add-in giữ `&` trong APA?
+
+APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong danh mục tài liệu tham khảo; dùng “and” (tiếng Anh) hoặc “và” (tiếng Việt) trong câu văn xuôi tường thuật. Vì add-in không đủ tin cậy để phân biệt mọi vị trí trích dẫn với văn xuôi có tên riêng, chế độ APA **không thay `&` nào**. Nếu câu văn xuôi tiếng Việt của bạn lỡ viết `&` (ví dụ “Nguyễn & Trần cho rằng…”), hãy sửa tay thành “và”; skill văn bản sẽ nhắc.
+
+## 5. Vì sao dùng diff và Word search?
+
+1. `normalizeText()` tạo văn bản đích cho từng đoạn (thuần JS).
+2. `diffHunks()` (Myers diff theo ký tự) tìm các đoạn ký tự tối thiểu cần thay đổi giữa văn bản cũ và mới, thay vì thay cả đoạn.
+3. Với mỗi đoạn cần sửa, `word-adapter.js` dùng `paragraph.search(oldSub)` để lấy `Word.Range` của đúng đoạn ký tự cần đổi, ưu tiên khớp theo vị trí ký tự tuyệt đối (`paragraphRange.start + hunk.start`), lùi về thứ tự xuất hiện nếu toạ độ không khớp.
+4. Các thay đổi được xếp từ cuối tài liệu về đầu để toạ độ phía trước không bị xê dịch; mỗi hunk thay bằng `range.insertText(newText, 'Replace')` hoặc xóa bằng `range.delete()` với hunk rỗng.
+5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu. Nếu bất kỳ hunk nào không tìm thấy range tương ứng, toàn bộ thao tác dừng trước khi ghi và báo lỗi.
+
+**Kiểm thử:** `tests/diff.test.mjs` kiểm tra diff bằng 250 cặp chuỗi ngẫu nhiên và các ca vượt ranh giới run; `tests/normalize.test.mjs` kiểm tra V01–V05, APA, idempotent; `tests/format-plan.test.mjs` kiểm tra kế hoạch thể thức; `tests/detect.test.mjs` kiểm tra nhận diện. Word adapter được kiểm tra kiểu bằng TypeScript với `@types/office-js` và đã được kiểm chứng thủ công trong Word desktop (Microsoft 365 trên Windows) trong quá trình phát triển 1.0.0; xem mục 6 của [`KIEN-TRUC.md`](KIEN-TRUC.md).
+
+## 6. Bảo mật & quyền riêng tư
+
+- Không backend, không telemetry, không lưu nội dung tài liệu.
+- Toàn bộ xử lý văn bản chạy trong task pane (WebView2/WKWebView) và Word trên máy.
+- Chỉ tải Office.js từ CDN Microsoft; không dùng thư viện bên thứ ba ở runtime.
+- Khi báo lỗi công khai, xóa thông tin nhạy cảm khỏi văn bản mẫu.
+
+## 7. Danh sách kiểm tra trước khi Gọt
+
+- [ ] Đã lưu bản sao tài liệu (`Ctrl+S` / **Save a Copy**).
+- [ ] Đã chọn đúng chuẩn (hoặc kiểm tra lại chuẩn tự động nhận diện bằng **Xem trước**).
+- [ ] Đã chọn đúng phạm vi (toàn bộ hay vùng chọn).
+- [ ] Với tài liệu có nhiều tên riêng tiếng Anh, trích dẫn lồng hoặc mã số dạng `số-số`: đã xem trước các chỗ đổi.
+- [ ] Đã biết header/footer hiện có sẽ được giữ nguyên (không tự thêm số trang).
+- [ ] Sau khi Gọt: kiểm tra lại trang bìa, tiêu đề mục, bảng/hình, danh mục tài liệu tham khảo và các khối thể thức chưa được tự động hóa.
