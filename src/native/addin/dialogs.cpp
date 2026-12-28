@@ -7,8 +7,13 @@
 #include "../common/ui.h"
 #include "../common/util.h"
 #include "../core/text_util.h"
+#include <commctrl.h>
+#define _RICHEDIT_VER 0x0210
+#include <richedit.h>
 #include <string>
 #include <vector>
+
+#pragma comment(lib, "comctl32.lib")
 
 namespace {
 
@@ -103,12 +108,172 @@ void setEditText(HWND dlg, int id, const std::wstring& text)
 {
     HWND edit = GetDlgItem(dlg, id);
     if (!edit) return;
+    bool wasVisible = (GetWindowLongPtrW(edit, GWL_STYLE) & WS_VISIBLE) != 0;
     SendMessageW(edit, WM_SETREDRAW, FALSE, 0);
     SetWindowTextW(edit, text.c_str());
     SendMessageW(edit, EM_SETSEL, 0, 0);
     SendMessageW(edit, EM_SCROLLCARET, 0, 0);
     SendMessageW(edit, WM_SETREDRAW, TRUE, 0);
+    // WM_SETREDRAW TRUE có thể bật lại WS_VISIBLE cho EDIT đang ẩn — giữ nguyên trạng thái ẩn.
+    if (!wasVisible) ShowWindow(edit, SW_HIDE);
     InvalidateRect(edit, nullptr, TRUE);
+}
+
+// ======================================================================
+// Colored preview (RichEdit) + change classification
+// ======================================================================
+
+struct StyledRange
+{
+    int start = 0; // vị trí trong richText (ký tự, '\r' = xuống dòng)
+    int len = 0;
+    int kind = 0;  // 1 = thêm (xanh), 2 = bỏ (đỏ + gạch ngang)
+};
+
+std::wstring g_richClass;
+
+bool ensureRichEditClass()
+{
+    if (!g_richClass.empty()) return true;
+    if (LoadLibraryW(L"Msftedit.dll")) { g_richClass = L"RICHEDIT50W"; return true; }
+    if (LoadLibraryW(L"Riched20.dll")) { g_richClass = L"RichEdit20W"; return true; }
+    return false;
+}
+
+HWND createPreviewControl(HWND dlg, int id, int x, int y, int w, int h, HFONT font, bool& rich)
+{
+    if (ensureRichEditClass())
+    {
+        DWORD style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | ES_NOHIDESEL;
+        HWND ctrl = ui::control(dlg, g_richClass.c_str(), L"", style, WS_EX_CLIENTEDGE, id, x, y, w, h, font);
+        if (ctrl)
+        {
+            rich = true;
+            SendMessageW(ctrl, EM_SETBKGNDCOLOR, 0, (LPARAM)RGB(255, 255, 255));
+            SendMessageW(ctrl, EM_SETEVENTMASK, 0, 0);
+            SendMessageW(ctrl, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(4, 4));
+            return ctrl;
+        }
+    }
+    rich = false;
+    return createEdit(dlg, id, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, x, y, w, h, font);
+}
+
+void setPreviewContent(HWND ctrl, bool rich, const std::wstring& richText,
+                       const std::vector<StyledRange>& ranges, const std::wstring& fallbackText)
+{
+    if (!ctrl) return;
+    bool wasVisible = (GetWindowLongPtrW(ctrl, GWL_STYLE) & WS_VISIBLE) != 0;
+    SendMessageW(ctrl, WM_SETREDRAW, FALSE, 0);
+    if (!rich)
+    {
+        std::wstring text;
+        text.reserve(fallbackText.size() + fallbackText.size() / 16 + 16);
+        for (wchar_t c : fallbackText)
+        {
+            if (c == L'\r') continue;
+            if (c == L'\n') text += L"\r\n";
+            else text.push_back(c);
+        }
+        SetWindowTextW(ctrl, text.c_str());
+        SendMessageW(ctrl, EM_SETSEL, 0, 0);
+        SendMessageW(ctrl, EM_SCROLLCARET, 0, 0);
+        SendMessageW(ctrl, WM_SETREDRAW, TRUE, 0);
+        if (!wasVisible) ShowWindow(ctrl, SW_HIDE);
+        InvalidateRect(ctrl, nullptr, TRUE);
+        return;
+    }
+
+    SetWindowTextW(ctrl, richText.c_str());
+    CHARRANGE all = { 0, -1 };
+    SendMessageW(ctrl, EM_EXSETSEL, 0, (LPARAM)&all);
+    CHARFORMAT2W cf;
+    ZeroMemory(&cf, sizeof(cf));
+    cf.cbSize = sizeof(cf);
+    cf.dwMask = CFM_FACE | CFM_SIZE | CFM_COLOR | CFM_BOLD | CFM_ITALIC | CFM_STRIKEOUT | CFM_CHARSET;
+    cf.dwEffects = 0;
+    cf.yHeight = 190; // 9.5 pt
+    cf.crTextColor = ui::Ink;
+    cf.bCharSet = DEFAULT_CHARSET;
+    wcscpy_s(cf.szFaceName, L"Consolas");
+    SendMessageW(ctrl, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&cf);
+
+    for (const StyledRange& range : ranges)
+    {
+        if (range.len <= 0) continue;
+        CHARRANGE cr = { range.start, range.start + range.len };
+        SendMessageW(ctrl, EM_EXSETSEL, 0, (LPARAM)&cr);
+        CHARFORMAT2W sf;
+        ZeroMemory(&sf, sizeof(sf));
+        sf.cbSize = sizeof(sf);
+        sf.dwMask = CFM_COLOR | CFM_BOLD | CFM_STRIKEOUT;
+        if (range.kind == 2)
+        {
+            sf.dwEffects = CFE_STRIKEOUT;
+            sf.crTextColor = RGB(185, 28, 28); // đỏ
+        }
+        else
+        {
+            sf.dwEffects = CFE_BOLD;
+            sf.crTextColor = RGB(21, 128, 61); // xanh
+        }
+        SendMessageW(ctrl, EM_SETCHARFORMAT, SCF_SELECTION, (LPARAM)&sf);
+    }
+    CHARRANGE top = { 0, 0 };
+    SendMessageW(ctrl, EM_EXSETSEL, 0, (LPARAM)&top);
+    SendMessageW(ctrl, EM_SCROLLCARET, 0, 0);
+    SendMessageW(ctrl, WM_SETREDRAW, TRUE, 0);
+    if (!wasVisible) ShowWindow(ctrl, SW_HIDE);
+    InvalidateRect(ctrl, nullptr, TRUE);
+}
+
+bool isDashVariantChar(wchar_t c)
+{
+    return (c >= 0x2010 && c <= 0x2015) || c == 0x2212 || c == 0xFE58 || c == 0xFE63 || c == 0xFF0D;
+}
+
+bool isAnyQuoteChar(wchar_t c)
+{
+    return c == L'"' || c == L'\'' || c == 0x2018 || c == 0x2019 || c == 0x201C || c == 0x201D;
+}
+
+// Gắn nhãn quy tắc cho một hunk thay đổi (theo ký tự cũ → mới). Có thể gồm nhiều quy tắc.
+std::wstring classifyHunkRules(const std::wstring& oldText, const std::wstring& newText, StandardId standard)
+{
+    bool hasDash = false, hasAmp = false, hasComma = false, hasQuote = false;
+    bool oldRangeSep = false;
+    for (wchar_t c : oldText)
+    {
+        if (isDashVariantChar(c)) hasDash = true;
+        if (c == L'&') hasAmp = true;
+        if (c == L',') hasComma = true;
+        if (isAnyQuoteChar(c)) hasQuote = true;
+        if (c == L'-' || c == 0x2013) oldRangeSep = true;
+    }
+    for (wchar_t c : newText)
+    {
+        if (isAnyQuoteChar(c)) hasQuote = true;
+    }
+    bool newHasVa = newText.find(L"và") != std::wstring::npos || newText.find(L"Và") != std::wstring::npos;
+    bool newHasSingleCurly = newText.find(0x2018) != std::wstring::npos || newText.find(0x2019) != std::wstring::npos;
+    bool newHasEnDash = newText.find(0x2013) != std::wstring::npos;
+
+    std::vector<std::wstring> keys;
+    if (hasDash && newText.find(L'-') != std::wstring::npos) keys.push_back(L"rule.v01");
+    if (hasQuote) keys.push_back(newHasSingleCurly ? L"rule.v05" : L"rule.v02");
+    if (hasAmp && newHasVa) keys.push_back(L"rule.v03");
+    // V04: bỏ phẩy trước "và" — hunk có thể là ", " → " " hoặc phẩy bị xóa riêng (new rỗng).
+    if (hasComma && (newHasVa || newText.empty() || newText.find(L',') == std::wstring::npos)) keys.push_back(L"rule.v04");
+    // APA: đổi dấu nối giữa hai số thành en dash — hunk thường chỉ là '-' → '–'.
+    if (standard == StandardId::Apa && oldRangeSep && newHasEnDash) keys.push_back(L"rule.apa");
+    if (keys.empty()) return loc::t(L"rule.other");
+    std::wstring out;
+    for (size_t i = 0; i < keys.size(); i++)
+    {
+        if (i > 0) out += L" + ";
+        out += loc::t(keys[i].c_str());
+    }
+    return out;
 }
 
 void showError(HWND owner, const std::wstring& message)
@@ -348,6 +513,16 @@ INT_PTR CALLBACK ResultDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
 // Options dialog
 // ======================================================================
 
+struct PreviewResult
+{
+    std::wstring summary;
+    std::wstring richText;   // RichEdit: '\r' xuống dòng
+    std::wstring finalText;  // văn bản sau Gọt (dùng cho fallback / báo cáo)
+    std::wstring detailsText;
+    std::wstring reportText;
+    std::vector<StyledRange> ranges;
+};
+
 struct OptionsState
 {
     HINSTANCE hInst = nullptr;
@@ -356,6 +531,9 @@ struct OptionsState
     int footerTop = 0;
     HWND dlg = nullptr;
     bool updatingPreset = false;
+    bool richPreview = false; // IDC_PREVIEW_EDIT là RichEdit (tô màu)
+    bool hasPreview = false;
+    PreviewResult preview;
 };
 
 struct OptionsInit
@@ -379,10 +557,72 @@ StandardId manualStandardFromCombo(HWND dlg)
 
 bool isManualStandard(HWND dlg) { return (int)manualStandardFromCombo(dlg) >= 0; }
 
-void invalidatePreview(HWND dlg)
+void invalidatePreview(HWND dlg, OptionsState* state)
 {
+    if (state)
+    {
+        state->hasPreview = false;
+        state->preview = PreviewResult();
+    }
     setEditText(dlg, IDC_SUMMARY_EDIT, loc::t(L"options.preview_placeholder"));
-    setEditText(dlg, IDC_PREVIEW_EDIT, L"");
+    setPreviewContent(GetDlgItem(dlg, IDC_PREVIEW_EDIT), state && state->richPreview, L"", std::vector<StyledRange>(), L"");
+    setEditText(dlg, IDC_DETAILS_EDIT, loc::t(L"options.details_empty"));
+    EnableWindow(GetDlgItem(dlg, IDC_BTN_COPY_REPORT), FALSE);
+}
+
+void scrollReadOnlyToTop(HWND ctrl)
+{
+    if (!ctrl) return;
+    SendMessageW(ctrl, EM_SETSEL, 0, 0);
+    SendMessageW(ctrl, EM_SCROLLCARET, 0, 0);
+}
+
+void showTabPage(HWND dlg, int tab)
+{
+    bool previewTab = tab == 0;
+    bool detailsTab = tab == 1;
+    ShowWindow(GetDlgItem(dlg, IDC_PREVIEW_LEGEND), previewTab ? SW_SHOW : SW_HIDE);
+    HWND preview = GetDlgItem(dlg, IDC_PREVIEW_EDIT);
+    ShowWindow(preview, previewTab ? SW_SHOW : SW_HIDE);
+    HWND details = GetDlgItem(dlg, IDC_DETAILS_EDIT);
+    ShowWindow(details, detailsTab ? SW_SHOW : SW_HIDE);
+    ShowWindow(GetDlgItem(dlg, IDC_PROTECTED_LABEL), tab == 2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(GetDlgItem(dlg, IDC_PROTECTED_EDIT), tab == 2 ? SW_SHOW : SW_HIDE);
+    if (previewTab) scrollReadOnlyToTop(preview);
+    if (detailsTab) scrollReadOnlyToTop(details);
+}
+
+bool copyToClipboard(HWND owner, const std::wstring& text)
+{
+    if (!OpenClipboard(owner)) return false;
+    EmptyClipboard();
+    bool ok = false;
+    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, (text.size() + 1) * sizeof(wchar_t));
+    if (mem)
+    {
+        wchar_t* dst = (wchar_t*)GlobalLock(mem);
+        if (dst)
+        {
+            memcpy(dst, text.c_str(), text.size() * sizeof(wchar_t));
+            dst[text.size()] = 0;
+            GlobalUnlock(mem);
+            if (SetClipboardData(CF_UNICODETEXT, mem)) ok = true;
+        }
+        if (!ok) GlobalFree(mem);
+    }
+    CloseClipboard();
+    return ok;
+}
+
+void copyReport(HWND dlg, OptionsState* state)
+{
+    if (!state || !state->hasPreview)
+    {
+        showInfo(dlg, loc::t(L"options.copy_empty"));
+        return;
+    }
+    if (copyToClipboard(dlg, state->preview.reportText)) showInfo(dlg, loc::t(L"options.copy_done"));
+    else showInfo(dlg, loc::t(L"options.copy_failed"));
 }
 
 void updateStandardInfo(HWND dlg, OptionsState* state)
@@ -531,7 +771,7 @@ void onPresetComboChanged(HWND dlg, OptionsState* state)
         profile = &state->data->presetStore.presets[(size_t)(index - 2)].profile;
     if (!profile) return;
     loadProfileIntoControls(dlg, state, *profile);
-    invalidatePreview(dlg);
+    invalidatePreview(dlg, state);
     SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_SETCURSEL, index, 0);
 }
 
@@ -625,7 +865,7 @@ void onRestoreDefaultClicked(HWND dlg, OptionsState* state)
     state->updatingPreset = true;
     loadProfileIntoControls(dlg, state, data->presetStore.defaultProfile);
     state->updatingPreset = false;
-    invalidatePreview(dlg);
+    invalidatePreview(dlg, state);
     SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_SETCURSEL, 1, 0);
     showInfo(dlg, loc::t(L"options.preset.restored"));
 }
@@ -680,27 +920,95 @@ void runPreview(HWND dlg, OptionsState* state)
             return;
         }
 
-        // Xem trước từng đoạn: đoạn bị bỏ qua giữ nguyên, đoạn khác áp dụng từ điển bảo vệ.
-        NormalizeResult normalized;
-        if (textOn)
-        {
-            std::wstring previewText;
-            bool first = true;
-            for (const auto& p : snapshot.paragraphs)
+        const size_t previewLimit = 30000;
+        const int kMaxDetails = 500;
+        state->preview = PreviewResult();
+        PreviewResult& out = state->preview;
+
+        NormalizeResult normalized; // chỉ dùng counts cho phần tóm tắt
+        std::wstring finalText;     // văn bản sau Gọt ('\n' giữa các đoạn)
+        std::wstring richText;      // văn bản xem trước có thay đổi inline ('\r' xuống dòng)
+        std::vector<StyledRange> ranges;
+        std::wstring textDetails;
+        std::vector<std::wstring> paraNorm(snapshot.paragraphs.size());
+        int detailIndex = 0;
+        int totalChanges = 0;
+
+        auto appendStyled = [&richText, &ranges](const std::wstring& s, int kind) {
+            if (s.empty()) return;
+            if (kind != 0)
             {
-                NormalizeResult one;
-                if (p.skipped) one.text = p.text;
-                else one = normalizeText(p.text, resolved, terms);
-                normalized.counts.add(one.counts);
-                if (!first) previewText.push_back(L'\n');
-                first = false;
-                previewText += one.text;
+                StyledRange range;
+                range.start = (int)richText.size();
+                range.len = (int)s.size();
+                range.kind = kind;
+                ranges.push_back(range);
             }
-            normalized.text = previewText;
-        }
-        else
+            richText += s;
+        };
+
+        // Xem trước từng đoạn: đoạn bị bỏ qua / khi tắt sửa ký tự giữ nguyên;
+        // đoạn khác áp dụng từ điển bảo vệ, tô đỏ phần bỏ (gạch ngang) và xanh phần thêm.
+        for (size_t pi = 0; pi < snapshot.paragraphs.size(); pi++)
         {
-            normalized.text = snapshot.text;
+            const wd::ParagraphSnapshot& p = snapshot.paragraphs[pi];
+            if (pi > 0)
+            {
+                richText.push_back(L'\r');
+                finalText.push_back(L'\n');
+            }
+            if (!textOn || p.skipped)
+            {
+                paraNorm[pi] = p.text;
+                appendStyled(p.text, 0);
+                finalText += p.text;
+                continue;
+            }
+
+            NormalizeResult nr = normalizeText(p.text, resolved, terms);
+            paraNorm[pi] = nr.text;
+            finalText += nr.text;
+            std::vector<Hunk> hunks = hunkDiff(p.text, nr.text);
+            if (hunks.empty())
+            {
+                appendStyled(p.text, 0);
+                continue;
+            }
+            normalized.counts.add(nr.counts);
+
+            size_t pos = 0;
+            std::wstring groupLines;
+            int groupCount = 0;
+            for (const Hunk& h : hunks)
+            {
+                if (h.start > (int)pos)
+                    appendStyled(p.text.substr(pos, (size_t)(h.start - (int)pos)), 0);
+                std::wstring oldSeg = h.end > h.start
+                    ? p.text.substr((size_t)h.start, (size_t)(h.end - h.start)) : L"";
+                if (!oldSeg.empty()) appendStyled(oldSeg, 2); // đỏ + gạch ngang
+                if (!h.text.empty()) appendStyled(h.text, 1); // xanh
+                pos = (size_t)h.end;
+
+                totalChanges++;
+                if (detailIndex < kMaxDetails)
+                {
+                    std::wstring rule = classifyHunkRules(oldSeg, h.text, resolved);
+                    std::wstring before = oldSeg.empty() ? loc::t(L"options.details_empty_cell") : oldSeg;
+                    std::wstring after = h.text.empty() ? loc::t(L"options.details_empty_cell") : h.text;
+                    groupLines += loc::f(L"options.details_line", { rule, before, after });
+                    groupLines += L"\r\n";
+                    groupCount++;
+                }
+                detailIndex++;
+            }
+            if (pos < p.text.size()) appendStyled(p.text.substr(pos), 0);
+            if (groupCount > 0)
+            {
+                textDetails += loc::f(L"options.details_para", { std::to_wstring(pi + 1), std::to_wstring(groupCount) });
+                textDetails += L"\r\n";
+                textDetails += groupLines;
+                textDetails += L"\r\n";
+            }
         }
 
         LayoutPlan plan;
@@ -709,14 +1017,60 @@ void runPreview(HWND dlg, OptionsState* state)
         {
             std::vector<ParagraphInfo> infos;
             infos.reserve(snapshot.paragraphs.size());
-            for (const auto& p : snapshot.paragraphs)
+            for (size_t pi = 0; pi < snapshot.paragraphs.size(); pi++)
             {
-                std::wstring normalizedParagraph = p.text;
-                if (textOn && !p.skipped) normalizedParagraph = normalizeText(p.text, resolved, terms).text;
-                infos.push_back(ParagraphInfo(normalizedParagraph, p.inTable, p.isCentered, p.isBold, p.skipped));
+                const wd::ParagraphSnapshot& p = snapshot.paragraphs[pi];
+                infos.push_back(ParagraphInfo(paraNorm[pi], p.inTable, p.isCentered, p.isBold, p.skipped));
             }
             plan = resolved == StandardId::Apa ? planApa(infos) : planAdmin(infos);
             hasPlan = true;
+        }
+
+        // Gộp danh sách chi tiết: thay đổi ký tự/dấu câu (theo đoạn) + thể thức dự kiến (theo đoạn).
+        std::wstring details;
+        if (totalChanges == 0 && !hasPlan)
+        {
+            details = loc::t(L"options.details_none");
+        }
+        else
+        {
+            if (!textDetails.empty()) details += textDetails;
+            if (totalChanges > kMaxDetails)
+            {
+                details += loc::f(L"options.details_more", { std::to_wstring(totalChanges - kMaxDetails) });
+                details += L"\r\n";
+            }
+            if (hasPlan)
+            {
+                std::wstring layoutLines;
+                int layoutShown = 0;
+                int layoutTotal = 0;
+                for (size_t pi = 0; pi < plan.styles.size() && pi < snapshot.paragraphs.size(); pi++)
+                {
+                    const ParagraphStylePtr& style = plan.styles[pi];
+                    if (!style || style->kind.empty()) continue;
+                    layoutTotal++;
+                    if (layoutShown < kMaxDetails)
+                    {
+                        layoutLines += loc::f(L"options.details_layout_line", { std::to_wstring(pi + 1), loc::styleKind(style->kind) });
+                        layoutLines += L"\r\n";
+                        layoutShown++;
+                    }
+                }
+                if (layoutTotal > 0)
+                {
+                    details += loc::f(L"preview.layout_heading", { loc::shortStandard(resolved) });
+                    details += L"\r\n";
+                    details += layoutLines;
+                    if (layoutTotal > kMaxDetails)
+                    {
+                        details += loc::f(L"options.details_more", { std::to_wstring(layoutTotal - kMaxDetails) });
+                        details += L"\r\n";
+                    }
+                    details += L"\r\n";
+                }
+            }
+            if (details.empty()) details = loc::t(L"options.details_none");
         }
 
         std::wstring summary;
@@ -776,30 +1130,63 @@ void runPreview(HWND dlg, OptionsState* state)
         }
         setEditText(dlg, IDC_SUMMARY_EDIT, summary);
 
-        const size_t limit = 30000;
-        std::wstring previewSource = normalized.text;
-        bool truncated = previewSource.size() > limit;
-        std::wstring shown = truncated ? previewSource.substr(0, limit) : previewSource;
-        if (truncated)
+        std::wstring shownRich = richText;
+        std::vector<StyledRange> shownRanges = ranges;
+        if (richText.size() > previewLimit)
         {
-            shown += L"\n";
-            shown += loc::f(L"preview.truncated", { std::to_wstring(previewSource.size() - limit) });
-        }
-        // Chuẩn hóa xuống dòng cho EDIT (CRLF).
-        std::wstring editText;
-        editText.reserve(shown.size() + shown.size() / 16 + 16);
-        for (size_t i = 0; i < shown.size(); i++)
-        {
-            wchar_t c = shown[i];
-            if (c == L'\r')
+            size_t remaining = richText.size() - previewLimit;
+            shownRich = richText.substr(0, previewLimit);
+            shownRanges.clear();
+            for (const StyledRange& range : ranges)
             {
-                if (i + 1 < shown.size() && shown[i + 1] == L'\n') i++;
-                editText += L"\r\n";
+                if (range.start >= (int)previewLimit) break;
+                StyledRange clipped = range;
+                if (clipped.start + clipped.len > (int)previewLimit) clipped.len = (int)previewLimit - clipped.start;
+                if (clipped.len > 0) shownRanges.push_back(clipped);
             }
-            else if (c == L'\n') editText += L"\r\n";
-            else editText.push_back(c);
+            shownRich += L"\r";
+            shownRich += loc::f(L"preview.truncated", { std::to_wstring(remaining) });
         }
-        setEditText(dlg, IDC_PREVIEW_EDIT, editText);
+
+        std::wstring shownFinal = finalText;
+        if (finalText.size() > previewLimit)
+        {
+            size_t remaining = finalText.size() - previewLimit;
+            shownFinal = finalText.substr(0, previewLimit);
+            shownFinal += L"\n";
+            shownFinal += loc::f(L"preview.truncated", { std::to_wstring(remaining) });
+        }
+
+        // Báo cáo văn bản thuần để sao chép / lưu.
+        std::wstring report;
+        report += loc::t(L"copy.report_title");
+        report += L"\r\n\r\n";
+        report += summary;
+        report += L"\r\n";
+        report += loc::t(L"copy.section_details");
+        report += L"\r\n";
+        report += details;
+        report += L"\r\n";
+        report += loc::t(L"copy.section_final");
+        report += L"\r\n";
+        for (wchar_t c : shownFinal)
+        {
+            if (c == L'\r') continue;
+            if (c == L'\n') report += L"\r\n";
+            else report.push_back(c);
+        }
+
+        out.summary = summary;
+        out.richText = shownRich;
+        out.ranges = shownRanges;
+        out.finalText = shownFinal;
+        out.detailsText = details;
+        out.reportText = report;
+
+        setPreviewContent(GetDlgItem(dlg, IDC_PREVIEW_EDIT), state->richPreview, shownRich, shownRanges, shownFinal);
+        setEditText(dlg, IDC_DETAILS_EDIT, details);
+        state->hasPreview = true;
+        EnableWindow(GetDlgItem(dlg, IDC_BTN_COPY_REPORT), TRUE);
     }
     catch (const AppError& ex)
     {
@@ -915,9 +1302,9 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.preset.btn_restore")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_RESTORE_DEFAULT, 794, 86, 160, 28, g.btn);
 
-        // Hai panel trắng.
-        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_LEFT, 18, 132, 300, 590, nullptr);
-        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_RIGHT, 330, 132, 632, 590, nullptr);
+        // Hai panel trắng (WS_CLIPSIBLINGS để không đè lên các control/tab nằm trên trong z-order khi panel vẽ lại).
+        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | SS_WHITERECT, 0, IDC_PANEL_LEFT, 18, 132, 300, 590, nullptr);
+        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | SS_WHITERECT, 0, IDC_PANEL_RIGHT, 330, 132, 632, 590, nullptr);
 
         // Cột trái.
         ui::label(hwnd, IDC_STD_LABEL, loc::t(L"options.standard_label"), 30, 142, 276, 18, g.smallBold, SS_NOPREFIX);
@@ -968,23 +1355,48 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         ui::label(hwnd, IDC_PREVIEW_LABEL, loc::t(L"options.preview_label"), 342, 142, 608, 18, g.smallBold, SS_NOPREFIX);
         createEdit(hwnd, IDC_SUMMARY_EDIT, 0, 342, 162, 608, 132, g.body);
 
-        ui::label(hwnd, IDC_PREVIEW_TEXT_LABEL, loc::t(L"options.preview_text_label"), 342, 300, 608, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_PREVIEW_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 342, 320, 608, 154, g.mono);
+        // Tab control: Xem trước (tô màu) / Chi tiết thay đổi / Từ điển bảo vệ.
+        HWND tabs = ui::control(hwnd, WC_TABCONTROLW, L"", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP, 0,
+                                IDC_TAB_PAGES, 342, 300, 608, 406, g.body);
+        const wchar_t* tabKeys[] = { L"options.tab.preview", L"options.tab.details", L"options.tab.protected" };
+        for (int ti = 0; ti < 3; ti++)
+        {
+            std::wstring text = loc::t(tabKeys[ti]);
+            TCITEMW item;
+            ZeroMemory(&item, sizeof(item));
+            item.mask = TCIF_TEXT;
+            item.pszText = &text[0];
+            TabCtrl_InsertItem(tabs, ti, &item);
+        }
+        TabCtrl_SetCurSel(tabs, 0);
 
-        ui::label(hwnd, IDC_PROTECTED_LABEL, loc::t(L"options.protected_label"), 342, 482, 608, 18, g.smallBold, SS_NOPREFIX);
-        createMemo(hwnd, IDC_PROTECTED_EDIT, 342, 502, 608, 204, g.body);
+        state->richPreview = false;
+        createPreviewControl(hwnd, IDC_PREVIEW_EDIT, 350, 349, 592, 349, g.mono, state->richPreview);
+        ui::label(hwnd, IDC_PREVIEW_LEGEND,
+                  loc::t(state->richPreview ? L"options.preview_legend" : L"options.preview_legend_plain"),
+                  350, 329, 592, 18, g.smallFont, SS_NOPREFIX);
+        createEdit(hwnd, IDC_DETAILS_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 350, 326, 592, 372, g.mono);
+        ShowWindow(GetDlgItem(hwnd, IDC_DETAILS_EDIT), SW_HIDE);
+        ui::label(hwnd, IDC_PROTECTED_LABEL, loc::t(L"options.protected_label"), 350, 328, 592, 34, g.smallFont, SS_NOPREFIX);
+        createMemo(hwnd, IDC_PROTECTED_EDIT, 350, 364, 592, 334, g.body);
+        ShowWindow(GetDlgItem(hwnd, IDC_PROTECTED_LABEL), SW_HIDE);
+        ShowWindow(GetDlgItem(hwnd, IDC_PROTECTED_EDIT), SW_HIDE);
 
         // Footer.
-        ui::label(hwnd, IDC_FOOTER_HINT, loc::t(L"options.caution"), 18, state->footerTop + 12, 560, 72, g.smallFont, SS_NOPREFIX);
+        ui::label(hwnd, IDC_FOOTER_HINT, loc::t(L"options.caution"), 18, state->footerTop + 12, 420, 72, g.smallFont, SS_NOPREFIX);
+        HWND btnCopy = ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.btn_copy")).c_str(),
+                                   WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_COPY_REPORT,
+                                   448, footerBtnY(state->footerTop), 150, 36, g.btn);
+        EnableWindow(btnCopy, FALSE);
         HWND btnApply = ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.btn_apply")).c_str(),
                                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, 0, IDC_BTN_APPLY,
-                                    600, footerBtnY(state->footerTop), 130, 36, g.btn);
+                                    604, footerBtnY(state->footerTop), 130, 36, g.btn);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.btn_preview")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_PREVIEW,
                     740, footerBtnY(state->footerTop), 126, 36, g.btn);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.btn_close")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDCANCEL,
-                    876, footerBtnY(state->footerTop), 90, 36, g.btn);
+                    872, footerBtnY(state->footerTop), 90, 36, g.btn);
 
         // Giá trị ban đầu (lấy từ thiết lập hiện tại / preset đang dùng).
         int initialStd = d.initialStandardChoice;
@@ -1000,10 +1412,14 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         bool layoutChecked = initialStd != 1 && d.initialApplyLayout;
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_LAYOUT), BM_SETCHECK, layoutChecked ? BST_CHECKED : BST_UNCHECKED, 0);
         setEditText(hwnd, IDC_SUMMARY_EDIT, loc::t(L"options.preview_placeholder"));
-        setEditText(hwnd, IDC_PREVIEW_EDIT, L"");
+        setPreviewContent(GetDlgItem(hwnd, IDC_PREVIEW_EDIT), state->richPreview, L"", std::vector<StyledRange>(), L"");
+        setEditText(hwnd, IDC_DETAILS_EDIT, loc::t(L"options.details_empty"));
         setEditText(hwnd, IDC_PROTECTED_EDIT, d.initialProtectedText);
         fillPresetCombo(hwnd, state);
 
+        // Tab control phải nằm trên cùng trong z-order (WS_CLIPSIBLINGS giữ các control trang không bị tab đè);
+        // panel trắng (tạo trước) nếu nằm trên sẽ che mất dải tab khi vẽ lại.
+        SetWindowPos(tabs, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         SetFocus(btnApply);
         return FALSE;
     }
@@ -1032,8 +1448,10 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case IDC_INFO_LABEL:
         case IDC_PREVIEW_LABEL:
         case IDC_PREVIEW_TEXT_LABEL:
-        case IDC_PROTECTED_LABEL:
             SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::White); return (LRESULT)g.brWhite;
+        case IDC_PREVIEW_LEGEND:
+        case IDC_PROTECTED_LABEL:
+            SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::Cream); return (LRESULT)g.brCream;
         case IDC_RAD_DOC:
         case IDC_RAD_SEL:
         case IDC_CHK_TEXT:
@@ -1049,6 +1467,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case IDC_SUMMARY_EDIT:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::PanelBg); return (LRESULT)g.brPanel;
         case IDC_PREVIEW_EDIT:
+        case IDC_DETAILS_EDIT:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::White); return (LRESULT)g.brWhite;
         default:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::Cream); return (LRESULT)g.brCream;
@@ -1106,7 +1525,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         int code = HIWORD(wParam);
         if (id == IDC_CBO_STD && code == CBN_SELCHANGE)
         {
-            invalidatePreview(hwnd);
+            invalidatePreview(hwnd, state);
             updateStandardInfo(hwnd, state);
             syncPresetCombo(hwnd, state);
             return TRUE;
@@ -1119,7 +1538,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         if ((id == IDC_RAD_DOC || id == IDC_RAD_SEL || id == IDC_CHK_TEXT || id == IDC_CHK_LAYOUT || id == IDC_CHK_TRACK ||
              id == IDC_CHK_SKIP_YELLOW || id == IDC_CHK_SKIP_BOOKMARK) && code == BN_CLICKED)
         {
-            invalidatePreview(hwnd);
+            invalidatePreview(hwnd, state);
             syncPresetCombo(hwnd, state);
             return TRUE;
         }
@@ -1129,15 +1548,26 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         if (id == IDC_BTN_RESTORE_DEFAULT && code == BN_CLICKED) { onRestoreDefaultClicked(hwnd, state); return TRUE; }
         if (id == IDC_PROTECTED_EDIT && code == EN_CHANGE)
         {
-            invalidatePreview(hwnd);
+            invalidatePreview(hwnd, state);
             return TRUE;
         }
+        if (id == IDC_BTN_COPY_REPORT && code == BN_CLICKED) { copyReport(hwnd, state); return TRUE; }
         if (id == IDC_BTN_PREVIEW && code == BN_CLICKED) { runPreview(hwnd, state); return TRUE; }
         if (id == IDC_BTN_APPLY && code == BN_CLICKED) { requestApply(hwnd, state); return TRUE; }
         if (id == IDCANCEL)
         {
             collectPreferences(hwnd, state->data);
             EndDialog(hwnd, IDCANCEL);
+            return TRUE;
+        }
+        break;
+    }
+    case WM_NOTIFY:
+    {
+        NMHDR* hdr = (NMHDR*)lParam;
+        if (state && hdr && hdr->idFrom == IDC_TAB_PAGES && hdr->code == TCN_SELCHANGE)
+        {
+            showTabPage(hwnd, TabCtrl_GetCurSel(hdr->hwndFrom));
             return TRUE;
         }
         break;

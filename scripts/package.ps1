@@ -81,6 +81,9 @@ LƯU Ý AN TOÀN
 - Trong Tùy chọn & Xem trước: dùng thanh PRESET để nạp preset mẫu (Văn bản cơ quan, Tiểu luận APA),
   "Lưu thành preset…" / "Lưu làm mặc định" / "Khôi phục mặc định"; menu "Áp dụng preset" trên tab
   Gọt Chữ giúp Gọt ngay theo mặc định hoặc preset đã lưu.
+- Bấm "Xem trước" để xem chỗ sửa ngay trong văn bản (đỏ gạch ngang = bỏ, xanh = thêm), mở tab
+  "Chi tiết thay đổi" để xem từng thay đổi Trước → Sau theo đoạn và quy tắc, và bấm "Sao chép báo cáo"
+  để chép báo cáo xem trước vào clipboard. Từ điển bảo vệ nằm ở tab cùng tên.
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 

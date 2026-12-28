@@ -17,6 +17,7 @@
 - Log chẩn đoán `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi thời điểm nạp/ngắt add-in và thông báo lỗi kỹ thuật; **không ghi văn bản tài liệu**. Log tự cắt khi vượt 128 KB.
 - `%LOCALAPPDATA%\Gotchu\protected-terms.txt` chỉ lưu danh sách từ/cụm do chính người dùng nhập vào **Từ điển bảo vệ** (và ghi chú `#` nếu tự thêm khi sửa tệp); không chứa nội dung tài liệu, không được gửi đi đâu, bị xoá khi gỡ cài đặt.
 - `%LOCALAPPDATA%\Gotchu\presets.txt` chỉ lưu thiết lập mặc định và các preset do người dùng đặt tên (chuẩn, phạm vi, bật/tắt quy tắc — không chứa nội dung tài liệu); chỉ nằm trên máy, bị xoá khi gỡ cài đặt.
+- Bản xem trước (RichEdit tô màu) và danh sách **Chi tiết thay đổi** chỉ đọc dữ liệu từ tài liệu đang mở ngay trong tiến trình Word, không ghi ra đĩa. Nút **Sao chép báo cáo** chỉ ghi vào clipboard khi người dùng bấm, dưới dạng văn bản thuần (`CF_UNICODETEXT`) do chính người dùng chủ động sao chép; add-in không tự đọc clipboard.
 - Không dùng `eval`, không nạp script động, không tải DLL phụ từ mạng. Bộ cài và add-in là binary native liên kết static CRT (`/MT`), không phụ thuộc .NET Framework hay VC++ Runtime.
 - Toàn bộ mã nguồn công khai; bạn có thể tự build từ mã nguồn bằng `scripts\build.ps1` / `scripts\build-setup.ps1` thay vì dùng gói có sẵn.
 

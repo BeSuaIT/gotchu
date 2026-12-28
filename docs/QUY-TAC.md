@@ -197,6 +197,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 - [ ] Nếu đã bật **Theo dõi thay đổi**: duyệt các revision trong thẻ **Review** (Accept/Reject) trước khi Gọt tiếp hoặc lưu bản cuối.
 - [ ] Đã thêm tên riêng/thương hiệu/tiêu đề đặc biệt vào **Từ điển bảo vệ** (nếu cần) và tô nền vàng / đặt bookmark `gotchu_skip` cho đoạn muốn giữ nguyên hoàn toàn (xem mục 9).
 - [ ] Nếu dùng thường xuyên một chuẩn/phạm vi: đã chọn đúng preset hoặc bấm **Lưu làm mặc định** trong Tùy chọn để **Gọt nhanh** dùng đúng thiết lập (xem mục 10).
+- [ ] Đã bấm **Xem trước**, xem chỗ sửa tô đỏ gạch ngang/xanh trong tab **Xem trước** và danh sách Trước → Sau ở tab **Chi tiết thay đổi**; muốn lưu lại thì bấm **Sao chép báo cáo** (xem mục 11).
 
 ## 8. Theo dõi thay đổi (Track Changes)
 
@@ -238,7 +239,7 @@ Hai cơ chế bổ trợ cho các giới hạn heuristic của quy tắc V01–V
 ### 9.1. Từ điển bảo vệ
 
 - **Mục đích:** giữ nguyên chính xác một từ/cụm từ (tên riêng, thương hiệu, tiêu đề đặc biệt, viết tắt…) mà không muốn bất kỳ quy tắc ký tự/dấu câu nào đụng tới — ví dụ `ACME & CO`, `eBay & PayPal`, `Works Cited`, `A, B, và C`, `2020-2025`.
-- **Nhập liệu:** ô **TỪ ĐIỂN BẢO VỆ** trong Tùy chọn — mỗi dòng một từ/cụm; dòng trống bị bỏ qua; dòng bắt đầu bằng `#` là ghi chú; khoảng trắng đầu/cuối mỗi dòng bị cắt; tối đa 1.000 mục, mỗi mục tối đa 300 ký tự. Có thể sửa trực tiếp tệp `%LOCALAPPDATA%\Gotchu\protected-terms.txt` (UTF-8, mỗi dòng một mục).
+- **Nhập liệu:** ô **TỪ ĐIỂN BẢO VỆ** (tab **Từ điển bảo vệ** trong Tùy chọn) — mỗi dòng một từ/cụm; dòng trống bị bỏ qua; dòng bắt đầu bằng `#` là ghi chú; khoảng trắng đầu/cuối mỗi dòng bị cắt; tối đa 1.000 mục, mỗi mục tối đa 300 ký tự. Có thể sửa trực tiếp tệp `%LOCALAPPDATA%\Gotchu\protected-terms.txt` (UTF-8, mỗi dòng một mục).
 - **Khớp:** chuỗi con (substring) **không phân biệt hoa/thường**; các lần khớp chồng lấn được gộp thành một vùng bảo vệ; nếu một mục nằm trong mục dài hơn thì cả vùng đó được giữ nguyên.
 - **Tác dụng:** mọi quy tắc V01–V05/APA (gạch, nháy, `&`, phẩy trước “và”, khoảng số en dash) **không sửa** ký tự bên trong vùng bảo vệ; phần văn bản ngoài vùng bảo vệ vẫn được Gọt bình thường (dấu nháy bao quanh một cụm được bảo vệ vẫn được chuyển cong). Số thay đổi trong Kết quả/Xem trước chỉ tính phần thực sự được sửa (không tính ký tự trong vùng bảo vệ).
 - **Không tác dụng lên thể thức:** từ điển bảo vệ không ngăn việc áp thể thức NĐ 30/APA cho đoạn chứa cụm đó (canh lề, giãn dòng, phông chữ… vẫn theo chuẩn); muốn giữ cả đoạn, dùng vùng bỏ qua bên dưới.
@@ -297,3 +298,39 @@ Mỗi **profile** lưu 6 lựa chọn (các lựa chọn trong Tùy chọn & Xem
 - Registry `SkipYellowHighlight`/`SkipBookmark` tiếp tục được ghi theo thiết lập hiện tại để tương thích tài liệu; nguồn chính thức từ 2.3.0 là profile trong `presets.txt`.
 - Gỡ cài đặt xóa cả `presets.txt` và `protected-terms.txt` trong `%LOCALAPPDATA%\Gotchu`.
 - Nếu nhiều preset có cùng profile, mục **Mặc định** được ưu tiên khi tự chọn trong thanh PRESET; nếu không trùng, mục đầu tiên trùng được chọn.
+
+## 11. Xem trước trực quan & Chi tiết thay đổi
+
+Từ **2.4.0**, vùng bên phải hộp thoại **Tùy chọn & Xem trước** là một thanh tab gồm **Xem trước**, **Chi tiết thay đổi** và **Từ điển bảo vệ**. Nút **Xem trước** vẫn là nơi duy nhất tính toán bản xem trước; đổi bất kỳ thiết lập nào (preset, chuẩn, phạm vi, sửa ký tự/thể thức, Theo dõi thay đổi, tùy chọn bỏ qua, nội dung Từ điển bảo vệ, Khôi phục mặc định) sẽ **xóa bản xem trước cũ** và tắt nút **Sao chép báo cáo** cho tới khi bấm **Xem trước** lại.
+
+### 11.1. Tab Xem trước (tô màu thay đổi)
+
+- Văn bản xem trước hiển thị **thay đổi nội tuyến** ngay trong dòng:
+  - **Đỏ + gạch ngang**: phần ký tự cũ sẽ bị bỏ (ví dụ `&`, dấu `"` thẳng, `–` dài, dấu phẩy bị xóa).
+  - **Xanh đậm**: phần ký tự mới được thêm (ví dụ `và`, nháy cong `“…”`, `-` ngắn, en dash `–` của APA).
+  - **Không màu**: phần giữ nguyên.
+- Dòng chú thích ngay trên khung xem trước ghi rõ quy ước màu và giới hạn **30.000 ký tự**; văn bản dài hơn được cắt ở 30.000 ký tự đầu kèm dòng “(còn … ký tự; bản xem trước đã rút gọn)”.
+- Bản xem trước dùng đúng dữ liệu thật của lần Gọt: chuẩn áp dụng (tự nhận diện hoặc chọn tay), phạm vi, từ điển bảo vệ, đoạn bỏ qua (tô vàng/bookmark — hiển thị nguyên văn, không tô màu) và tùy chọn **Sửa ký tự & dấu câu** đang bật/tắt.
+- **Thể thức** (NĐ 30 / APA 7) không được dàn trang trong khung xem trước — chỉ liệt kê trong ô **Kết quả xem trước** (số khối dự kiến) và trong tab **Chi tiết thay đổi**.
+- Kỹ thuật: khung xem trước là **RichEdit** (`Msftedit.dll` → lớp `RICHEDIT50W`; nếu không có thì `Riched20.dll` → `RichEdit20W`); nếu cả hai đều không tải được, Gọt Chữ lùi về ô `EDIT` văn bản thuần (hiển thị văn bản sau khi Gọt, dòng chú thích đổi thành “Xem trước dạng văn bản thuần (không tô màu)”).
+
+### 11.2. Tab Chi tiết thay đổi
+
+- **Theo đoạn:** mỗi đoạn có thay đổi mở đầu bằng `Đoạn N — X thay đổi:`; mỗi thay đổi một dòng `• [Quy tắc] Trước: […] → Sau: […]`. Phần rỗng hiển thị `(trống)` (ví dụ khi bỏ phẩy: `Trước: [,] → Sau: [(trống)]`).
+- **Nhãn quy tắc** được gán theo heuristic từ cặp ký tự cũ → mới (một thay đổi có thể mang nhiều nhãn, nối bằng ` + `):
+  - **V01 — gạch dài → gạch ngắn**, **V02 — nháy thẳng → nháy cong** (nháy kép), **V03 — “&” → “và”**, **V04 — bỏ phẩy trước “và”**, **V05 — nháy đơn cong (trích lồng)**, **APA — khoảng số → gạch en dash** (khi chuẩn là APA 7), còn lại là **Khác** (ví dụ gộp khoảng trắng/ngữ cảnh khác).
+- **Theo thể thức:** khi lần xem trước có áp thể thức, sau phần ký tự là mục `Thể thức dự kiến (<chuẩn>):` liệt kê từng đoạn `• Đoạn N — <kiểu khối>` (ví dụ `đoạn thân bài APA`, `Quốc hiệu`, `Nơi nhận`…). Nếu tắt **Sửa ký tự & dấu câu**, danh sách chỉ còn phần thể thức.
+- **Giới hạn danh sách:** hiển thị tối đa **500** thay đổi ký tự và **500** dòng thể thức; phần còn lại ghi “(còn … thay đổi khác; danh sách đã rút gọn)”. Không có thay đổi nào ghi “Không có thay đổi ký tự/dấu câu hay thể thức.”
+- Trước khi bấm **Xem trước**, tab hiển thị gợi ý “Bấm ‘Xem trước’ để xem danh sách thay đổi theo đoạn và quy tắc.”
+
+### 11.3. Nút Sao chép báo cáo
+
+- Chỉ bật sau khi **Xem trước** thành công; bấm để sao chép **báo cáo văn bản thuần** (UTF-16, `CF_UNICODETEXT`) vào clipboard, gồm 3 phần: tiêu đề `Gọt Chữ — Báo cáo xem trước`, phần tóm tắt của ô **Kết quả xem trước**, mục **CHI TIẾT THAY ĐỔI** (đúng nội dung tab Chi tiết) và mục **VĂN BẢN SAU KHI GỌT** (văn bản cuối cùng **không** chứa ký tự cũ bị gạch ngang; rút gọn 30.000 ký tự nếu quá dài).
+- Sau khi sao chép, Gọt Chữ báo “Đã sao chép báo cáo vào clipboard.” (hoặc lỗi “Không sao chép được vào clipboard.” nếu clipboard bị chiếm). Bấm khi chưa xem trước (nút bị vô hiệu) không có tác dụng.
+- Báo cáo tiện để dán vào email/ghi chú/kiểm tra chéo trước khi bấm **Áp dụng**. Bản xem trước và báo cáo chỉ đọc — không sửa tài liệu.
+
+### 11.4. Giới hạn
+
+- Nhãn quy tắc trong Chi tiết chỉ mang tính **heuristic** theo cặp ký tự cũ/mới của từng thay đổi; khi một thay đổi gộp nhiều phép sửa, nhãn có thể gồm nhiều quy tắc hoặc rơi vào **Khác** dù kết quả cuối vẫn đúng.
+- Cỡ chữ/màu trong khung xem trước chỉ để minh họa (Consolas 9,5 pt, đỏ gạch ngang/xanh đậm); không phản ánh phông, cỡ hay thể thức thật của tài liệu sau khi Gọt.
+- **Xem trước** không thay đổi tài liệu, không tạo revision, không đổi Undo stack; mọi thay đổi chỉ xảy ra khi bấm **Áp dụng** (hoặc các nút Gọt nhanh/preset trên ribbon).

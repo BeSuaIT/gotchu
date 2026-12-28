@@ -2,6 +2,18 @@
 
 Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); dự án dùng phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.4.0] — 2026-12-28
+
+### Thêm mới
+
+- **Xem trước trực quan hơn:** vùng bên phải hộp thoại **Tùy chọn & Xem trước** giờ là thanh tab gồm **Xem trước**, **Chi tiết thay đổi** và **Từ điển bảo vệ** (tab điều khiển bằng chuột hoặc `Ctrl+Tab`).
+  - **Tab Xem trước — tô màu thay đổi ngay trong văn bản:** khung xem trước dùng **RichEdit** (`Msftedit.dll` → `RICHEDIT50W`, fallback `Riched20.dll` → `RichEdit20W`, cuối cùng là ô `EDIT` văn bản thuần). Phần ký tự bị bỏ tô **đỏ + gạch ngang**, phần được thêm tô **xanh đậm**, phần giữ nguyên không đổi màu; dòng chú thích quy ước màu nằm ngay trên khung. Bản xem trước vẫn tôn trọng **Từ điển bảo vệ**, đoạn bỏ qua (tô vàng / bookmark `gotchu_skip`), chuẩn đang chọn và nút **Sửa ký tự & dấu câu**; giới hạn 30.000 ký tự kèm dòng “còn … ký tự; bản xem trước đã rút gọn”; nếu hệ thống không có RichEdit, khung tự lùi về văn bản thuần và dòng chú thích đổi theo.
+  - **Tab Chi tiết thay đổi:** liệt kê từng thay đổi **Trước → Sau** theo đoạn (`Đoạn N — X thay đổi:`) kèm nhãn quy tắc **V01–V05 / APA / Khác** (ví dụ `[V03 — “&” → “và”] Trước: [&] → Sau: [và]`, `[V04 — bỏ phẩy trước “và”] Trước: [,] → Sau: [(trống)]`). Khi lần xem trước có áp thể thức, thêm mục **Thể thức dự kiến** liệt kê từng đoạn theo kiểu khối (thân bài, Quốc hiệu, Nơi nhận, mục tham khảo APA…). Tối đa 500 thay đổi ký tự + 500 dòng thể thức, phần dư ghi rõ số còn lại; khi tắt **Sửa ký tự & dấu câu**, danh sách chỉ còn phần thể thức.
+  - **Nút Sao chép báo cáo** (cạnh nút **Áp dụng**): bật sau khi **Xem trước** thành công; bấm để sao chép vào clipboard báo cáo văn bản thuần gồm tiêu đề `Gọt Chữ — Báo cáo xem trước`, phần tóm tắt, **CHI TIẾT THAY ĐỔI** và **VĂN BẢN SAU KHI GỌT** (văn bản cuối, không chứa phần cũ bị gạch ngang) kèm thông báo “Đã sao chép báo cáo vào clipboard.”. Báo cáo tiện để dán vào email/ghi chú hoặc kiểm tra chéo trước khi Áp dụng.
+  - **Tự xóa bản xem trước cũ:** đổi bất kỳ thiết lập nào (preset, chuẩn, phạm vi, sửa ký tự/thể thức, Theo dõi thay đổi, tùy chọn bỏ qua, nội dung Từ điển bảo vệ, Khôi phục mặc định) sẽ trả ô tóm tắt/chi tiết về gợi ý mặc định, xóa khung xem trước và tắt nút **Sao chép báo cáo** cho tới khi bấm **Xem trước** lại.
+  - **Từ điển bảo vệ** chuyển vào tab riêng cùng tên (vẫn lưu tự động vào `%LOCALAPPDATA%\Gotchu\protected-terms.txt` khi đóng hộp thoại như trước).
+- **Kiểm thử & tài liệu:** 47/47 kiểm thử lõi vẫn đạt; bổ sung kịch bản automation trên Word 365 64-bit cho toàn bộ tính năng — **29/29 mục đạt** (tiếng Việt) và **7/7 mục đạt** (tiếng Anh): lớp RichEdit, click đổi 3 tab, nội dung diff nội tuyến, danh sách Trước → Sau + nhãn quy tắc, thể thức dự kiến theo đoạn, nút Sao chép + nội dung clipboard, xóa xem trước khi đổi preset/từ điển/checkbox, chế độ chỉ thể thức; ảnh minh họa mới `options-preview.png` (xem trước tô màu), `options-details.png`, `options-presets.png`, `options-protected.png`, `setup-vi.png`/`setup-en.png`; cập nhật README (VN/EN), `docs/QUY-TAC.md` (mục 11), `docs/KIEN-TRUC.md`, `docs/CAI-DAT.md`, `HUONG-DAN.txt`.
+
 ## [2.3.0] — 2026-12-28
 
 ### Thêm mới

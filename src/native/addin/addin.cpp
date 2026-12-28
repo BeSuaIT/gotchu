@@ -17,6 +17,7 @@ using namespace gotchu;
 #include <objidl.h>
 #include <gdiplus.h>
 #include <shellapi.h>
+#include <commctrl.h>
 #include <vector>
 #include <string>
 
@@ -28,6 +29,7 @@ using namespace gotchu;
 #pragma comment(lib, "gdi32.lib")
 #pragma comment(lib, "advapi32.lib")
 #pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "comctl32.lib")
 
 namespace {
 
@@ -791,6 +793,10 @@ public:
     {
         (void)AddInInst;
         (void)custom;
+        INITCOMMONCONTROLSEX icc;
+        icc.dwSize = sizeof(icc);
+        icc.dwICC = ICC_TAB_CLASSES | ICC_STANDARD_CLASSES;
+        InitCommonControlsEx(&icc);
         loc::applyFromRegistry();
         loadAppSettings();
         if (Application) Application->AddRef();

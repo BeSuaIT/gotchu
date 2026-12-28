@@ -28,7 +28,7 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 - **Fixes characters & punctuation** — long dashes become `-`, straight quotes become curly `“…”`, `&` becomes “và”, commas before “và” are removed, nested quotes use single curly `‘…’`.
 - **Three built-in standards** — General rules, Administrative documents under Decree 30/2020/NĐ-CP, and Academic APA 7. Gọt Chữ detects the right standard automatically, or you can pick one yourself.
 - **Changes only what needs changing** — bold, italic, fonts, colours and your content are preserved.
-- **Preview before applying** — see exactly which standard will be used and how the text will look.
+- **Visual preview before applying** — click **Preview** to see edits coloured right in the text (red strikethrough = removed, bold green = added), open the **Change details** tab for a paragraph-by-paragraph Before → After list with rule labels (plus expected formatting), and **Copy report** when you want to keep it.
 - **Track changes when you need it** — turn on **Track changes** to record every edit (text and formatting) as Word revisions; accept or reject them as usual, and Word's Track Changes state is restored afterwards.
 - **Protected terms & skipped regions** — add words/phrases that must stay unchanged (proper names, brands, special titles…) to the **Protected terms** list; mark paragraphs to skip completely (no text or layout changes) with a yellow highlight or the `gotchu_skip` bookmark.
 - **Default settings & presets** — save your preferred standard, scope, character/layout toggles and skip options as the default for **Quick normalize**; create multiple presets (“Office documents”, “APA paper”…) and switch quickly from the **Apply preset** menu on the ribbon.
@@ -46,9 +46,13 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 
 ## Screenshots
 
-| **Gọt Chữ** tab on the Word ribbon | **Options & Preview** |
+| **Gọt Chữ** tab on the Word ribbon | **Options & Preview** — coloured preview |
 | :---: | :---: |
-| <img src="docs/screenshots/ribbon-tab.png" width="520" alt="Gọt Chữ tab on the Word ribbon"> | <img src="docs/screenshots/options-preview.png" width="300" alt="Options & Preview dialog"> |
+| <img src="docs/screenshots/ribbon-tab.png" width="520" alt="Gọt Chữ tab on the Word ribbon"> | <img src="docs/screenshots/options-preview.png" width="300" alt="Options & Preview dialog with the coloured change preview"> |
+
+| **Change details** — Before → After by paragraph & rule | **Protected terms** tab |
+| :---: | :---: |
+| <img src="docs/screenshots/options-details.png" width="420" alt="Change details tab listing each change as Before → After by paragraph with rule labels"> | <img src="docs/screenshots/options-protected.png" width="420" alt="Protected terms tab in Options & Preview"> |
 
 | Result — Administrative (Decree 30) | Result — General rules | Result — APA 7 (English UI) |
 | :---: | :---: | :---: |
@@ -64,7 +68,7 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 
 | Quick preset switch on the ribbon | Presets & default settings in Options |
 | :---: | :---: |
-| <img src="docs/screenshots/preset-menu.png" width="520" alt="Apply preset menu on the Gọt Chữ tab"> | <img src="docs/screenshots/options-presets.png" width="360" alt="Preset bar, protected terms and skip options in Options & Preview"> |
+| <img src="docs/screenshots/preset-menu.png" width="520" alt="Apply preset menu on the Gọt Chữ tab"> | <img src="docs/screenshots/options-presets.png" width="360" alt="Preset bar, coloured preview tab and protected terms in Options & Preview"> |
 
 | Installer (Vietnamese) | Installer (English) |
 | :---: | :---: |
@@ -78,8 +82,8 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 - **No .NET Framework, no Visual C++ Runtime, no Administrator rights needed.** Both the installer and the add-in are native.
 - Word on the web and Word for Mac are not supported.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.3.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-2.3.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.4.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-2.4.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word.
 4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go.
 
@@ -102,7 +106,7 @@ After installation, Gọt Chữ appears in two places in Word:
 | **Quick normalize** | Detects the right standard, then fixes characters, punctuation and layout (for Administrative or APA 7). |
 | **Selection only** | Toggle. On: only paragraphs touched by your selection are processed. Off: the whole document. |
 | **Track changes** | Toggle (on the **Gọt Chữ** tab only; also available in **Options & Preview**; remembered, off by default). On: every Gọt Chữ change (text and formatting) is recorded as Word revisions to accept/reject on the Review tab; Word's Track Changes state is restored afterwards. |
-| **Options & Preview…** | Choose standard, scope, rules, Track changes, **Protected terms** and skip options; preview the result and the number of changes before clicking **Apply**. |
+| **Options & Preview…** | Choose standard, scope, rules, Track changes, **Protected terms** (its own tab) and skip options; click **Preview** to see changes coloured in the text, open **Change details** for a Before → After list by paragraph & rule, then **Apply** or **Copy report**. |
 | **General rules** | Immediately applies the General rules (characters & punctuation). |
 | **Administrative (Decree 30)** | Immediately applies Decree 30 administrative layout. |
 | **APA 7** | Immediately applies APA 7 academic layout. |
@@ -111,9 +115,11 @@ After installation, Gọt Chữ appears in two places in Word:
 
 After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted, skipped paragraphs and any notes. When **Track changes** is on (or Word's own Track Changes is on), the dialog also states how many revisions were recorded — review them with **Accept/Reject** on the **Review** tab before running Gọt Chữ again. Not happy with the result? Press **`Ctrl+Z`** once to restore everything (Word 2010 and later; this also works when changes were recorded as revisions). For important documents, save a copy before running Gọt Chữ.
 
-**Protected terms & skipped regions:** in **Options & Preview**, enter words/phrases that must stay unchanged into **Protected terms** (one per line, case-insensitive; lines starting with `#` are comments) — Gọt Chữ will not change characters or punctuation inside them (for example `ACME & CO`, `eBay & PayPal`, `Works Cited`). Paragraphs with **yellow highlight** (the whole paragraph or any part of it) or inside the **`gotchu_skip`** bookmark are **skipped completely** — no text or layout changes; the Result dialog reports how many paragraphs were skipped. Each skip option can be turned off in **Options & Preview**. Protected terms are stored in `%LOCALAPPDATA%\Gotchu\protected-terms.txt`.
+**Protected terms & skipped regions:** in **Options & Preview**, open the **Protected terms** tab and enter words/phrases that must stay unchanged (one per line, case-insensitive; lines starting with `#` are comments) — Gọt Chữ will not change characters or punctuation inside them (for example `ACME & CO`, `eBay & PayPal`, `Works Cited`). Paragraphs with **yellow highlight** (the whole paragraph or any part of it) or inside the **`gotchu_skip`** bookmark are **skipped completely** — no text or layout changes; the Result dialog reports how many paragraphs were skipped. Each skip option can be turned off in **Options & Preview**. Protected terms are stored in `%LOCALAPPDATA%\Gotchu\protected-terms.txt`.
 
 **Default settings & presets:** **Quick normalize** uses the *current settings*, initialised from the **saved default** (preferred standard, scope, character/layout toggles and both skip options). In **Options & Preview**, the **PRESET** bar at the top loads **Default** or a stored preset into the dialog; changing any field switches it to **— Custom —**. **Save as preset…** names and stores the current settings (two sample presets are provided: **Office documents**, **APA paper**; presets can be overwritten or deleted); **Save as default** makes the current settings the default for the next time Word starts; **Restore defaults** resets the default to factory values (saved presets are kept). **Apply** only applies the current choices for this run and makes them the current session settings — it does not change the saved default. On the **Gọt Chữ** tab, the **Apply preset** menu runs the saved default or any preset right away (including its selection/document scope). Settings are stored in `%LOCALAPPDATA%\Gotchu\presets.txt`; see [QUY-TAC.md](docs/QUY-TAC.md) section 10 (Vietnamese) for details.
+
+**Coloured preview, Change details & Copy report:** open **Options & Preview** and click **Preview**. The **Preview** tab shows edits right in the text — removed text is **red with strikethrough**, added text is **bold green**, unchanged text keeps its colour (up to the first 30,000 characters, with a truncation note). The **Change details** tab lists each change as **Before → After** by paragraph with a rule label (V01–V05, APA or Other) and — whenever formatting is applied — an **Expected formatting** list per paragraph (up to 500 changes + 500 formatting lines). **Copy report** copies the summary, details and the **text after normalization** (without the struck-out old text) to the clipboard, ready to paste into an email or note. The preview is read-only — it never edits the document; changing any setting clears the old preview, so click **Preview** again before **Apply** or copying. See [QUY-TAC.md](docs/QUY-TAC.md) section 11 (Vietnamese) for details.
 
 ## Updates & uninstall
 
@@ -127,6 +133,7 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 - **Word 2007** has no `UndoRecord`: changes are still applied, but the run is not grouped into a single undo step — the Result dialog notes this.
 - When the document already contains unaccepted tracked changes, Gọt Chữ stops and asks you to **Accept/Reject** them on the Review tab before running again. Protected documents fail as before without changing their Track Changes setting.
 - **Protected terms** only keep the characters of the matched phrase unchanged (they do not prevent layout formatting of the paragraph); to skip a whole paragraph, use a yellow highlight or the `gotchu_skip` bookmark. Word does not allow `-` in bookmark names, so the bookmark is `gotchu_skip` (Gọt Chữ also recognises `gotchu-skip` if a document already contains it). If every paragraph in the scope is skipped, Gọt Chữ reports that there is nothing to normalize.
+- The preview is read-only and shows at most the first 30,000 characters (the rest is noted as truncated); colours/font in the preview box are illustrative only. **Change details** lists at most 500 text changes + 500 formatting lines; rule labels (V01–V05/APA/Other) are heuristic guesses from the old → new characters, so a change may carry several labels or “Other” even though the final result is correct.
 - Does not process footnotes, endnotes, text boxes, shapes, comments, tracked changes or headers/footers that already have content (except adding a page number when the header/footer is empty); paragraphs inside tables only get character fixes, not layout formatting.
 - Standard detection, English proper-noun detection and layout block detection are heuristic; for documents with many proper nouns or complex quotations, use **Options & Preview**.
 - Does not create cover pages, draw decorative borders, reformat tables or rewrite reference-list content.
