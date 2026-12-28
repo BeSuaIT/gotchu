@@ -16,6 +16,8 @@ struct OfficeInfo
 {
     bool found = false;
     bool is64 = false;
+    int major = 0;            // 12 = 2007, 14 = 2010, 15 = 2013, 16 = 2016/2019/2021/365
+    std::wstring edition;     // "2007", "2010", "2013", "2016", "2019", "2021", "Microsoft 365" hoặc rỗng
 };
 
 struct InstalledInfo

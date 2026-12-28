@@ -28,7 +28,7 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
      - `Gotchu.AddIn.x64.dll` cho Word 64-bit,
      - `Gotchu.AddIn.x86.dll` cho Word 32-bit;
    - đăng ký COM + COM Add-in cho **cả hai view registry** (64-bit và 32-bit / `WOW6432Node`) để Word 64-bit dùng DLL x64 còn Word 32-bit trên Windows 64-bit dùng DLL x86. Không cần chọn phiên bản theo bitness — cùng một bộ cài chạy cho mọi máy;
-   - hiển thị "Microsoft Word: đã phát hiện (64-bit)" hoặc "(32-bit)" nếu nhận diện được (chỉ để tham khảo; không nhận diện được vẫn cài bình thường).
+   - hiển thị phiên bản và kiến trúc Word nếu nhận diện được, ví dụ "Microsoft Word: phiên bản 2010 (32-bit)", "Microsoft 365 (64-bit)" hoặc "phiên bản 2016 trở lên (64-bit)" (chỉ để tham khảo; không nhận diện được vẫn cài bình thường).
 5. Bấm **Đóng**, rồi mở Microsoft Word.
 
 Bộ cài dùng chung cho **cả Windows/Word cũ và mới**: không có bản riêng cho Windows 7 hay Windows 11.
@@ -188,7 +188,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 | Bộ cài báo “Microsoft Word đang mở…” | Tiến trình `WINWORD.EXE` còn chạy | Đóng hẳn mọi cửa sổ Word (kiểm tra Task Manager không còn `WINWORD.EXE`) rồi bấm **Cài đặt lại** / **Gỡ cài đặt** lại. |
 | Bộ cài không chạy / báo thiếu DLL | Hiếm gặp — bộ cài là native, đã liên kết static CRT, không cần .NET/VC++ Runtime | Tải lại tệp từ Releases (đối chiếu SHA-256); kiểm tra Windows không chặn tệp (Properties → Unblock). |
 | Windows SmartScreen cảnh báo khi chạy bộ cài | Bộ cài chưa được ký số code-signing | Chọn **More info → Run anyway** nếu tải từ trang Releases chính thức; có thể đối chiếu SHA-256 với tệp `.sha256`. |
-| Bộ cài báo “Không kiểm tra được cập nhật…” | Không có mạng, GitHub API bị chặn/giới hạn tần suất, proxy, hoặc Windows 7 thiếu TLS 1.2 | Bỏ qua (bộ cài vẫn cài/gỡ bình thường) hoặc tải bộ cài mới thủ công từ Releases. Có thể trỏ tới nguồn cập nhật khác bằng biến môi trường `GOTCHU_UPDATE_FEED` (URL trả JSON cùng định dạng GitHub Releases API). |
+| Bộ cài báo “Không kiểm tra được cập nhật…” | Không có mạng, GitHub API bị chặn/giới hạn tần suất, proxy, hoặc Windows 7 thiếu TLS 1.2 | Bộ cài hiển thị rõ nội dung lỗi kèm mã (ví dụ “Lỗi bảo mật TLS/SSL… (mã lỗi 12175)”, “Không kết nối được tới máy chủ (mã lỗi 12029)”, “HTTP 403… — thông báo từ GitHub”). Bỏ qua (bộ cài vẫn cài/gỡ bình thường) hoặc tải bộ cài mới thủ công từ Releases. Với lỗi 12175 trên Windows 7, cài KB3140245 và bật TLS 1.2 rồi thử lại. Có thể trỏ tới nguồn cập nhật khác bằng biến môi trường `GOTCHU_UPDATE_FEED` (URL trả JSON cùng định dạng GitHub Releases API). |
 | Cập nhật tải về nhưng không mở bộ cài mới | Chính sách chặn tiến trình/thư mục tạm | Mở thủ công tệp `Gotchu-Setup-<version-mới>.exe` nằm cạnh bộ cài cũ (hoặc trong `%TEMP%\Gotchu\Updates`). |
 | Word 2007: bấm `Ctrl+Z` không hoàn tác cả lần Gọt trong một bước | Word 2007 không có đối tượng `UndoRecord` (chỉ có từ Word 2010) | Đây là giới hạn của Word 2007. Add-in vẫn hoạt động; hộp thoại Kết quả hiển thị ghi chú “chưa gom được vào một bước hoàn tác”. Nên lưu bản sao trước khi Gọt; có thể hoàn tác thủ công. |
 | Không đổi được khổ giấy/lề hoặc không thấy số trang | Header/footer đang có nội dung; tài liệu nhiều section; hoặc đang ở chế độ chỉ vùng chọn | Đọc mục **GHI CHÚ** trong hộp thoại kết quả. Gọt Chữ cố ý giữ nguyên header/footer có sẵn và không tự thêm số trang khi tài liệu nhiều section. |

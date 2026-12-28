@@ -106,8 +106,28 @@ void refreshInfo(HWND hwnd, SetupState* st)
 {
     st->installed = install::installedInfo();
     install::OfficeInfo office = install::detectOffice();
-    std::wstring wordValue = !office.found ? setup_loc::t(L"word.not_found")
-                                            : setup_loc::t(office.is64 ? L"word.detected64" : L"word.detected32");
+    std::wstring wordValue;
+    if (!office.found)
+    {
+        wordValue = setup_loc::t(L"word.not_found");
+    }
+    else
+    {
+        std::wstring bitness = office.is64 ? L"64-bit" : L"32-bit";
+        std::wstring edition = office.edition;
+        if (edition.empty() && office.major == 16) edition = setup_loc::t(L"word.edition.16plus");
+        if (!edition.empty())
+        {
+            if (office.edition == L"Microsoft 365")
+                wordValue = L"Microsoft 365 (" + bitness + L")";
+            else
+                wordValue = setup_loc::f(L"word.detected_version", { edition, bitness });
+        }
+        else
+        {
+            wordValue = setup_loc::t(office.is64 ? L"word.detected64" : L"word.detected32");
+        }
+    }
     std::wstring installedValue = st->installed.registered
         ? setup_loc::f(L"installed.yes", { st->installed.version.empty() ? L"?" : st->installed.version })
         : setup_loc::t(L"installed.no");
@@ -260,8 +280,15 @@ void handleCheckDone(HWND hwnd, SetupState* st, CheckOutcome* out)
     setProgressMode(hwnd, 0);
     if (out->hasError)
     {
-        if (st->manualCheck) setStatus(hwnd, st, setup_loc::f(L"update.failed_check_manual", { out->error }));
-        else setStatus(hwnd, st, setup_loc::t(L"update.failed_check_auto"));
+        if (st->manualCheck)
+        {
+            setStatus(hwnd, st, setup_loc::f(L"update.failed_check_manual", { out->error }));
+            MessageBoxW(hwnd, st->statusText.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONWARNING);
+        }
+        else
+        {
+            setStatus(hwnd, st, setup_loc::f(L"update.failed_check_auto", { out->error }));
+        }
     }
     else
     {
@@ -296,8 +323,10 @@ void handleDownloadDone(HWND hwnd, SetupState* st, DownloadOutcome* out)
 
     st->updateInProgress = false;
     setProgressMode(hwnd, 0);
-    setStatus(hwnd, st, setup_loc::f(L"update.failed_download", { out->error }));
+    std::wstring msg = setup_loc::f(L"update.failed_download", { out->error });
+    setStatus(hwnd, st, msg);
     updateButtons(hwnd, st);
+    MessageBoxW(hwnd, msg.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONWARNING);
 }
 
 void doInstall(HWND hwnd, SetupState* st)
@@ -410,11 +439,11 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         ui::label(hwnd, IDC_INFO_WORD, L"", 34, 310, 592, 20, st->fInfo, SS_NOPREFIX);
         ui::label(hwnd, IDC_INFO_INSTALLED, L"", 34, 332, 592, 20, st->fInfo, SS_NOPREFIX);
 
-        ui::label(hwnd, IDC_LANG_NOTE, setup_loc::t(L"lang.note"), 22, 364, 616, 34, st->fSmall, SS_NOPREFIX);
-        ui::label(hwnd, IDC_UPDATE_STATUS, L"", 22, 400, 616, 46, st->fUpdate, SS_NOPREFIX);
-        HWND bar = ui::control(hwnd, PROGRESS_CLASSW, L"", WS_CHILD | PBS_SMOOTH, 0, IDC_PROGRESS, 22, 448, 616, 16, nullptr);
+        ui::label(hwnd, IDC_LANG_NOTE, setup_loc::t(L"lang.note"), 22, 364, 616, 32, st->fSmall, SS_NOPREFIX);
+        ui::label(hwnd, IDC_UPDATE_STATUS, L"", 22, 396, 616, 60, st->fUpdate, SS_NOPREFIX);
+        HWND bar = ui::control(hwnd, PROGRESS_CLASSW, L"", WS_CHILD | PBS_SMOOTH, 0, IDC_PROGRESS, 22, 460, 616, 16, nullptr);
         SendMessageW(bar, PBM_SETRANGE32, 0, 100);
-        ui::label(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"), 22, 472, 300, 22, st->fLink, SS_NOTIFY | SS_NOPREFIX);
+        ui::label(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"), 22, 484, 300, 22, st->fLink, SS_NOTIFY | SS_NOPREFIX);
 
         ui::label(hwnd, IDC_CREDITS, setup_loc::t(L"credits"), 18, st->footerTop + 16, 250, 48, st->fTiny, SS_NOPREFIX);
         HWND btnInstall = ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, 0, IDC_BTN_INSTALL,

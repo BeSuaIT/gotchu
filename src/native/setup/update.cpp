@@ -262,6 +262,99 @@ struct HttpHandle
     ~HttpHandle() { if (h) WinHttpCloseHandle(h); }
 };
 
+// Mô tả lỗi kèm mã số (WinHTTP/Win32) để người dùng hiểu nội dung lỗi, không chỉ thấy mã.
+std::wstring describeError(DWORD err)
+{
+    std::wstring content;
+    switch (err)
+    {
+    case 12002: content = setup_loc::t(L"http.timeout"); break;
+    case 12007: content = setup_loc::t(L"http.dns"); break;
+    case 12029: content = setup_loc::t(L"http.connect"); break;
+    case 12030:
+    case 12031: content = setup_loc::t(L"http.connection"); break;
+    case 12175: content = setup_loc::t(L"http.tls"); break;
+    case 12037:
+    case 12038:
+    case 12039:
+    case 12043:
+    case 12044:
+    case 12045:
+    case 12046:
+    case 12047:
+    case 12057: content = setup_loc::t(L"http.cert"); break;
+    case 12152: content = setup_loc::t(L"http.invalid_response"); break;
+    case 12156: content = setup_loc::t(L"http.redirect"); break;
+    case 12005: content = setup_loc::t(L"http.invalid_url"); break;
+    case 12006: content = setup_loc::t(L"http.scheme"); break;
+    case 12015: content = setup_loc::t(L"http.login"); break;
+    default:
+        if (err >= 12000 && err < 13000)
+        {
+            content = setup_loc::t(L"http.unknown");
+        }
+        else
+        {
+            std::wstring msg = util::win32ErrorText(err);
+            if (!msg.empty() && msg[0] != L'#') content = msg;
+            else content = setup_loc::t(L"http.unknown_os");
+        }
+        break;
+    }
+    return setup_loc::f(L"error.with_code", { content, std::to_wstring((unsigned long)err) });
+}
+
+std::wstring extractJsonMessage(const std::string& body)
+{
+    size_t pos = body.find("\"message\"");
+    if (pos == std::string::npos) return L"";
+    pos = body.find(':', pos + 9);
+    if (pos == std::string::npos) return L"";
+    pos++;
+    while (pos < body.size() && (body[pos] == ' ' || body[pos] == '\t' || body[pos] == '\r' || body[pos] == '\n')) pos++;
+    if (pos >= body.size() || body[pos] != '"') return L"";
+    pos++;
+    std::string raw;
+    while (pos < body.size() && body[pos] != '"')
+    {
+        char c = body[pos++];
+        if (c == '\\' && pos < body.size())
+        {
+            char e = body[pos++];
+            switch (e)
+            {
+            case 'n': raw.push_back('\n'); break;
+            case 'r': raw.push_back('\r'); break;
+            case 't': raw.push_back('\t'); break;
+            default: raw.push_back(e); break;
+            }
+        }
+        else raw.push_back(c);
+    }
+    std::wstring msg = util::utf8ToWide(raw);
+    // Giới hạn độ dài để thông báo gọn.
+    if (msg.size() > 300) msg = msg.substr(0, 300) + L"…";
+    return msg;
+}
+
+std::string readErrorBody(HINTERNET request)
+{
+    std::string body;
+    for (;;)
+    {
+        DWORD available = 0;
+        if (!WinHttpQueryDataAvailable(request, &available) || available == 0) break;
+        if (body.size() + available > 8192) available = (DWORD)(8192 - body.size());
+        if (available == 0) break;
+        std::vector<char> buf(available);
+        DWORD read = 0;
+        if (!WinHttpReadData(request, buf.data(), available, &read) || read == 0) break;
+        body.append(buf.data(), read);
+        if (body.size() >= 8192) break;
+    }
+    return body;
+}
+
 bool httpOpen(const std::wstring& url, const wchar_t* accept, HttpHandle& session, HttpHandle& connect, HttpHandle& request, std::wstring& error)
 {
     URL_COMPONENTS uc;
@@ -275,22 +368,22 @@ bool httpOpen(const std::wstring& url, const wchar_t* accept, HttpHandle& sessio
     uc.dwUrlPathLength = _countof(path);
     if (!WinHttpCrackUrl(url.c_str(), 0, 0, &uc))
     {
-        error = util::win32ErrorText(GetLastError());
+        error = describeError(GetLastError());
         return false;
     }
 
     session.h = WinHttpOpen(L"Gotchu-Setup/" GOTCHU_VERSION_WSTR, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                             WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!session.h) { error = util::win32ErrorText(GetLastError()); return false; }
+    if (!session.h) { error = describeError(GetLastError()); return false; }
     WinHttpSetTimeouts(session.h, 15000, 15000, 20000, 20000);
 
     connect.h = WinHttpConnect(session.h, host, uc.nPort, 0);
-    if (!connect.h) { error = util::win32ErrorText(GetLastError()); return false; }
+    if (!connect.h) { error = describeError(GetLastError()); return false; }
 
     DWORD flags = (uc.nScheme == INTERNET_SCHEME_HTTPS) ? WINHTTP_FLAG_SECURE : 0;
     request.h = WinHttpOpenRequest(connect.h, L"GET", path, nullptr, WINHTTP_NO_REFERER,
                                    WINHTTP_DEFAULT_ACCEPT_TYPES, flags);
-    if (!request.h) { error = util::win32ErrorText(GetLastError()); return false; }
+    if (!request.h) { error = describeError(GetLastError()); return false; }
     applyHttpOptions(session.h, request.h);
 
     std::wstring headers = L"User-Agent: Gotchu-Setup/" GOTCHU_VERSION_WSTR L"\r\n";
@@ -303,7 +396,7 @@ bool httpOpen(const std::wstring& url, const wchar_t* accept, HttpHandle& sessio
     if (!WinHttpSendRequest(request.h, headers.c_str(), (DWORD)-1L, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
         !WinHttpReceiveResponse(request.h, nullptr))
     {
-        error = util::win32ErrorText(GetLastError());
+        error = describeError(GetLastError());
         return false;
     }
     DWORD status = 0;
@@ -311,12 +404,25 @@ bool httpOpen(const std::wstring& url, const wchar_t* accept, HttpHandle& sessio
     if (!WinHttpQueryHeaders(request.h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
                              WINHTTP_HEADER_NAME_BY_INDEX, &status, &statusSize, WINHTTP_NO_HEADER_INDEX))
     {
-        error = util::win32ErrorText(GetLastError());
+        error = describeError(GetLastError());
         return false;
     }
     if (status < 200 || status >= 300)
     {
+        std::wstring reason;
+        wchar_t statusText[256] = L"";
+        DWORD statusBytes = sizeof(statusText);
+        if (WinHttpQueryHeaders(request.h, WINHTTP_QUERY_STATUS_TEXT, WINHTTP_HEADER_NAME_BY_INDEX,
+                                statusText, &statusBytes, WINHTTP_NO_HEADER_INDEX))
+        {
+            reason = statusText;
+            while (!reason.empty() && (reason.back() == L'\0' || reason.back() == L' ')) reason.pop_back();
+        }
         error = L"HTTP " + std::to_wstring(status);
+        if (!reason.empty()) error += L" " + reason;
+        std::string body = readErrorBody(request.h);
+        std::wstring apiMessage = extractJsonMessage(body);
+        if (!apiMessage.empty()) error += L" — " + apiMessage;
         return false;
     }
     return true;
@@ -333,7 +439,7 @@ bool httpGet(const std::wstring& url, const wchar_t* accept, std::vector<unsigne
         DWORD available = 0;
         if (!WinHttpQueryDataAvailable(request.h, &available))
         {
-            error = util::win32ErrorText(GetLastError());
+            error = describeError(GetLastError());
             return false;
         }
         if (available == 0) break;
@@ -347,7 +453,7 @@ bool httpGet(const std::wstring& url, const wchar_t* accept, std::vector<unsigne
         DWORD read = 0;
         if (!WinHttpReadData(request.h, body.data() + oldSize, available, &read))
         {
-            error = util::win32ErrorText(GetLastError());
+            error = describeError(GetLastError());
             body.clear();
             return false;
         }
@@ -374,7 +480,7 @@ bool httpDownload(const std::wstring& url, const std::wstring& targetPath, const
     HANDLE file = CreateFileW(targetPath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE)
     {
-        error = util::win32ErrorText(GetLastError());
+        error = describeError(GetLastError());
         return false;
     }
 
@@ -383,16 +489,16 @@ bool httpDownload(const std::wstring& url, const std::wstring& targetPath, const
     for (;;)
     {
         DWORD available = 0;
-        if (!WinHttpQueryDataAvailable(request.h, &available)) { error = util::win32ErrorText(GetLastError()); ok = false; break; }
+        if (!WinHttpQueryDataAvailable(request.h, &available)) { error = describeError(GetLastError()); ok = false; break; }
         if (available == 0) break;
         std::vector<unsigned char> buf(available);
         DWORD read = 0;
-        if (!WinHttpReadData(request.h, buf.data(), available, &read)) { error = util::win32ErrorText(GetLastError()); ok = false; break; }
+        if (!WinHttpReadData(request.h, buf.data(), available, &read)) { error = describeError(GetLastError()); ok = false; break; }
         if (read == 0) break;
         DWORD written = 0;
         if (!WriteFile(file, buf.data(), read, &written, nullptr) || written != read)
         {
-            error = util::win32ErrorText(GetLastError());
+            error = describeError(GetLastError());
             ok = false;
             break;
         }
@@ -651,7 +757,7 @@ std::wstring download(const UpdateInfo& info, std::function<void(int)> progress,
     if (util::fileExists(target)) util::deleteFileForce(target);
     if (!MoveFileExW(temp.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING))
     {
-        error = util::win32ErrorText(GetLastError());
+        error = describeError(GetLastError());
         util::deleteFileForce(temp);
         return L"";
     }
@@ -668,7 +774,7 @@ bool launchReplacement(const std::wstring& newExePath, std::wstring& error)
     std::wstring helper = util::pathJoin(helperDir, L"Gotchu-Update-Helper-" + std::to_wstring(GetCurrentProcessId()) + L".exe");
     if (!CopyFileW(oldExe.c_str(), helper.c_str(), FALSE))
     {
-        error = util::win32ErrorText(GetLastError());
+        error = describeError(GetLastError());
         return false;
     }
     std::wstring cmd = L"\"" + helper + L"\" --apply-update " + std::to_wstring(GetCurrentProcessId()) +
@@ -682,7 +788,7 @@ bool launchReplacement(const std::wstring& newExePath, std::wstring& error)
     ZeroMemory(&pi, sizeof(pi));
     if (!CreateProcessW(helper.c_str(), cmdBuf.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi))
     {
-        error = util::win32ErrorText(GetLastError());
+        error = describeError(GetLastError());
         util::deleteFileForce(helper);
         return false;
     }

@@ -131,41 +131,138 @@ bool isWordRunning()
     return running;
 }
 
+static int parseMajorVersion(const std::wstring& text)
+{
+    size_t i = 0;
+    while (i < text.size() && !isAsciiDigit(text[i])) i++;
+    int value = 0;
+    bool any = false;
+    while (i < text.size() && isAsciiDigit(text[i])) { value = value * 10 + (text[i] - L'0'); i++; any = true; }
+    return any ? value : 0;
+}
+
+static std::wstring editionFromMajor(int major)
+{
+    switch (major)
+    {
+    case 12: return L"2007";
+    case 14: return L"2010";
+    case 15: return L"2013";
+    default: return L"";
+    }
+}
+
+static std::wstring editionFromText(std::wstring text)
+{
+    text = toLower(text);
+    if (text.find(L"2021") != std::wstring::npos) return L"2021";
+    if (text.find(L"2019") != std::wstring::npos) return L"2019";
+    if (text.find(L"2016") != std::wstring::npos) return L"2016";
+    if (text.find(L"365") != std::wstring::npos) return L"Microsoft 365";
+    return L"";
+}
+
+static int majorFromExe(const std::wstring& path)
+{
+    DWORD dummy = 0;
+    DWORD size = GetFileVersionInfoSizeW(path.c_str(), &dummy);
+    if (size == 0) return 0;
+    std::vector<BYTE> data(size);
+    if (!GetFileVersionInfoW(path.c_str(), 0, size, data.data())) return 0;
+    VS_FIXEDFILEINFO* ffi = nullptr;
+    UINT len = 0;
+    if (!VerQueryValueW(data.data(), L"\\", (LPVOID*)&ffi, &len) || !ffi) return 0;
+    return (int)HIWORD(ffi->dwFileVersionMS);
+}
+
+// Với Office 16 (2016/2019/2021/365) không phân biệt được chỉ bằng số phiên bản:
+// đọc ProductName trong khóa Registration (MSI) hoặc ProductReleaseIds (Click-to-Run).
+static std::wstring refine16Edition(REGSAM view)
+{
+    HKEY root = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Office\\16.0\\Registration", 0,
+                      KEY_READ | KEY_ENUMERATE_SUB_KEYS | view, &root) == ERROR_SUCCESS)
+    {
+        std::wstring result;
+        for (DWORD idx = 0; idx < 64; idx++)
+        {
+            wchar_t name[256];
+            DWORD nameLen = 256;
+            if (RegEnumKeyExW(root, idx, name, &nameLen, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+            HKEY sub = nullptr;
+            if (RegOpenKeyExW(root, name, 0, KEY_READ | view, &sub) == ERROR_SUCCESS)
+            {
+                wchar_t product[512];
+                DWORD productBytes = sizeof(product);
+                DWORD type = 0;
+                if (RegQueryValueExW(sub, L"ProductName", nullptr, &type, (LPBYTE)product, &productBytes) == ERROR_SUCCESS &&
+                    (type == REG_SZ || type == REG_EXPAND_SZ))
+                {
+                    std::wstring p(product, productBytes / sizeof(wchar_t));
+                    while (!p.empty() && p.back() == L'\0') p.pop_back();
+                    std::wstring e = editionFromText(p);
+                    if (!e.empty()) { result = e; RegCloseKey(sub); break; }
+                }
+                RegCloseKey(sub);
+            }
+        }
+        RegCloseKey(root);
+        if (!result.empty()) return result;
+    }
+    return L"";
+}
+
 OfficeInfo detectOffice()
 {
     OfficeInfo info;
     std::vector<RegView> views = registryViews();
 
-    // 1) Click-to-Run: giá trị Platform cho biết chính xác Office 32-bit hay 64-bit.
+    // 1) Click-to-Run: Platform + VersionToReport + ProductReleaseIds cho biết bản và kiến trúc.
     for (const RegView& v : views)
     {
+        const std::wstring configPath = L"SOFTWARE\\Microsoft\\Office\\ClickToRun\\Configuration";
         std::wstring platform;
-        if (regReadString(L"SOFTWARE\\Microsoft\\Office\\ClickToRun\\Configuration", L"Platform", v.flag, platform))
+        if (regReadString(configPath, L"Platform", v.flag, platform))
         {
             std::wstring p = toLower(trim(platform));
-            if (p == L"x64") { info.found = true; info.is64 = true; return info; }
-            if (p == L"x86") { info.found = true; info.is64 = false; return info; }
-        }
-    }
-
-    // 2) Office dạng MSI (2007/2010/2013/2016): khóa InstallRoot trong view 64 hoặc 32.
-    static const wchar_t* const versions[] = { L"16.0", L"15.0", L"14.0", L"12.0" };
-    for (const RegView& v : views)
-    {
-        for (const wchar_t* ver : versions)
-        {
-            std::wstring sub = std::wstring(L"SOFTWARE\\Microsoft\\Office\\") + ver + L"\\Word\\InstallRoot";
-            std::wstring path;
-            if (regReadString(sub, L"Path", v.flag, path) && !trim(path).empty())
+            if (p == L"x64" || p == L"x86")
             {
                 info.found = true;
-                info.is64 = (v.flag == KEY_WOW64_64KEY);
+                info.is64 = (p == L"x64");
+                std::wstring version, releaseIds;
+                regReadString(configPath, L"VersionToReport", v.flag, version);
+                regReadString(configPath, L"ProductReleaseIds", v.flag, releaseIds);
+                info.major = parseMajorVersion(version);
+                if (info.major == 0) info.major = 16;
+                info.edition = editionFromText(releaseIds);
+                if (info.edition.empty()) info.edition = editionFromMajor(info.major);
                 return info;
             }
         }
     }
 
-    // 3) App Paths của WINWORD.EXE.
+    // 2) Office dạng MSI (2007/2010/2013/2016/2019/2021): khóa InstallRoot trong view 64 hoặc 32.
+    static const wchar_t* const versions[] = { L"16.0", L"15.0", L"14.0", L"12.0" };
+    static const int versionMajors[] = { 16, 15, 14, 12 };
+    for (const RegView& v : views)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            std::wstring sub = std::wstring(L"SOFTWARE\\Microsoft\\Office\\") + versions[i] + L"\\Word\\InstallRoot";
+            std::wstring path;
+            if (regReadString(sub, L"Path", v.flag, path) && !trim(path).empty())
+            {
+                info.found = true;
+                info.is64 = (v.flag == KEY_WOW64_64KEY);
+                info.major = versionMajors[i];
+                info.edition = editionFromMajor(info.major);
+                if (info.major == 16 && info.edition.empty()) info.edition = refine16Edition(v.flag);
+                return info;
+            }
+        }
+    }
+
+    // 3) App Paths của WINWORD.EXE — đọc phiên bản từ chính tệp WINWORD.EXE.
     for (const RegView& v : views)
     {
         std::wstring path;
@@ -173,6 +270,9 @@ OfficeInfo detectOffice()
         {
             info.found = true;
             info.is64 = (v.flag == KEY_WOW64_64KEY);
+            info.major = majorFromExe(path);
+            info.edition = editionFromMajor(info.major);
+            if (info.major == 16 && info.edition.empty()) info.edition = refine16Edition(v.flag);
             return info;
         }
     }
@@ -181,34 +281,35 @@ OfficeInfo detectOffice()
     wchar_t pf[MAX_PATH] = L"", pf86[MAX_PATH] = L"";
     GetEnvironmentVariableW(L"ProgramFiles", pf, MAX_PATH);
     GetEnvironmentVariableW(L"ProgramFiles(x86)", pf86, MAX_PATH);
-    static const wchar_t* const rels[] = {
-        L"Microsoft Office\\root\\Office16\\WINWORD.EXE",
-        L"Microsoft Office\\Office16\\WINWORD.EXE",
-        L"Microsoft Office\\Office15\\WINWORD.EXE",
-        L"Microsoft Office\\Office14\\WINWORD.EXE",
-        L"Microsoft Office\\Office12\\WINWORD.EXE"
+    struct KnownPath { const wchar_t* rel; int major; };
+    static const KnownPath rels[] = {
+        { L"Microsoft Office\\root\\Office16\\WINWORD.EXE", 16 },
+        { L"Microsoft Office\\Office16\\WINWORD.EXE", 16 },
+        { L"Microsoft Office\\Office15\\WINWORD.EXE", 15 },
+        { L"Microsoft Office\\Office14\\WINWORD.EXE", 14 },
+        { L"Microsoft Office\\Office12\\WINWORD.EXE", 12 }
     };
-    if (isWindows64() && pf[0])
-    {
-        for (const wchar_t* rel : rels)
+    auto fill = [&info](const std::wstring& base, REGSAM view, const KnownPath* known, size_t count) -> bool {
+        for (size_t i = 0; i < count; i++)
         {
-            if (util::fileExists(util::pathJoin(pf, rel))) { info.found = true; info.is64 = true; return info; }
+            std::wstring path = util::pathJoin(base, known[i].rel);
+            if (util::fileExists(path))
+            {
+                info.found = true;
+                info.is64 = (view == KEY_WOW64_64KEY);
+                int major = majorFromExe(path);
+                if (major == 0) major = known[i].major;
+                info.major = major;
+                info.edition = editionFromMajor(major);
+                if (major == 16 && info.edition.empty()) info.edition = refine16Edition(view);
+                return true;
+            }
         }
-    }
-    if (pf86[0])
-    {
-        for (const wchar_t* rel : rels)
-        {
-            if (util::fileExists(util::pathJoin(pf86, rel))) { info.found = true; info.is64 = false; return info; }
-        }
-    }
-    if (!isWindows64() && pf[0])
-    {
-        for (const wchar_t* rel : rels)
-        {
-            if (util::fileExists(util::pathJoin(pf, rel))) { info.found = true; info.is64 = false; return info; }
-        }
-    }
+        return false;
+    };
+    if (isWindows64() && pf[0] && fill(pf, KEY_WOW64_64KEY, rels, _countof(rels))) return info;
+    if (pf86[0] && fill(pf86, isWindows64() ? KEY_WOW64_32KEY : 0, rels, _countof(rels))) return info;
+    if (!isWindows64() && pf[0] && fill(pf, 0, rels, _countof(rels))) return info;
     return info;
 }
 

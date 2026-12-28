@@ -30,6 +30,8 @@ const Entry kEntries[] = {
     { L"info.installed", L"Gọt Chữ: {0}", L"Gọt Chữ: {0}" },
     { L"word.detected64", L"đã phát hiện (64-bit)", L"detected (64-bit)" },
     { L"word.detected32", L"đã phát hiện (32-bit)", L"detected (32-bit)" },
+    { L"word.detected_version", L"phiên bản {0} ({1})", L"version {0} ({1})" },
+    { L"word.edition.16plus", L"2016 trở lên", L"2016 or later" },
     { L"word.not_found", L"chưa phát hiện (vẫn có thể cài trước)", L"not detected (you can still install it first)" },
     { L"installed.no", L"chưa cài đặt", L"not installed" },
     { L"installed.yes", L"đã cài đặt phiên bản {0}", L"version {0} installed" },
@@ -41,7 +43,7 @@ const Entry kEntries[] = {
     { L"update.downloading", L"Đã có bản mới v{0} — đang tải bộ cài mới…", L"New version v{0} available — downloading the new installer…" },
     { L"update.downloaded_restart", L"Đã tải xong v{0}. Đang chuyển sang bộ cài mới…", L"Downloaded v{0}. Switching to the new installer…" },
     { L"update.failed_check_manual", L"Không kiểm tra được cập nhật: {0}", L"Could not check for updates: {0}" },
-    { L"update.failed_check_auto", L"Không kiểm tra được cập nhật — bỏ qua.", L"Could not check for updates — skipped." },
+    { L"update.failed_check_auto", L"Không kiểm tra được cập nhật — bỏ qua. ({0})", L"Could not check for updates — skipped. ({0})" },
     { L"update.failed_download", L"Không tải được bộ cài mới: {0}", L"Could not download the new installer: {0}" },
     { L"update.failed_checksum", L"Tệp tải về không khớp mã kiểm tra SHA-256. Đã hủy cập nhật.", L"The downloaded file failed SHA-256 verification. Update cancelled." },
     { L"update.no_asset", L"Bản phát hành mới chưa có tệp cài đặt.", L"The latest release has no installer file." },
@@ -59,7 +61,23 @@ const Entry kEntries[] = {
     { L"uninstall.word_running", L"Microsoft Word đang mở. Vui lòng đóng hẳn Word rồi bấm Gỡ cài đặt lại.", L"Microsoft Word is running. Please close Word completely, then click Uninstall again." },
     { L"uninstall.success", L"Đã gỡ cài đặt Gọt Chữ.\r\n\r\nHãy đóng và mở lại Word (nếu đang mở) để thay đổi có hiệu lực.", L"Gọt Chữ has been uninstalled.\r\n\r\nClose and reopen Word (if open) for the change to take effect." },
     { L"uninstall.failed", L"Gỡ cài đặt thất bại: {0}", L"Uninstallation failed: {0}" },
-    { L"credits", L"© 2026 Bé Sữa (BeSuaIT) · CC BY-NC 4.0\r\nPhỏng theo viet-style của Sefxvn16", L"© 2026 Bé Sữa (BeSuaIT) · CC BY-NC 4.0\r\nBased on viet-style by Sefxvn16" }
+    { L"credits", L"© 2026 Bé Sữa (BeSuaIT) · CC BY-NC 4.0\r\nPhỏng theo viet-style của Sefxvn16", L"© 2026 Bé Sữa (BeSuaIT) · CC BY-NC 4.0\r\nBased on viet-style by Sefxvn16" },
+
+    // --- mô tả lỗi kết nối (kèm mã lỗi) ---
+    { L"error.with_code", L"{0} (mã lỗi {1})", L"{0} (error code {1})" },
+    { L"http.timeout", L"Hết thời gian chờ kết nối tới máy chủ", L"Connection to the server timed out" },
+    { L"http.dns", L"Không phân giải được tên miền của máy chủ", L"Could not resolve the server host name" },
+    { L"http.connect", L"Không kết nối được tới máy chủ", L"Could not connect to the server" },
+    { L"http.connection", L"Kết nối tới máy chủ bị ngắt hoặc không ổn định", L"Connection to the server was reset or is unstable" },
+    { L"http.tls", L"Lỗi bảo mật TLS/SSL. Trên Windows 7, cài bản cập nhật TLS 1.2 (KB3140245) và bật TLS 1.2 rồi thử lại", L"TLS/SSL security error. On Windows 7, install the TLS 1.2 update (KB3140245), enable TLS 1.2 and retry" },
+    { L"http.cert", L"Chứng chỉ bảo mật của máy chủ không hợp lệ hoặc đã hết hạn", L"The server certificate is invalid or has expired" },
+    { L"http.invalid_response", L"Phản hồi từ máy chủ không hợp lệ", L"Invalid response from the server" },
+    { L"http.redirect", L"Chuyển hướng quá nhiều lần hoặc không hợp lệ", L"Too many redirects or an invalid redirect" },
+    { L"http.invalid_url", L"Địa chỉ URL không hợp lệ", L"Invalid URL" },
+    { L"http.scheme", L"Giao thức của URL không được hỗ trợ", L"The URL scheme is not supported" },
+    { L"http.login", L"Xác thực với máy chủ thất bại", L"Server authentication failed" },
+    { L"http.unknown", L"Lỗi kết nối WinHTTP", L"WinHTTP connection error" },
+    { L"http.unknown_os", L"Lỗi hệ thống Windows", L"Windows system error" }
 };
 
 const Entry* findEntry(const wchar_t* key)

@@ -17,6 +17,11 @@ Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Đị
 - **Script & CI:** `scripts/build.ps1` / `build-setup.ps1` / `package.ps1` chỉ cần Visual Studio Build Tools (MSVC + Windows SDK), không cần Microsoft Office; `install.ps1`/`uninstall.ps1` cập nhật cho DLL native và hai view registry; CI build add-in, bộ cài, zip và upload artifact không cần PIAs Office.
 - **Tài liệu:** cập nhật README (VN/EN), `docs/CAI-DAT.md`, `docs/KIEN-TRUC.md`, `docs/QUY-TAC.md`, `CONTRIBUTING.md`, `SECURITY.md`, `NOTICE.md` cho kiến trúc native, yêu cầu Windows 7+/Word 2007+ và giới hạn của Word 2007.
 
+### Sửa lỗi
+
+- **Thông báo lỗi cập nhật rõ ràng:** bộ cài hiển thị cả nội dung lỗi lẫn mã lỗi thay vì chỉ "mã lỗi 12175" — ví dụ lỗi TLS/SSL kèm hướng dẫn cài KB3140245 + bật TLS 1.2 trên Windows 7, không kết nối được máy chủ, hết thời gian chờ, chứng chỉ không hợp lệ, HTTP 403/404 kèm lý do và thông báo `message` từ GitHub. Kiểm tra cập nhật thủ công hoặc tải bộ cài lỗi sẽ hiện hộp thoại đầy đủ; kiểm tra tự động ghi rõ lỗi trong dòng trạng thái.
+- **Nhận diện Office đúng phiên bản:** bộ cài hiển thị cả phiên bản lẫn kiến trúc, ví dụ "Microsoft Word: phiên bản 2010 (32-bit)", "Microsoft 365 (64-bit)", "phiên bản 2016 trở lên (64-bit)" — nhận từ Click-to-Run (`Platform` + `VersionToReport` + `ProductReleaseIds`), khóa `InstallRoot` (12/14/15/16), `App Paths\Winword.exe` hoặc chính tệp `WINWORD.EXE` (kèm `ProductName` trong Registration cho Office 2016/2019/2021/365).
+
 ### Đã loại bỏ
 
 - Mã nguồn C#/.NET Framework cũ (`src/Gotchu.Core`, `src/Gotchu.AddIn`, `src/Gotchu.Setup`, `src/Gotchu.Tests`, `src/SharedInfo.cs`) — thay bằng `src/native/` và `src/native/version.h`.

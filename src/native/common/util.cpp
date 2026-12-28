@@ -316,7 +316,7 @@ std::wstring win32ErrorText(DWORD error)
         LocalFree(buf);
         while (!msg.empty() && (msg.back() == L'\r' || msg.back() == L'\n' || msg.back() == L' ')) msg.pop_back();
     }
-    if (msg.empty()) msg = L"mã lỗi " + std::to_wstring(error);
+    if (msg.empty()) msg = L"#" + std::to_wstring(error);
     return msg;
 }
 
