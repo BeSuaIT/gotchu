@@ -15,6 +15,7 @@
 - **Bộ cài** kết nối mạng khi mở (và khi bấm **Kiểm tra cập nhật**) để đọc `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest` (hoặc URL trong biến môi trường `GOTCHU_UPDATE_FEED`). Bộ cài thử bằng WinHTTP (TLS 1.2); nếu Windows cũ không hỗ trợ TLS 1.2 hoặc WinHTTP lỗi, bộ cài tự động thử lại bằng **TLS nội bộ (mbedTLS 2.28.8 nhúng sẵn + bộ chứng chỉ CA gốc Mozilla nhúng sẵn)**, chỉ dùng TLS 1.2 và xác minh chứng chỉ + hostname. Nếu có bản mới, bộ cài tải `Gotchu-Setup-<version>.exe` và tệp `.sha256` đi kèm từ bản phát hành; nếu có `.sha256`, tệp tải về phải khớp SHA-256 (kiểm tra bằng Windows CNG/BCrypt) trước khi được mở. Bộ cài không gửi dữ liệu người dùng hay nội dung tài liệu.
 - Khi tự cập nhật, bộ cài sao chép chính nó thành một helper tạm trong `%TEMP%\Gotchu\`, chờ tiến trình cũ thoát, xóa bộ cài cũ, mở bộ cài mới và tự xóa bằng một batch ẩn. Helper chỉ chứa các lệnh tệp cục bộ này, không tải gì thêm từ mạng.
 - Log chẩn đoán `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi thời điểm nạp/ngắt add-in và thông báo lỗi kỹ thuật; **không ghi văn bản tài liệu**. Log tự cắt khi vượt 128 KB.
+- `%LOCALAPPDATA%\Gotchu\protected-terms.txt` chỉ lưu danh sách từ/cụm do chính người dùng nhập vào **Từ điển bảo vệ** (và ghi chú `#` nếu tự thêm khi sửa tệp); không chứa nội dung tài liệu, không được gửi đi đâu, bị xoá khi gỡ cài đặt.
 - Không dùng `eval`, không nạp script động, không tải DLL phụ từ mạng. Bộ cài và add-in là binary native liên kết static CRT (`/MT`), không phụ thuộc .NET Framework hay VC++ Runtime.
 - Toàn bộ mã nguồn công khai; bạn có thể tự build từ mã nguồn bằng `scripts\build.ps1` / `scripts\build-setup.ps1` thay vì dùng gói có sẵn.
 
@@ -24,7 +25,7 @@
 - **Chỉ cài DLL/bộ cài từ nguồn tin cậy.** DLL COM Add-in chạy trong tiến trình Word với đầy đủ quyền của người dùng; một bản build bị sửa có thể đọc/ghi tài liệu và tệp mà người dùng có quyền truy cập. Đối chiếu mã nguồn hoặc tự build nếu không chắc.
 - **Bộ cài và DLL không được ký số code-signing** (trừ khi bạn tự ký bằng chứng chỉ của mình): Windows SmartScreen có thể cảnh báo khi chạy `Gotchu-Setup-<version>.exe`. Chỉ bỏ qua cảnh báo nếu bạn tin nguồn phát hành; có thể đối chiếu SHA-256 với tệp `.sha256` trong Releases.
 - **Tự cập nhật tin cậy HTTPS tới GitHub** (hoặc feed do bạn đặt trong `GOTCHU_UPDATE_FEED`): nếu biến môi trường `GOTCHU_UPDATE_FEED` bị đặt bởi tiến trình khác, bộ cài sẽ kiểm tra và tải bộ cài từ URL đó. Chỉ đặt biến này khi bạn chủ động thử nghiệm với feed tin cậy. Bản phát hành nên có `.sha256` để bộ cài xác minh tệp tải về.
-- **Windows 7:** tính năng tự cập nhật cần WinHTTP hỗ trợ TLS 1.2 (thường có sau Windows Update); nếu thiếu, bộ cài bỏ qua việc kiểm tra cập nhật và vẫn cài/gỡ bình thường.
+- **Windows 7/8 cũ:** WinHTTP của Windows 7 có thể thiếu TLS 1.2 (thường có sau Windows Update / KB3140245). Khi WinHTTP lỗi ở tầng TLS/kết nối, bộ cài tự chuyển sang **TLS nội bộ (mbedTLS 2.28.8 + bộ CA gốc Mozilla nhúng sẵn)** nên tự cập nhật vẫn hoạt động; nếu cả hai đều lỗi, bộ cài bỏ qua kiểm tra cập nhật và vẫn cài/gỡ bình thường. Đồng hồ hệ thống trên máy cũ cần đúng để xác minh chứng chỉ.
 
 ## Báo cáo lỗ hổng
 

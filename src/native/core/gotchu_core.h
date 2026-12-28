@@ -76,9 +76,10 @@ struct ParagraphInfo
     bool inTable = false;
     bool isCentered = false;
     bool isBold = false;
+    bool skipped = false;
     ParagraphInfo() {}
-    ParagraphInfo(const std::wstring& t, bool table, bool centered, bool bold)
-        : text(t), inTable(table), isCentered(centered), isBold(bold) {}
+    ParagraphInfo(const std::wstring& t, bool table, bool centered, bool bold, bool skip = false)
+        : text(t), inTable(table), isCentered(centered), isBold(bold), skipped(skip) {}
 };
 
 struct LayoutPlan
@@ -137,8 +138,11 @@ std::wstring normalizeQuotes(const std::wstring& input, int& count);
 std::wstring normalizeAmpersands(const std::wstring& input, int& count);
 std::wstring normalizeCommaBeforeVa(const std::wstring& input, int& count);
 std::wstring normalizeNumericRanges(const std::wstring& input, int& count);
-NormalizeResult normalizeText(const std::wstring& input, StandardId standard);
-NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard);
+NormalizeResult normalizeText(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms = {});
+NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms = {});
+// Từ điển bảo vệ: mỗi dòng một từ/cụm; bỏ qua dòng trống, dòng bắt đầu bằng '#'; cắt khoảng trắng; bỏ trùng (không phân biệt hoa/thường).
+std::vector<std::wstring> parseProtectedTerms(const std::wstring& text);
+std::wstring joinProtectedTerms(const std::vector<std::wstring>& terms);
 
 // ---------------- Diff ----------------
 std::vector<Hunk> hunkDiff(const std::wstring& oldText, const std::wstring& newText);

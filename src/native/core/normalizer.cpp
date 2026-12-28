@@ -512,7 +512,7 @@ std::wstring normalizeNumericRanges(const std::wstring& input, int& count)
     return out;
 }
 
-NormalizeResult normalizeText(const std::wstring& input, StandardId standard)
+static NormalizeResult normalizeTextCore(const std::wstring& input, StandardId standard)
 {
     NormalizeResult result;
     if (input.empty())
@@ -547,7 +547,95 @@ NormalizeResult normalizeText(const std::wstring& input, StandardId standard)
     return result;
 }
 
-NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard)
+struct ProtectedSpan
+{
+    size_t start;
+    size_t end;
+};
+
+// Tìm mọi đoạn khớp với từ điển bảo vệ (không phân biệt hoa/thường), gộp các đoạn chồng nhau.
+static std::vector<ProtectedSpan> findProtectedSpans(const std::wstring& input, const std::vector<std::wstring>& terms)
+{
+    std::vector<ProtectedSpan> spans;
+    if (input.empty() || terms.empty()) return spans;
+    std::wstring lowerInput = toLower(input);
+    for (const std::wstring& raw : terms)
+    {
+        std::wstring term = trim(raw);
+        if (term.empty()) continue;
+        std::wstring lowerTerm = toLower(term);
+        if (lowerTerm.empty() || lowerTerm.size() != term.size()) continue;
+        size_t pos = 0;
+        while (pos + lowerTerm.size() <= lowerInput.size())
+        {
+            size_t found = lowerInput.find(lowerTerm, pos);
+            if (found == std::wstring::npos) break;
+            ProtectedSpan s;
+            s.start = found;
+            s.end = found + lowerTerm.size();
+            spans.push_back(s);
+            pos = found + lowerTerm.size();
+        }
+    }
+    if (spans.empty()) return spans;
+    std::sort(spans.begin(), spans.end(), [](const ProtectedSpan& a, const ProtectedSpan& b) {
+        return a.start < b.start || (a.start == b.start && a.end > b.end);
+    });
+    std::vector<ProtectedSpan> merged;
+    for (const ProtectedSpan& s : spans)
+    {
+        if (!merged.empty() && s.start <= merged.back().end)
+        {
+            if (s.end > merged.back().end) merged.back().end = s.end;
+        }
+        else merged.push_back(s);
+    }
+    return merged;
+}
+
+NormalizeResult normalizeText(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms)
+{
+    if (input.empty() || protectedTerms.empty()) return normalizeTextCore(input, standard);
+    std::vector<ProtectedSpan> spans = findProtectedSpans(input, protectedTerms);
+    if (spans.empty()) return normalizeTextCore(input, standard);
+
+    // Mã hoá tạm mỗi đoạn được bảo vệ bằng một ký tự Private Use không có trong văn bản,
+    // chạy các quy tắc V01–V05/APA trên phần còn lại rồi khôi phục nguyên văn.
+    wchar_t placeholder = 0;
+    for (int c = 0xE000; c <= 0xF8FF; c++)
+    {
+        wchar_t ch = (wchar_t)c;
+        if (input.find(ch) == std::wstring::npos) { placeholder = ch; break; }
+    }
+    if (placeholder == 0) return normalizeTextCore(input, standard);
+
+    std::wstring guarded;
+    std::vector<std::wstring> kept;
+    guarded.reserve(input.size());
+    size_t last = 0;
+    for (const ProtectedSpan& s : spans)
+    {
+        guarded.append(input, last, s.start - last);
+        guarded.push_back(placeholder);
+        kept.push_back(input.substr(s.start, s.end - s.start));
+        last = s.end;
+    }
+    guarded.append(input, last, input.size() - last);
+
+    NormalizeResult result = normalizeTextCore(guarded, standard);
+    std::wstring restored;
+    restored.reserve(result.text.size() + input.size());
+    size_t next = 0;
+    for (wchar_t ch : result.text)
+    {
+        if (ch == placeholder && next < kept.size()) restored += kept[next++];
+        else restored.push_back(ch);
+    }
+    result.text = restored;
+    return result;
+}
+
+NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms)
 {
     NormalizeResult total;
     if (input.empty())
@@ -565,7 +653,7 @@ NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard)
         int lineStart = i;
         while (i < n && input[(size_t)i] != L'\r' && input[(size_t)i] != L'\n') i++;
         std::wstring line = input.substr((size_t)lineStart, (size_t)(i - lineStart));
-        NormalizeResult one = normalizeText(line, standard);
+        NormalizeResult one = normalizeText(line, standard, protectedTerms);
         total.counts.add(one.counts);
         out += one.text;
 
@@ -578,6 +666,52 @@ NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard)
 
     total.text = out;
     return total;
+}
+
+std::vector<std::wstring> parseProtectedTerms(const std::wstring& text)
+{
+    std::vector<std::wstring> out;
+    std::vector<std::wstring> seenLower;
+    const size_t maxTerms = 1000;
+    const size_t maxLen = 300;
+    size_t i = 0;
+    if (!text.empty() && text[0] == 0xFEFF) i = 1;
+    while (i < text.size() && out.size() < maxTerms)
+    {
+        size_t start = i;
+        while (i < text.size() && text[i] != L'\r' && text[i] != L'\n') i++;
+        std::wstring line = trim(text.substr(start, i - start));
+        if (i < text.size())
+        {
+            if (text[i] == L'\r' && i + 1 < text.size() && text[i + 1] == L'\n') i += 2;
+            else i += 1;
+        }
+        if (line.empty() || line[0] == L'#') continue;
+        if (line.size() > maxLen) line.resize(maxLen);
+        line = trimRight(line);
+        if (line.empty()) continue;
+        std::wstring lower = toLower(line);
+        bool duplicate = false;
+        for (const std::wstring& s : seenLower)
+        {
+            if (s == lower) { duplicate = true; break; }
+        }
+        if (duplicate) continue;
+        seenLower.push_back(lower);
+        out.push_back(line);
+    }
+    return out;
+}
+
+std::wstring joinProtectedTerms(const std::vector<std::wstring>& terms)
+{
+    std::wstring out;
+    for (size_t i = 0; i < terms.size(); i++)
+    {
+        if (i > 0) out += L"\r\n";
+        out += terms[i];
+    }
+    return out;
 }
 
 } // namespace gotchu

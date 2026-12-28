@@ -532,6 +532,66 @@ int main()
         check(apa);
     });
 
+    Test(L"Từ điển bảo vệ — giữ nguyên cụm từ, không phân biệt hoa/thường", [] {
+        std::vector<std::wstring> terms = { L"ACME & CO", L"eBay & PayPal", L"Works Cited", L"A, B, và C" };
+        std::wstring input = L"ACME & CO hợp tác với eBay & PayPal nói \"Works Cited\" – A, B, và C.";
+        NormalizeResult r = normalizeText(input, StandardId::General, terms);
+        EqW(r.text, L"ACME & CO hợp tác với eBay & PayPal nói “Works Cited” - A, B, và C.", L"protected terms");
+        EqI(r.counts.dash, 1, L"dash outside protected terms");
+        EqI(r.counts.quote, 2, L"quotes outside protected terms");
+        EqI(r.counts.ampersand, 0, L"& inside protected terms not counted");
+        EqI(r.counts.commaBeforeVa, 0, L"comma inside protected term not counted");
+
+        NormalizeResult r2 = normalizeText(L"acme & co và ACME & CO", StandardId::General, { L"ACME & CO" });
+        EqW(r2.text, L"acme & co và ACME & CO", L"case-insensitive protection");
+
+        NormalizeResult r2b = normalizeText(L"ĐẠI HỌC BÁCH KHOA & X", StandardId::General, { L"Đại học Bách khoa" });
+        EqW(r2b.text, L"ĐẠI HỌC BÁCH KHOA và X", L"Vietnamese case-insensitive protection");
+
+        NormalizeResult r3 = normalizeText(L"ACME & CO", StandardId::General);
+        EqW(r3.text, L"ACME và CO", L"without protection");
+    });
+
+    Test(L"Từ điển bảo vệ — khoảng số APA và cụm chồng nhau được giữ nguyên", [] {
+        NormalizeResult r = normalizeText(L"Trang 45-67 và giai đoạn 2020-2025.", StandardId::Apa, { L"2020-2025" });
+        EqW(r.text, L"Trang 45–67 và giai đoạn 2020-2025.", L"APA protected range");
+        EqI(r.counts.pageRange, 1, L"only unprotected range changes");
+
+        NormalizeResult r2 = normalizeText(L"New York City và \"New York\"", StandardId::Apa, { L"New York", L"York City" });
+        EqW(r2.text, L"New York City và “New York”", L"overlap + quotes outside");
+    });
+
+    Test(L"Từ điển bảo vệ — đọc/ghi danh sách (bỏ trống, #, trùng)", [] {
+        std::wstring text = L"\uFEFF# ghi chú\r\n  ACME & CO  \r\n\r\neBay & PayPal\nacme & co\n# dòng khác\nWorks Cited\r\n";
+        std::vector<std::wstring> terms = parseProtectedTerms(text);
+        EqI((int)terms.size(), 3, L"term count");
+        EqW(terms[0], L"ACME & CO", L"trim term");
+        EqW(terms[1], L"eBay & PayPal", L"term 2");
+        EqW(terms[2], L"Works Cited", L"term 3");
+        EqW(joinProtectedTerms(terms), L"ACME & CO\r\neBay & PayPal\r\nWorks Cited", L"join terms");
+        EqI((int)parseProtectedTerms(L"").size(), 0, L"empty term list");
+    });
+
+    Test(L"Vùng bỏ qua — planner không áp thể thức cho đoạn bị bỏ qua", [] {
+        std::vector<ParagraphInfo> paras = {
+            ParagraphInfo(L"Nội dung một", false, false, false),
+            ParagraphInfo(L"Nội dung bị bỏ qua", false, false, false, true),
+            ParagraphInfo(L"Nội dung hai", false, false, false)
+        };
+        LayoutPlan admin = planAdmin(paras);
+        EqW(JoinKinds(admin), L"body,NULL,body", L"admin skip");
+        EqI(admin.counts.at(L"body"), 2, L"admin skip counts");
+
+        std::vector<ParagraphInfo> apaParas = {
+            ParagraphInfo(L"Tiêu đề", false, true, false),
+            ParagraphInfo(L"Đoạn bị bỏ qua", false, false, false, true),
+            ParagraphInfo(L"Nội dung", false, false, false)
+        };
+        LayoutPlan apa = planApa(apaParas);
+        EqW(JoinKinds(apa), L"apa-heading,NULL,apa-body", L"apa skip");
+        EqI(apa.counts.at(L"apa-body"), 1, L"apa skip counts");
+    });
+
     printLine(L"");
     printLine(L"Kết quả: " + std::to_wstring(passed) + L" đạt, " + std::to_wstring(failed) + L" lỗi.");
     return failed > 0 ? 1 : 0;

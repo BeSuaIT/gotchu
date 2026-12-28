@@ -43,6 +43,7 @@ const Entry kEntries[] = {
     { L"err.position_mismatch", L"Không xác định được đúng vị trí ký tự cần sửa trong đoạn văn (có thể do field, content control hoặc theo dõi thay đổi). Gọt Chữ chưa thay đổi tài liệu của bạn.", L"Could not verify the exact character positions in a paragraph (possibly due to fields, content controls or tracked changes). Gọt Chữ has not changed your document." },
     { L"err.apply_generic", L"Không thể áp dụng thay đổi vào tài liệu. Tài liệu có thể đang được bảo vệ, chỉ đọc hoặc có nội dung đặc biệt. Chi tiết: {0}", L"Could not apply the changes to the document. The document may be protected, read-only or contain special content. Details: {0}" },
     { L"err.pending_revisions", L"Tài liệu đang có thay đổi chưa được duyệt (Track Changes). Hãy duyệt (Accept) hoặc từ chối (Reject) các thay đổi đó trong thẻ Review trước khi Gọt tiếp.", L"This document has unaccepted tracked changes. Accept or reject them on the Review tab before running Gọt Chữ again." },
+    { L"err.all_skipped", L"Tất cả đoạn trong phạm vi đã chọn đều bị bỏ qua (tô nền vàng / bookmark gotchu_skip) — không có gì để Gọt.", L"All paragraphs in the selected scope are skipped (yellow highlight / gotchu_skip bookmark) — nothing to normalize." },
 
     // --- ghi chú của WordAdapter ---
     { L"note.header_footer_present", L"Header/footer đang có nội dung nên Gọt Chữ giữ nguyên, không tự thêm số trang để tránh trùng hoặc ghi đè.", L"The document already has header/footer content, so Gọt Chữ leaves it unchanged and does not add a page number to avoid duplicates or overwriting." },
@@ -81,6 +82,7 @@ const Entry kEntries[] = {
     { L"result.undo_grouped_tracked", L"Đã ghi thay đổi thành revision — duyệt trong thẻ Review. Ctrl+Z hoàn tác toàn bộ lần Gọt này.", L"Changes were recorded as revisions — review them on the Review tab. Press Ctrl+Z to undo this entire run." },
     { L"result.undo_not_grouped_tracked", L"Đã ghi thay đổi thành revision — duyệt trong thẻ Review. Lưu ý: lần Gọt này chưa gom được vào một bước hoàn tác.", L"Changes were recorded as revisions — review them on the Review tab. Note: this run could not be grouped into a single undo step." },
     { L"result.nothing_written", L"Không có thay đổi nào được ghi vào tài liệu.", L"No changes were written to the document." },
+    { L"result.skipped", L"Đã bỏ qua {0} đoạn được tô nền vàng hoặc đánh dấu bookmark gotchu_skip — không sửa ký tự hay thể thức.", L"Skipped {0} paragraphs marked with yellow highlight or the gotchu_skip bookmark — no text or layout changes." },
 
     // --- hộp thoại tùy chọn ---
     { L"options.window_title", L"Gọt Chữ — Tùy chọn & Xem trước", L"Gọt Chữ — Options & Preview" },
@@ -99,6 +101,10 @@ const Entry kEntries[] = {
     { L"options.check_layout", L"Áp dụng thể thức trình bày (NĐ 30 / APA 7)", L"Apply layout formatting (Decree 30 / APA 7)" },
     { L"options.check_track", L"Theo dõi thay đổi (Track Changes)", L"Track changes (record as revisions)" },
     { L"options.track_hint", L"Bật: ghi thay đổi thành revision của Word để duyệt Accept/Reject trong thẻ Review; trạng thái Track Changes được khôi phục sau khi Gọt.", L"On: record changes as Word revisions to accept/reject on the Review tab; Track Changes is restored afterwards." },
+    { L"options.skip_label", L"BỎ QUA (không sửa ký tự/thể thức)", L"SKIP (no text or layout changes)" },
+    { L"options.check_skip_yellow", L"Bỏ qua đoạn tô nền vàng", L"Skip yellow-highlighted paragraphs" },
+    { L"options.check_skip_bookmark", L"Bỏ qua đoạn có bookmark gotchu_skip", L"Skip paragraphs with bookmark gotchu_skip" },
+    { L"options.protected_label", L"TỪ ĐIỂN BẢO VỆ — mỗi dòng một từ/cụm luôn giữ nguyên (không phân biệt hoa/thường; # = ghi chú)", L"PROTECTED TERMS — one word/phrase per line, kept unchanged (case-insensitive; # = comment)" },
     { L"options.info_label", L"CHUẨN NÀY LÀM GÌ?", L"WHAT THIS STANDARD DOES" },
     { L"options.auto.line1", L"Tự động nhận diện theo dấu hiệu trong văn bản (có thể chọn tay nếu muốn):", L"Auto-detects from signals in the text (you can also pick a standard manually):" },
     { L"options.auto.admin", L"• Hành chính / hồ sơ dự án: Quốc hiệu, “Số:”, “Kính gửi:”, “Nơi nhận:”, tên loại văn bản…", L"• Administrative / project documents: national header, “Số:”, “Kính gửi:”, “Nơi nhận:”, document type…" },
@@ -120,6 +126,8 @@ const Entry kEntries[] = {
     { L"preview.standard_manual", L"Chuẩn áp dụng: {0} (chọn tay)", L"Standard: {0} (manual)" },
     { L"preview.scope", L"Phạm vi: {0} · {1} đoạn.", L"Scope: {0} · {1} paragraphs." },
     { L"preview.track_on", L"Theo dõi thay đổi: BẬT — các thay đổi sẽ được ghi thành revision của Word để duyệt Accept/Reject.", L"Track changes: ON — changes will be recorded as Word revisions for Accept/Reject review." },
+    { L"preview.skipped", L"Bỏ qua: {0} đoạn (tô nền vàng / bookmark gotchu_skip).", L"Skipped: {0} paragraphs (yellow highlight / gotchu_skip bookmark)." },
+    { L"preview.protected", L"Từ điển bảo vệ: {0} từ/cụm luôn giữ nguyên.", L"Protected terms: {0} words/phrases kept unchanged." },
     { L"preview.signals", L"Dấu hiệu: {0}.", L"Signals: {0}." },
     { L"preview.no_signals", L"Dấu hiệu: không có dấu hiệu hành chính/học thuật rõ ràng — dùng Quy định chung.", L"Signals: no clear administrative or academic signals — using General rules." },
     { L"preview.text_prefix", L"Ký tự & dấu câu: ", L"Characters & punctuation: " },

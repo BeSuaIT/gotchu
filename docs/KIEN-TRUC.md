@@ -2,7 +2,7 @@
 
 ## 1. Tổng quan
 
-Gọt Chữ 2.1 là bộ công cụ **native C++ / Win32** cho Microsoft Word, gồm:
+Gọt Chữ 2.2 là bộ công cụ **native C++ / Win32** cho Microsoft Word, gồm:
 
 - **COM Add-in native** (một DLL cho Word 32-bit, một DLL cho Word 64-bit) — không dùng .NET Framework, không dùng Office PIAs;
 - **bộ cài native một tệp** `Gotchu-Setup-<version>.exe` (Win32 x86, static CRT) nhúng sẵn cả hai DLL, tự cập nhật qua GitHub Releases;
@@ -46,6 +46,7 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 - **Ribbon tương thích Word 2007:** dùng namespace `http://schemas.microsoft.com/office/2006/01/customui`, ảnh nút qua `loadImage="LoadImage"` + `image="icon-32.png"` (Word 2007 dùng `loadImage`; Word 2010+ vẫn hỗ trợ). `GetImage` vẫn được cài để tương thích ngược.
 - **Word 2007 và UndoRecord:** `UndoRecord` chỉ có từ Word 2010. `WordAdapter` thử lấy `app.UndoRecord`; nếu Word không hỗ trợ (DISP_E_UNKNOWNNAME/…) thì vẫn tiếp tục ghi bình thường và đánh dấu `UndoGrouped = false` để hộp thoại Kết quả hiển thị ghi chú.
 - **Theo dõi thay đổi (Track Changes):** nút `btnToggleTrack` (và checkbox trong Tùy chọn) bật chế độ ghi revision. `WordAdapter::apply` đọc trước `Document.TrackRevisions`/`TrackFormatting`, bật chúng trong lúc ghi (chỉ khi tài liệu không bị bảo vệ) và khôi phục đúng trạng thái cũ bằng `TrackGuard` (RAII, kể cả khi lỗi giữa chừng). Tài liệu đang có revision chưa duyệt (`Document.Revisions.Count > 0`) bị chặn ngay ở `readSnapshot` với thông báo yêu cầu Accept/Reject trước. `TrackRevisions`, `TrackFormatting`, `Revisions` đều có trong Word Object Model từ Word 2007.
+- **Từ điển bảo vệ & vùng bỏ qua:** `core/normalizer.cpp` tìm các vùng khớp với danh sách bảo vệ (không phân biệt hoa/thường, gộp chồng lấn), thay tạm mỗi vùng bằng một ký tự Private Use không có trong văn bản, chạy V01–V05/APA trên phần còn lại rồi khôi phục nguyên văn. `WordAdapter::readSnapshot` đánh dấu `skipped` cho đoạn có `HighlightColorIndex = wdYellow (7)` hoặc bất kỳ từ nào màu vàng khi đoạn tô nhiều màu (`wdUndefined = 9999999`), hoặc giao với bookmark `gotchu_skip` (`gotchu-skip` cũng được nhận). Đoạn bị bỏ qua: không đưa vào `processableText` (nhận diện chuẩn), không sửa ký tự, planner gán style `nullptr` (không áp thể thức), phông nền được đặt theo từng đoạn (không đặt lên toàn bộ `Content.Font`) để đoạn bỏ qua/bảng không bị đổi phông. Nếu mọi đoạn đều bị bỏ qua → `err.all_skipped`.
 - **Bộ cài native x86:** chạy được trên Windows 32-bit và 64-bit; dùng `KEY_WOW64_64KEY`/`KEY_WOW64_32KEY` để ghi đúng cả hai view registry. Không phụ thuộc .NET/VC++ Runtime (liên kết static CRT `/MT`).
 - **TLS nội bộ dự phòng:** bộ cài thử HTTPS bằng WinHTTP trước; nếu WinHTTP lỗi ở tầng TLS/kết nối (ví dụ Windows 7 chưa có TLS 1.2 — mã 12175), bộ cài tự thử lại bằng **mbedTLS 2.28.8** (mã nguồn trong `third_party/mbedtls/`) + bộ chứng chỉ CA gốc Mozilla nhúng trong resource (`cacert.pem`). Nhờ vậy tự cập nhật không phụ thuộc TLS của Windows và chạy được trên Windows 7/8 cũ, không cần cài KB3140245.
 - **Phiên bản:** `src/native/version.h` (dùng cho add-in, bộ cài, resource và script build/package/install).
@@ -54,18 +55,18 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 
 | Tệp | Vai trò |
 | --- | --- |
-| `src/native/version.h` | Phiên bản dùng chung (2.1.0) + macro cho RC/C++. |
+| `src/native/version.h` | Phiên bản dùng chung (2.2.0) + macro cho RC/C++. |
 | `src/native/core/text_util.h` | Phân loại ký tự Unicode (chữ, số, khoảng trắng, dấu kết hợp), chuẩn hóa hoa/thường, trim, `formatString`. |
-| `src/native/core/gotchu_core.h` | Kiểu dữ liệu: `StandardId`, `Counts`, `Hunk`, `ParagraphStyle`, `ParagraphInfo`, `LayoutPlan`, `NormalizeResult`, `DetectionResult`, `PageLayoutSpec`. |
-| `src/native/core/normalizer.cpp` | V01–V05 & APA: gạch dài, nháy cong (máy trạng thái), `&` → “và”, bỏ phẩy trước “và”, khoảng số en dash, bảo vệ số điện thoại; `normalizeText`, `normalizeBlock`. |
+| `src/native/core/gotchu_core.h` | Kiểu dữ liệu: `StandardId`, `Counts`, `Hunk`, `ParagraphStyle`, `ParagraphInfo` (có cờ `skipped`), `LayoutPlan`, `NormalizeResult`, `DetectionResult`, `PageLayoutSpec`; khai báo `normalizeText/normalizeBlock` có `protectedTerms`, `parseProtectedTerms`, `joinProtectedTerms`. |
+| `src/native/core/normalizer.cpp` | V01–V05 & APA: gạch dài, nháy cong (máy trạng thái), `&` → “và”, bỏ phẩy trước “và”, khoảng số en dash, bảo vệ số điện thoại; **Từ điển bảo vệ** (vùng khớp không phân biệt hoa/thường → ký tự Private Use → khôi phục nguyên văn); `normalizeText`, `normalizeBlock`, `parseProtectedTerms`, `joinProtectedTerms`.
 | `src/native/core/diff.cpp` | Myers diff theo ký tự → `std::vector<Hunk>`. |
 | `src/native/core/detector.cpp` | `foldVietnamese` (FoldStringW + bỏ dấu kết hợp + đ→d), nhận diện heuristic `General`/`Admin`/`Apa` theo điểm tín hiệu. |
-| `src/native/core/format_planner.cpp` | `cleanText`, `matchKey`, `planAdmin`, `planApa`, `PageLayoutSpec::forStandard`, nhãn tiếng Việt. |
+| `src/native/core/format_planner.cpp` | `cleanText`, `matchKey`, `planAdmin`, `planApa`, `PageLayoutSpec::forStandard`, nhãn tiếng Việt; đoạn `inTable`/`skipped` nhận style `nullptr` và không được tính vào counts. |
 | `src/native/addin/com_interfaces.h` | Định nghĩa `IDTExtensibility2` (dual, IID B65AD801…), `IRibbonExtensibility` (dual, IID 000C0396…), `IPictureDisp` IID, hằng enum. |
 | `src/native/addin/dispatch.h/.cpp` | Helper late binding: `Var` (RAII VARIANT), `getProp`, `putProp`, `call`, `invokeDirect`; xử lý `DISPID_PROPERTYPUT`, `EXCEPINFO`, chuyển kiểu. |
-| `src/native/addin/addin.cpp` | COM object `GotchuAddIn` (IUnknown, IDispatch callbacks, IDTExtensibility2, IRibbonExtensibility), class factory, `DllGetClassObject`, `DllCanUnloadNow`, nạp PNG → `IPictureDisp` bằng GDI+, điều phối hành động ribbon; đọc/ghi thiết lập `TrackChanges` trong `HKCU\Software\BeSuaIT\Gotchu`, đồng bộ nút ribbon ↔ Tùy chọn ↔ thanh trạng thái. |
-| `src/native/addin/word_adapter.h/.cpp` | Đọc snapshot tài liệu (chặn nếu đang có revision chưa duyệt), lập kế hoạch, kiểm tra toạ độ (fail-closed), ghi trong `UndoRecord`, định dạng đoạn/trang/header số trang; hỗ trợ Word 2007 không có UndoRecord; `TrackGuard` bật/khôi phục `TrackRevisions` + `TrackFormatting` khi ghi revision và đếm revision sau khi ghi. |
-| `src/native/addin/dialogs.h/.cpp` | Dialog **Kết quả** (tóm tắt, khối Track Changes + footer theo trạng thái revision/undo) và **Tùy chọn & Xem trước** (checkbox Theo dõi thay đổi, gợi ý, dòng cảnh báo trong phần xem trước). |
+| `src/native/addin/addin.cpp` | COM object `GotchuAddIn` (IUnknown, IDispatch callbacks, IDTExtensibility2, IRibbonExtensibility), class factory, `DllGetClassObject`, `DllCanUnloadNow`, nạp PNG → `IPictureDisp` bằng GDI+, điều phối hành động ribbon; đọc/ghi thiết lập `TrackChanges`, `SkipYellowHighlight`, `SkipBookmark` trong `HKCU\Software\BeSuaIT\Gotchu`, đọc/ghi `%LOCALAPPDATA%\Gotchu\protected-terms.txt`, đồng bộ nút ribbon ↔ Tùy chọn ↔ thanh trạng thái. |
+| `src/native/addin/word_adapter.h/.cpp` | Đọc snapshot tài liệu (chặn nếu đang có revision chưa duyệt; đánh dấu đoạn bỏ qua theo tô vàng / bookmark; tạo `processableText`), lập kế hoạch, kiểm tra toạ độ (fail-closed), ghi trong `UndoRecord`, định dạng đoạn/trang/header số trang (phông nền theo từng đoạn); hỗ trợ Word 2007 không có UndoRecord; `TrackGuard` bật/khôi phục `TrackRevisions` + `TrackFormatting` khi ghi revision và đếm revision sau khi ghi. |
+| `src/native/addin/dialogs.h/.cpp` | Dialog **Kết quả** (tóm tắt, khối Track Changes, dòng đoạn bỏ qua, footer theo trạng thái revision/undo) và **Tùy chọn & Xem trước** (checkbox Theo dõi thay đổi, 2 checkbox bỏ qua, ô Từ điển bảo vệ nhiều dòng; xem trước tôn trọng từ điển bảo vệ + đoạn bỏ qua; lưu từ điển/tùy chọn bỏ qua khi đóng). |
 | `src/native/addin/localization.h/.cpp` | Bảng chuỗi vi/en cho add-in, `applyFromRegistry` (`GOTCHU_LANG` → registry → ngôn ngữ Windows), dịch ghi chú/lý do nhận diện. |
 | `src/native/addin/log.cpp` | Ghi `%LOCALAPPDATA%\Gotchu\addin.log` (tối đa 128 KB, không ghi nội dung tài liệu). |
 | `src/native/addin/resources/` | `ribbon.xml`, `ribbon.en.xml` (namespace 2006/01, `loadImage`), `icon-16/32/64.png`, `icon.ico`. |
@@ -80,7 +81,7 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 | `third_party/mbedtls/` | Mã nguồn mbedTLS 2.28.8 (Apache-2.0/GPL-2.0-or-later; dùng Apache-2.0) — chỉ dùng khi build bộ cài (static lib `mbedtls.lib`), không đưa vào add-in. |
 | `src/native/setup/setup_strings.cpp` | Chuỗi giao diện bộ cài vi/en (gồm mô tả lỗi WinHTTP/TLS/HTTP kèm mã). |
 | `src/native/setup/setup.rc`, `setup.manifest` | Icon, manifest (asInvoker, Common Controls 6, DPI aware, supportedOS Win7–Win11), nhúng payload x86/x64, CA bundle, version info. |
-| `src/native/tests/tests.cpp` | 40 kiểm thử lõi C++ (port 1-1 từ bộ kiểm thử C# trước đây). |
+| `src/native/tests/tests.cpp` | 44 kiểm thử lõi C++ (port 40 kiểm thử C# trước đây + 4 kiểm thử Từ điển bảo vệ/vùng bỏ qua). |
 | `scripts/build.ps1` | Tìm MSVC qua `vswhere`/`vcvarsall.bat`, dựng tests + add-in x86/x64 (rc + cl). `-CoreOnly` chỉ dựng tests. |
 | `scripts/build-setup.ps1` | Gọi `build.ps1`, dựng `Gotchu-Setup-<version>.exe` + `.sha256`. |
 | `scripts/test.ps1` | Chạy `dist\Gotchu.Tests.exe`. |
@@ -103,10 +104,12 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 - Cùng một ngôn ngữ được dùng cho ribbon XML và toàn bộ chuỗi trong hộp thoại Kết quả, Tùy chọn, thông báo lỗi/trạng thái. Ghi chú thể thức từ core được dịch sang tiếng Anh khi UI là tiếng Anh.
 - Bộ cài chọn ngôn ngữ trước khi cài và ghi vào registry; khi chạy lại bộ cài, ngôn ngữ đã lưu được chọn sẵn.
 
-### 3.2b. Thiết lập `TrackChanges`
+### 3.2b. Thiết lập & dữ liệu cục bộ
 
 - Khóa `HKCU\Software\BeSuaIT\Gotchu\TrackChanges` (`"1"` = bật, thiếu/`"0"` = tắt). Add-in đọc khóa này trong `OnConnection` và `GetCustomUI` (mỗi lần nạp Word).
 - Bật/tắt bằng nút `btnToggleTrack` trên tab **Gọt Chữ** (`OnToggle` → `setTrackChanges`) hoặc checkbox trong **Tùy chọn & Xem trước** khi bấm **Áp dụng**; cả hai ghi registry, gọi `IRibbonUI.Invalidate` và cập nhật `Application.StatusBar` (thêm “Theo dõi thay đổi: bật”).
+- `SkipYellowHighlight` / `SkipBookmark` (`"1"`/`"0"`, thiếu khóa = bật) lưu tùy chọn bỏ qua đoạn tô vàng / bookmark; đọc trong `loadAppSettings()` (cùng lúc với `TrackChanges`) và ghi khi đóng hộp thoại Tùy chọn nếu giá trị thay đổi.
+- `%LOCALAPPDATA%\Gotchu\protected-terms.txt` (UTF-8 có BOM, mỗi dòng một từ/cụm, dòng `#` là ghi chú): đọc bằng `parseProtectedTerms`, ghi bằng `saveProtectedTermsFile` (bỏ trùng không phân biệt hoa/thường). Từ điển + tùy chọn bỏ qua được lưu khi hộp thoại Tùy chọn đóng (kể cả **Đóng**/Esc), không phụ thuộc việc bấm **Áp dụng**.
 
 ### 3.3. Các nút ribbon
 
@@ -116,36 +119,37 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 | `btnGeneral` / `btnAdmin` / `btnApa` | `OnAction` | `wd::apply` với chuẩn cố định; layout=true cho Admin/Apa, false cho General → Kết quả. |
 | `btnToggleSelection`, `btnHomeSelection` | `OnToggle(control, pressed)` | Gán `g_useSelection`; gọi `IRibbonUI.Invalidate` (qua IDispatch) để đồng bộ hai nút; cập nhật `Application.StatusBar`. |
 | `btnToggleTrack` | `OnToggle(control, pressed)` | Gán `g_trackChanges`, ghi `TrackChanges` vào registry, `Invalidate` ribbon, cập nhật thanh trạng thái. `GetPressed` trả trạng thái nút. |
-| `btnOptions`, `btnHomeOptions` | `OnAction` | Mở dialog Tùy chọn (chỉ đọc Word; checkbox Theo dõi thay đổi lấy trạng thái ban đầu từ `g_trackChanges`). Nếu người dùng bấm Áp dụng: đồng bộ `g_useSelection` + `g_trackChanges` (ghi registry), gọi `wd::apply(..., trackChanges)` → Kết quả. |
+| `btnOptions`, `btnHomeOptions` | `OnAction` | Mở dialog Tùy chọn (ban đầu chỉ đọc Word; checkbox Theo dõi thay đổi lấy trạng thái từ `g_trackChanges`, Từ điển bảo vệ + 2 checkbox bỏ qua lấy từ `g_protectedTerms`/`g_skipYellow`/`g_skipBookmark`). Khi đóng dialog (kể cả Đóng/Hủy): lưu lại từ điển + tùy chọn bỏ qua nếu đổi. Nếu bấm Áp dụng: đồng bộ `g_useSelection` + `g_trackChanges` (ghi registry), gọi `wd::apply(..., trackChanges, skip, protectedTerms)` → Kết quả. |
 | `btnRules`, `btnGuide`, `btnIssues` | `OnAction` | `ShellExecuteW` mở URL GitHub. |
 
 ### 3.4. `WordAdapter` — đọc trước, kiểm tra, ghi sau (IDispatch late binding)
 
 Mọi lời gọi Word đều qua `disp::getProp/putProp/call` (IDispatch `GetIDsOfNames` + `Invoke`). Không dùng PIAs.
 
-1. `readSnapshot(app, useSelection, includeLayoutInfo)`:
+1. `readSnapshot(app, useSelection, includeLayoutInfo, skip)`:
    - Lấy `ActiveDocument` (báo lỗi nếu chưa có tài liệu).
    - Kiểm tra `doc.Revisions.Count`: nếu > 0 → ném `err.pending_revisions` (yêu cầu Accept/Reject trong thẻ Review trước), áp dụng cho cả Gọt nhanh, Gọt theo chuẩn, Xem trước và Áp dụng.
+   - Nếu `skip.bookmark`: duyệt `doc.Bookmarks`, lấy các khoảng `[Start, End)` của bookmark tên `gotchu_skip` (không phân biệt hoa/thường; nhận thêm `gotchu-skip`). Nếu `skip.yellowHighlight`: đọc `range.HighlightColorIndex` mỗi đoạn (`7` = `wdYellow`; nếu `9999999` = `wdUndefined` thì duyệt `range.Words` tìm từ có màu vàng).
    - Nếu dùng vùng chọn: kiểm tra `Selection.StoryType` = `wdMainTextStory` (1), `Selection.Type` ≠ `wdSelectionIP` (1) và văn bản không rỗng; đọc `Selection.Paragraphs`; ngược lại đọc `doc.Paragraphs`.
-   - Mỗi đoạn: `range.Text` (bỏ `\r\n\a` cuối), `range.Start`; nếu cần layout: `range.Information(12)` (trong bảng), `paragraph.Format.Alignment`, `range.Font.Bold`.
-2. Lập kế hoạch văn bản: `normalizeText` + `hunkDiff`; cộng `Counts`; tạo `ParagraphInfo` cho `planAdmin`/`planApa`.
+   - Mỗi đoạn: `range.Text` (bỏ `\r\n\a` cuối), `range.Start`, `range.End`; `skipped` nếu tô vàng hoặc giao với bookmark bỏ qua; nếu cần layout: `range.Information(12)` (trong bảng), `paragraph.Format.Alignment`, `range.Font.Bold`. Dựng `text` (tất cả đoạn) và `processableText` (bỏ đoạn `skipped`).
+2. Lập kế hoạch văn bản: đoạn không bị bỏ qua → `normalizeText(text, standard, protectedTerms)` + `hunkDiff`; cộng `Counts`; tạo `ParagraphInfo(..., skipped)` cho `planAdmin`/`planApa`. Nếu mọi đoạn đều bị bỏ qua → `err.all_skipped`.
 3. **Kiểm tra toạ độ (fail-closed):** với từng hunk, lấy `doc.Range(pStart+start, pStart+end)` và so `Range.Text` với chuỗi cũ; lệch → dừng trước khi ghi.
 4. Quyết định trang/header trước khi ghi: chỉ khi phạm vi toàn tài liệu + chuẩn Admin/APA; đếm section; nếu 1 section và muốn số trang thì kiểm tra `Headers(1..2).Range.Text` + `Footers(1..2).Range.Text` đều trắng; có nội dung → ghi chú giữ nguyên; nhiều section → ghi chú.
 5. **Ghi trong một `UndoRecord` (nếu Word hỗ trợ):**
    - tắt `ScreenUpdating`; thử `app.UndoRecord.StartCustomRecord("Gọt Chữ")` (Word 2007: không có → bỏ qua, vẫn ghi);
    - **Theo dõi thay đổi:** nếu `trackChanges` và tài liệu không bị bảo vệ (`doc.ProtectionType == -1`), `TrackGuard::enable` đọc `TrackFormatting`, rồi đặt `TrackRevisions = true`, `TrackFormatting = true`; tài liệu bảo vệ thì bỏ qua bước này (tránh Word không cho tắt lại `TrackRevisions` sau khi bảo vệ, gây trạng thái dư);
    - văn bản: duyệt đoạn và hunk từ cuối về đầu; `Range.Text = newText` hoặc `Range.Delete()` (khi bật theo dõi, Word tạo cặp revision Insert/Delete tương ứng);
-   - thể thức: đặt phông nền `Content.Font`/`Selection.Range.Font`; duyệt `Paragraphs.Item(i)` áp `Format.*` và `Font.*` theo `ParagraphStyle` (bỏ qua đoạn trong bảng) — với `TrackFormatting = true`, Word ghi revision định dạng;
+   - thể thức: duyệt `Paragraphs.Item(i)`; với mỗi style khác `nullptr` (bỏ qua đoạn bảng & đoạn `skipped`) đặt phông nền trên `paragraph.Range.Font` (`Name`, `Size`, `Color`) rồi áp `Format.*`/`Font.*` theo `ParagraphStyle` — không đặt phông lên toàn bộ `Content.Font` để đoạn bị bỏ qua/bảng hoàn toàn không đổi phông; với `TrackFormatting = true`, Word ghi revision định dạng;
    - trang: `Section.PageSetup` (PageWidth/Height, 4 lề, Header/FooterDistance) cho mọi section;
    - header: `DifferentFirstPageHeaderFooter`; `Header.Range.Fields.Add(range, wdFieldPage=33, "", false)`; định dạng đoạn header;
    - kết thúc record; `TrackGuard::restore()` khôi phục `TrackFormatting`/`TrackRevisions` về đúng giá trị trước khi Gọt; khôi phục `ScreenUpdating`; nếu lỗi giữa chừng: đóng record, khôi phục Track (kể cả qua destructor RAII khi throw), rồi `app.Undo(1)` (khi đã ghi).
-6. `ApplySummary` trả về: counts, replacements, changed/processed paragraphs, layout counts, notes, `UndoGrouped`, `wroteChanges`, `trackRequested`, `wordTrackWasOn`, `revisionCount` (đọc `doc.Revisions.Count` sau khi ghi; -1 nếu lỗi). Nếu bật theo dõi nhưng Word không ghi revision nào → thêm ghi chú `note.track_no_revisions`.
+6. `ApplySummary` trả về: counts, replacements, changed/processed/skipped paragraphs, layout counts, notes, `UndoGrouped`, `wroteChanges`, `trackRequested`, `wordTrackWasOn`, `revisionCount` (đọc `doc.Revisions.Count` sau khi ghi; -1 nếu lỗi). Nếu bật theo dõi nhưng Word không ghi revision nào → thêm ghi chú `note.track_no_revisions`.
 
 ### 3.5. Dialog Tùy chọn & Xem trước / Kết quả
 
 - Tạo động bằng Win32 API trên dialog template rỗng; font/màu theo bảng màu Gọt Chữ; kích thước scale theo DPI; dùng chung icon `IDI_GOTCHU`.
-- **Tùy chọn:** chuẩn (Tự động / Quy định chung / Admin / APA), phạm vi (toàn bộ / vùng chọn), sửa ký tự, áp thể thức, **Theo dõi thay đổi (Track Changes)** + dòng gợi ý; panel mô tả chuẩn; **Xem trước** gọi `readSnapshot` + `normalizeBlock` + planner để hiển thị tóm tắt (thêm dòng “Theo dõi thay đổi: BẬT” nếu đang chọn) và văn bản sau Gọt (tối đa 30.000 ký tự); **Áp dụng** kiểm tra lại phạm vi rồi trả lựa chọn về `addin.cpp`.
-- **Kết quả:** tiêu đề + chuẩn đã dùng, nội dung tóm tắt (auto-detect/reasons, ký tự & dấu câu, thể thức, **THEO DÕI THAY ĐỔI** + số revision, ghi chú), footer theo trạng thái: `Ctrl+Z` (đã gom undo), nhắc revision + `Ctrl+Z` (có revision), ghi chú Word 2007 không gom undo, hoặc “Không có thay đổi nào được ghi vào tài liệu.”
+- **Tùy chọn:** chuẩn (Tự động / Quy định chung / Admin / APA), phạm vi (toàn bộ / vùng chọn), sửa ký tự, áp thể thức, **Theo dõi thay đổi (Track Changes)** + dòng gợi ý, nhóm **BỎ QUA** (2 checkbox tô nền vàng / bookmark `gotchu_skip`), panel mô tả chuẩn; cột phải: **Xem trước** (tóm tắt + văn bản sau Gọt, tối đa 30.000 ký tự; tôn trọng `parseProtectedTerms` của ô Từ điển bảo vệ và đoạn bị bỏ qua — thêm dòng “Bỏ qua: N đoạn”, “Từ điển bảo vệ: N từ/cụm”, “Theo dõi thay đổi: BẬT”), ô **TỪ ĐIỂN BẢO VỆ** nhiều dòng (mỗi dòng một từ/cụm). **Áp dụng** kiểm tra lại phạm vi rồi trả lựa chọn về `addin.cpp`; khi đóng dialog (kể cả Đóng) từ điển + tùy chọn bỏ qua được ghi lại.
+- **Kết quả:** tiêu đề + chuẩn đã dùng, nội dung tóm tắt (auto-detect/reasons, ký tự & dấu câu, thể thức, **THEO DÕI THAY ĐỔI** + số revision, ghi chú, dòng “Đã bỏ qua N đoạn…” nếu có), footer theo trạng thái: `Ctrl+Z` (đã gom undo), nhắc revision + `Ctrl+Z` (có revision), ghi chú Word 2007 không gom undo, hoặc “Không có thay đổi nào được ghi vào tài liệu.”
 
 ### 3.6. Bộ cài & tự cập nhật
 
@@ -157,9 +161,9 @@ Mọi lời gọi Word đều qua `disp::getProp/putProp/call` (IDispatch `GetID
 - **Dò Office (`install::detectOffice`):** đọc `Platform` + `VersionToReport` + `ProductReleaseIds` trong `HKLM\...\ClickToRun\Configuration` (cả 2 view) → dò `InstallRoot` của Word 16/15/14/12 → `App Paths\Winword.exe` (đọc version của WINWORD.EXE) → dò tệp `WINWORD.EXE` trong Program Files / Program Files (x86). Kết quả gồm kiến trúc (32/64-bit) và phiên bản: 12→2007, 14→2010, 15→2013, 16→2016/2019/2021/Microsoft 365 (phân biệt bằng `ProductReleaseIds` hoặc `ProductName` trong khóa Registration; không rõ thì hiển thị "2016 trở lên"). Kết quả chỉ để hiển thị; việc cài luôn ghi cả hai kiến trúc.
 - **Gỡ cài đặt (`install::uninstall`):** xóa CLSID/ProgID/Add-in ở cả hai view, xóa `Software\BeSuaIT\Gotchu`, xóa DLL và thư mục `%LOCALAPPDATA%\Gotchu`.
 - **Kiểm tra cập nhật (`updater::check`):**
-  - URL: `GOTCHU_UPDATE_FEED` nếu có, mặc định `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest`; GET bằng WinHTTP với `User-Agent: Gotchu-Setup/2.1.0`, `Accept: application/vnd.github+json`, TLS 1.2 (kèm TLS 1.1/1.0), tự theo redirect. Lỗi kết nối được mô tả kèm mã (ví dụ 12175 → lỗi bảo mật TLS/SSL + hướng dẫn KB3140245 cho Windows 7; 12029 → không kết nối được; HTTP 403 → kèm lý do và trường `message` của GitHub nếu có).
+  - URL: `GOTCHU_UPDATE_FEED` nếu có, mặc định `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest`; GET bằng WinHTTP với `User-Agent: Gotchu-Setup/2.2.0`, `Accept: application/vnd.github+json`, TLS 1.2 (kèm TLS 1.1/1.0), tự theo redirect. Lỗi kết nối được mô tả kèm mã (ví dụ 12175 → lỗi bảo mật TLS/SSL + hướng dẫn KB3140245 cho Windows 7; 12029 → không kết nối được; HTTP 403 → kèm lý do và trường `message` của GitHub nếu có).
   - **Fallback TLS nội bộ:** với URL `https://`, nếu WinHTTP lỗi không phải lỗi HTTP (ví dụ 12175 trên Windows 7 chưa có TLS 1.2, lỗi chứng chỉ, kết nối), `httpGet`/`httpDownload` gọi lại `tlsclient` (mbedTLS 2.28.8 + CA bundle nhúng, TLS 1.2, SNI + kiểm tra hostname, redirect). Biến môi trường `GOTCHU_FORCE_TLS_FALLBACK=1` ép dùng TLS nội bộ để kiểm thử. Nếu cả hai đều lỗi, thông báo gộp cả hai nội dung lỗi (`winError | fallbackError`).
-  - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 2.1.0) <= 0` → đang dùng bản mới nhất.
+  - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 2.2.0) <= 0` → đang dùng bản mới nhất.
   - Chọn asset `.exe` tên `Gotchu-Setup-<version>.exe` (fallback asset `.exe` có `Gotchu-Setup`), tìm asset `<tên>.sha256` đi kèm.
 - **Tải & xác minh (`updater::download`):**
   - đích: cùng thư mục với bộ cài hiện tại (`Gotchu-Setup-<version-mới>.exe`), nếu không ghi được thì `%TEMP%\Gotchu\Updates`;
@@ -189,11 +193,14 @@ struct ParagraphStyle {
   bool hasSpaceBefore, hasSpaceAfter; float spaceBefore, spaceAfter;
   bool hasFont; FontPlan font;
 };
-struct ParagraphInfo { std::wstring text; bool inTable, isCentered, isBold; };
+struct ParagraphInfo { std::wstring text; bool inTable, isCentered, isBold, skipped; };
 struct LayoutPlan { std::vector<std::shared_ptr<ParagraphStyle>> styles; std::map<std::wstring,int> counts; std::vector<std::wstring> notes; };
 struct NormalizeResult { std::wstring text; Counts counts; };
 struct DetectionResult { StandardId standard; std::wstring confidence; double adminScore, academicScore; std::vector<std::wstring> adminReasons, academicReasons; };
-struct ApplySummary { Counts counts; int processedParagraphs, replacements, changedParagraphs; bool textApplied, layoutApplied, hasLayoutStandard; StandardId layoutStandard; std::map<std::wstring,int> layoutCounts; std::vector<std::wstring> notes; bool undoGrouped, wroteChanges, trackRequested, wordTrackWasOn; int revisionCount; };
+struct ApplySummary { Counts counts; int processedParagraphs, skippedParagraphs, replacements, changedParagraphs; bool textApplied, layoutApplied, hasLayoutStandard; StandardId layoutStandard; std::map<std::wstring,int> layoutCounts; std::vector<std::wstring> notes; bool undoGrouped, wroteChanges, trackRequested, wordTrackWasOn; int revisionCount; };
+// WordAdapter: SkipOptions { bool yellowHighlight = true; bool bookmark = true; }
+// Core: parseProtectedTerms(text) / joinProtectedTerms(terms);
+//       normalizeText(input, standard, protectedTerms = {}) / normalizeBlock(..., protectedTerms = {})
 ```
 
 - Chuỗi dùng `std::wstring` (UTF-16) khớp trực tiếp với BSTR của Word; `Counts`/`Hunk`/`ParagraphStyle` giữ ngữ nghĩa như bản C# (optional field = cờ `has*`).
@@ -202,16 +209,17 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
 ## 5. Tương thích
 
 - **Word:** 2007, 2010, 2013, 2016, 2019, 2021, Microsoft 365 — 32-bit và 64-bit.
-  - Word 2007: ribbon customUI 2006/01 + `loadImage`; không có `UndoRecord`. Các API Word Object Model dùng trong `word_adapter.cpp` (Paragraphs, Range, Font, ParagraphFormat, PageSetup, Sections, Headers/Footers, Fields.Add wdFieldPage, Information, Undo, **TrackRevisions, TrackFormatting, Revisions, ProtectionType**) đều có từ Word 2007.
+  - Word 2007: ribbon customUI 2006/01 + `loadImage`; không có `UndoRecord`. Các API Word Object Model dùng trong `word_adapter.cpp` (Paragraphs, Range, Font, ParagraphFormat, PageSetup, Sections, Headers/Footers, Fields.Add wdFieldPage, Information, Undo, **TrackRevisions, TrackFormatting, Revisions, ProtectionType, HighlightColorIndex, Words, Bookmarks**) đều có từ Word 2007.
   - Word 2010+: thêm `UndoRecord` → hoàn tác một bước.
   - Theo dõi thay đổi: `TrackRevisions` + `TrackFormatting` + `Revisions.Count` có từ Word 2007; khi bật, mọi sửa ký tự/định dạng thành revision và trạng thái Track của Word được khôi phục sau khi Gọt (không phụ thuộc `UndoRecord`).
+  - Vùng bỏ qua: `wdYellow = 7`, `wdUndefined = 9999999`; tên bookmark trong Word chỉ gồm chữ, số, dấu gạch dưới (tối đa 40 ký tự, không có `-`) nên bookmark đúng là `gotchu_skip`; `WordAdapter` vẫn nhận `gotchu-skip` nếu có.
 - **Windows:** Windows 7 SP1 (x86/x64), 8/8.1, 10, 11. Binary dùng static CRT (`/MT`), chỉ import API có từ Windows 7 (kiểm tra bằng `dumpbin /imports`). TLS 1.2 của WinHTTP trên Windows 7 cần bản cập nhật hệ thống (KB3140245); Windows 8.1 trở lên có sẵn.
 - **Không phụ thuộc .NET Framework/VC++ Runtime/Office PIAs** — cả lúc build lẫn lúc chạy.
 
 ## 6. Kiểm thử
 
-- **40 kiểm thử lõi native** (`scripts\test.ps1` → `dist\Gotchu.Tests.exe`, C++ thuần, không cần Word): V01–V05, APA, idempotent, nhận diện, Myers diff (250 cặp ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị — port 1-1 từ bộ kiểm thử C# trước đây, tất cả đạt.
-- **Kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows 11)** với bản native 2.0.0 (và các bản 2.1.0 sau đó):
+- **44 kiểm thử lõi native** (`scripts\test.ps1` → `dist\Gotchu.Tests.exe`, C++ thuần, không cần Word): V01–V05, APA, idempotent, nhận diện, Myers diff (250 cặp ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị (40 kiểm thử port từ bản C#) + **4 kiểm thử mới**: Từ điển bảo vệ (V01–V05, APA, không phân biệt hoa/thường, cụm chồng lấn, đọc/ghi danh sách bỏ trống/`#`/trùng) và planner bỏ qua đoạn `skipped` — tất cả đạt.
+- **Kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows 11)** với bản native 2.0.0 (và các bản 2.1.0/2.2.0 sau đó):
   - Ribbon tiếng Việt & tiếng Anh: nhóm **Gọt Chữ** trên Home + tab **Gọt Chữ** hiển thị; icon PNG qua `LoadImage` → `IPictureDisp` hiển thị đúng; `GetPressed` / `OnToggle` đồng bộ thanh trạng thái.
   - **Tùy chọn & Xem trước**: dialog native hiển thị đủ nhãn, icon; Xem trước tính đúng thống kê và văn bản sau Gọt; Áp dụng đóng dialog và chạy `WordAdapter`.
   - **Quy định chung** (từ dialog Áp dụng) trên đoạn mẫu: sửa 5 vị trí (gạch dài, 2 nháy, `&`, phẩy trước “và”), hộp thoại Kết quả hiển thị đúng; `Ctrl+Z` một lần hoàn tác toàn bộ.
@@ -227,10 +235,17 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
   - Tài liệu đã chuẩn hoá (không có gì để sửa) + bật theo dõi: không tạo revision, footer “Không có thay đổi nào được ghi vào tài liệu.”, TrackRevisions `false`.
   - Tài liệu bị bảo vệ (Protect → chỉ cho comment) + bật theo dõi: lỗi ghi được báo như cũ, không đổi `TrackRevisions`/`TrackFormatting` (đã sửa lỗi Word âm thầm không cho tắt lại TrackRevisions khi đang bảo vệ).
   - UI: bấm nút **Theo dõi thay đổi** bằng UIA → `HKCU\...\TrackChanges = 1`, thanh trạng thái cập nhật; mở **Tùy chọn & Xem trước** thấy checkbox được tích sẵn, dòng xem trước “Theo dõi thay đổi: BẬT”; bấm **Áp dụng** → revision được ghi; tắt nút → registry `0`, checkbox trong Tùy chọn tắt theo. Giao diện tiếng Anh hiển thị đúng chuỗi (đã chạy thử kịch bản tiếng Anh).
+- **Từ điển bảo vệ & vùng bỏ qua** — kiểm chứng bằng automation (UIA + Win32 + Word COM) trên Word 365 64-bit:
+  - Từ điển `ACME & CO`, `eBay & PayPal`, `Works Cited`, `A, B, và C`, `2020-2025`: **Gọt nhanh** giữ nguyên 4 cụm trong câu (kể cả `&`, phẩy, khoảng gạch) trong khi phần ngoài vẫn được Gọt (nháy cong, gạch ngắn); bỏ từ điển thì `ACME & CO` → `ACME và CO` như cũ.
+  - Vùng bỏ qua: đoạn tô vàng (cả đoạn), đoạn tô vàng một phần (Words có từ màu vàng), đoạn bookmark `gotchu_skip` đều giữ nguyên văn bản; đoạn thường được sửa; Kết quả ghi “Đã bỏ qua 3 đoạn…” và “đã kiểm tra 2 đoạn”.
+  - Hành chính NĐ 30: đoạn tô vàng (Arial 11, canh trái, thụt 0) và đoạn bookmark `gotchu_skip` (Calibri 13, canh trái, thụt 0) giữ nguyên **cả văn bản lẫn định dạng**; đoạn thân thường còn lại thành Times New Roman 14, canh đều, thụt 1 cm; Quốc hiệu/header số trang vẫn đúng; Kết quả ghi bỏ qua 2 đoạn, layout counts không tính 2 đoạn đó.
+  - Tùy chọn & Xem trước: mở lên hiển thị đúng từ điển hiện có + checkbox bỏ qua tích sẵn; sửa từ điển, **Xem trước** cập nhật tóm tắt (“Bỏ qua: 2 đoạn”, “Từ điển bảo vệ: 3 từ/cụm”) và văn bản xem trước đúng (từ điển giữ `&`, đoạn bỏ qua giữ nguyên); bỏ tích “Bỏ qua đoạn tô nền vàng” → Xem trước còn “Bỏ qua: 1 đoạn”, đoạn vàng được sửa; đóng bằng **Đóng** vẫn lưu `protected-terms.txt` (UTF-8 BOM, đủ 3 mục) và `SkipYellowHighlight = 0`; chạy **Gọt nhanh** sau đó đúng theo thiết lập mới (đoạn vàng được sửa, đoạn bookmark vẫn bỏ qua, từ điển mới có hiệu lực).
+  - Giao diện tiếng Anh: mở **Options & Preview** thấy nhãn “SKIP / PROTECTED TERMS” không bị cắt; tóm tắt xem trước có “Skipped: 1 paragraphs…”, “Protected terms: 3 words/phrases…”.
+  - Kiểm tra gián tiếp: Word từ chối tạo bookmark tên `gotchu-skip` (“Bad bookmark name”); `gotchu_skip` hợp lệ — đã ghi rõ trong tài liệu và giao diện.
 - **Bộ cài native:** chọn ngôn ngữ vi/en đổi toàn bộ giao diện; hiển thị đúng phiên bản + kiến trúc Office ("Microsoft 365 (64-bit)" trên máy kiểm thử; logic map 12/14/15/16 → 2007/2010/2013/2016+ và đọc ProductName/ProductReleaseIds); khi lỗi kiểm tra cập nhật hiển thị cả nội dung lẫn mã lỗi (ví dụ 12029 → "Không kết nối được tới máy chủ (mã lỗi 12029)"); cài đặt ghi đúng DLL + registry cả 2 view (kiểm tra `InprocServer32` view 64 → `.x64.dll`, `WOW6432Node` → `.x86.dll`); gỡ cài đặt xóa đúng; từ chối khi Word đang mở.
 - **Tự cập nhật native** (thử bằng feed local qua `GOTCHU_UPDATE_FEED`): thông báo bản mới → tải bộ cài 2.1.0 vào cùng thư mục → xác minh SHA-256 → bộ cài 2.0.0 tự đóng, tự xóa, mở bộ cài 2.1.0; helper tự xóa; bộ cài mới kiểm tra lại feed và báo đang dùng bản mới nhất.
 - **TLS nội bộ (fallback):** kiểm tra với `GOTCHU_FORCE_TLS_FALLBACK=1` trên máy Windows 11: bộ cài bỏ qua WinHTTP, dùng mbedTLS gọi GitHub API thành công (`Bạn đang dùng phiên bản mới nhất (v2.0.0).`), tải file qua redirect `github.com → codeload.github.com` thành công (369.331 byte, tiến độ 100%) và luồng tự cập nhật tích hợp (feed giả trỏ asset HTTPS của GitHub) tải qua mbedTLS rồi thay thế bộ cài đúng như thật. Trên VM Windows 7 chưa cập nhật TLS 1.2, fallback này sẽ được kích hoạt tự động khi WinHTTP trả 12175.
-- **CI** (`.github/workflows/ci.yml`): job `test-core` dựng tests với `build.ps1 -CoreOnly` rồi chạy 40 test; job `build` dựng add-in x86/x64 + bộ cài + zip và upload artifact (`Gotchu-Setup-<version>.exe`, `.sha256`, `Gotchu-<version>-win.zip`). Không cần Office PIAs trên runner.
+- **CI** (`.github/workflows/ci.yml`): job `test-core` dựng tests với `build.ps1 -CoreOnly` rồi chạy 44 test; job `build` dựng add-in x86/x64 + bộ cài + zip và upload artifact (`Gotchu-Setup-<version>.exe`, `.sha256`, `Gotchu-<version>-win.zip`). Không cần Office PIAs trên runner.
 
 ## 7. Bảo mật
 
@@ -239,14 +254,15 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
 - Bộ cài chỉ kết nối mạng để kiểm tra bản phát hành mới nhất trên GitHub API và tải bộ cài mới cùng `.sha256` (nếu có) từ GitHub Releases hoặc `GOTCHU_UPDATE_FEED`; không gửi dữ liệu người dùng.
 - SHA-256 qua Windows CNG (`bcrypt.dll`), TLS qua WinHTTP (TLS 1.2) hoặc TLS nội bộ (mbedTLS 2.28.8 + CA gốc Mozilla nhúng sẵn, chỉ TLS 1.2, xác minh chuỗi chứng chỉ và hostname). Không dùng `eval`/script động; helper cập nhật chỉ là bản sao của bộ cài, chạy ẩn để chờ/xóa tệp cũ/mở tệp mới.
 - Không ghi nội dung tài liệu vào log; log chỉ có sự kiện nạp/ngắt và lỗi kỹ thuật.
+- `%LOCALAPPDATA%\Gotchu\protected-terms.txt` chỉ chứa danh sách từ/cụm do người dùng tự nhập cho Từ điển bảo vệ; không rời khỏi máy, bị xoá khi gỡ cài đặt.
 - Khi lỗi giữa chừng sau khi đã ghi, add-in cố gắng `Undo(1)` (nếu Word hỗ trợ UndoRecord) để không để tài liệu ở trạng thái dở dang.
 - Bộ cài và DLL chưa được ký số code-signing (trừ khi tự ký); xem `SECURITY.md`.
 
 ## 8. Build & phát hành
 
-1. `src\native\version.h`: đặt phiên bản (ví dụ `2.1.0` / `2,1,0,0`). Quy ước: **tính năng mới → tăng minor** (2.1.0 → 2.2.0…), **sửa lỗi → tăng patch** (2.1.1…); luôn cập nhật `setup.manifest` (version 4 số) và tên tệp trong README/`docs/CAI-DAT.md`.
+1. `src\native\version.h`: đặt phiên bản (ví dụ `2.2.0` / `2,2,0,0`). Quy ước: **tính năng mới → tăng minor** (2.1.0 → 2.2.0…), **sửa lỗi → tăng patch** (2.1.1…); luôn cập nhật `setup.manifest` (version 4 số) và tên tệp trong README/`docs/CAI-DAT.md`.
 2. `scripts\build.ps1`: tìm `vcvarsall.bat` (qua `vswhere`), dựng `dist\Gotchu.Tests.exe` và `dist\Gotchu.AddIn.x86.dll` / `.x64.dll` (rc + cl, `/MT`, static CRT); `-CoreOnly` chỉ dựng tests.
-3. `scripts\test.ps1`: chạy 40 kiểm thử lõi.
+3. `scripts\test.ps1`: chạy 44 kiểm thử lõi.
 4. `scripts\build-setup.ps1`: gọi `build.ps1`, biên dịch `third_party\mbedtls\library\*.c` (x86, `/MT`) thành `mbedtls.lib`, rồi dựng `dist\Gotchu-Setup-<version>.exe` (x86, `/SUBSYSTEM:WINDOWS`, `/MANIFEST:NO` vì manifest nhúng qua `.rc`, nhúng payload x86/x64 + `cacert.pem`) + `.sha256`. Bộ cài hiện ~1,9 MB.
 5. `scripts\package.ps1`: tạo `dist\Gotchu-<version>-win.zip` gồm Setup EXE, `.sha256`, DLL x86/x64, `install.ps1`, `uninstall.ps1`, `HUONG-DAN.txt`, `LICENSE`, `NOTICE.md`.
 6. Tạo GitHub Release tag `v<version>`, đính kèm `Gotchu-Setup-<version>.exe`, `Gotchu-Setup-<version>.exe.sha256` (bắt buộc để bộ cài tự cập nhật) và `Gotchu-<version>-win.zip`.

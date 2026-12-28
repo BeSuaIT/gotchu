@@ -386,7 +386,7 @@ LayoutPlan planAdmin(const std::vector<ParagraphInfo>& paragraphs)
         std::wstring text = cleanText(info.text);
         std::wstring trimmed = trim(text);
 
-        if (info.inTable)
+        if (info.inTable || info.skipped)
         {
             plan.styles.push_back(nullptr);
             prevWasTitle = false;
@@ -564,7 +564,7 @@ LayoutPlan planApa(const std::vector<ParagraphInfo>& paragraphs)
     {
         const ParagraphInfo& info = paragraphs[idx];
 
-        if (info.inTable)
+        if (info.inTable || info.skipped)
         {
             plan.styles.push_back(nullptr);
             continue;

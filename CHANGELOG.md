@@ -2,6 +2,20 @@
 
 Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); dự án dùng phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.2.0] — 2026-12-28
+
+### Thêm mới
+
+- **Từ điển bảo vệ:** ô nhập nhiều dòng trong **Tùy chọn & Xem trước** — mỗi dòng một từ/cụm luôn được giữ nguyên (tên riêng, thương hiệu, tiêu đề đặc biệt… như `ACME & CO`, `eBay & PayPal`, `Works Cited`, `A, B, và C`, `2020-2025`); khớp chuỗi con **không phân biệt hoa/thường**, gộp cụm chồng lấn; mọi quy tắc V01–V05/APA (gạch, nháy, `&`, phẩy trước “và”, en dash) không sửa ký tự bên trong vùng bảo vệ, phần ngoài vẫn được Gọt bình thường. Dòng trống bị bỏ qua, dòng bắt đầu bằng `#` là ghi chú.
+  - Lưu tự động vào `%LOCALAPPDATA%\Gotchu\protected-terms.txt` (UTF-8 có BOM, mỗi dòng một mục) ngay khi đóng hộp thoại Tùy chọn — kể cả bấm **Đóng**/Esc, không cần **Áp dụng**.
+  - Xem trước và Kết quả phản ánh đúng từ điển bảo vệ (số thay đổi chỉ tính phần thực sự được sửa; Xem trước hiển thị “Từ điển bảo vệ: N từ/cụm”).
+- **Vùng bỏ qua:** hai tùy chọn trong nhóm **BỎ QUA** của **Tùy chọn & Xem trước** (mặc định bật, ghi nhớ trong registry `SkipYellowHighlight`, `SkipBookmark`):
+  - **Bỏ qua đoạn tô nền vàng** — đoạn được tô vàng cả đoạn hoặc có phần được tô vàng (kể cả khi đoạn nhiều màu) không bị sửa ký tự và không bị áp thể thức (giữ nguyên phông, cỡ, canh lề, giãn dòng, thụt dòng…).
+  - **Bỏ qua đoạn có bookmark `gotchu_skip`** — đoạn giao với bookmark `gotchu_skip` (không phân biệt hoa/thường) được bỏ qua hoàn toàn như trên. *Lưu ý:* Word không cho dấu `-` trong tên bookmark (“Bad bookmark name”), nên tên đúng là `gotchu_skip`; add-in vẫn nhận `gotchu-skip` nếu tài liệu có sẵn.
+  - Đoạn bị bỏ qua không tham gia nhận diện chuẩn, không được tính vào layout counts; hộp thoại Kết quả ghi “Đã bỏ qua N đoạn…”. Nếu mọi đoạn trong phạm vi đều bị bỏ qua → báo lỗi “Tất cả đoạn trong phạm vi đã chọn đều bị bỏ qua…” và không sửa gì.
+  - Khi áp thể thức, phông nền giờ được đặt theo từng đoạn **sẽ định dạng** thay vì toàn bộ `Content.Font`, nhờ vậy đoạn bị bỏ qua và đoạn trong bảng hoàn toàn không bị đổi phông.
+- **Kiểm thử & tài liệu:** thêm 4 kiểm thử lõi (tổng **44/44 đạt**) cho Từ điển bảo vệ và planner bỏ qua đoạn; cập nhật README (VN/EN) với ảnh minh họa mới (`word-skip.png`, `result-skip.png`, `options-preview.png`), `docs/QUY-TAC.md` (mục 9), `docs/CAI-DAT.md`, `docs/KIEN-TRUC.md`, `HUONG-DAN.txt` trong gói zip.
+
 ## [2.1.0] — 2026-12-28
 
 ### Thêm mới

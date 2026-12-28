@@ -37,22 +37,66 @@ IDispatch* g_app = nullptr;
 IDispatch* g_ribbon = nullptr;
 bool g_useSelection = false;
 bool g_trackChanges = false;
+bool g_skipYellow = true;
+bool g_skipBookmark = true;
+std::vector<std::wstring> g_protectedTerms;
 LONG g_objectCount = 0;
 LONG g_factoryCount = 0;
 
 const wchar_t* kSettingsPath = L"Software\\BeSuaIT\\Gotchu";
 
-bool readBoolSetting(const wchar_t* name)
+bool readBoolSetting(const wchar_t* name, bool defaultValue)
 {
     bool found = false;
     std::wstring value = util::getRegString(HKEY_CURRENT_USER, kSettingsPath, name, 0, &found);
-    if (!found) return false;
+    if (!found) return defaultValue;
     return value == L"1" || value == L"true" || value == L"TRUE";
 }
 
 void writeBoolSetting(const wchar_t* name, bool value)
 {
     util::setRegString(HKEY_CURRENT_USER, kSettingsPath, name, value ? L"1" : L"0");
+}
+
+std::wstring protectedTermsPath()
+{
+    return util::pathJoin(util::pathJoin(util::getLocalAppData(), L"Gotchu"), L"protected-terms.txt");
+}
+
+std::vector<std::wstring> loadProtectedTermsFile()
+{
+    std::vector<unsigned char> bytes;
+    if (!util::readFileBytes(protectedTermsPath(), bytes) || bytes.empty()) return {};
+    if (bytes.size() > 512 * 1024) bytes.resize(512 * 1024);
+    size_t start = 0;
+    if (bytes.size() >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) start = 3;
+    std::string utf8((const char*)bytes.data() + start, bytes.size() - start);
+    return parseProtectedTerms(util::utf8ToWide(utf8));
+}
+
+bool saveProtectedTermsFile(const std::vector<std::wstring>& terms)
+{
+    std::string utf8 = "\xEF\xBB\xBF";
+    std::wstring text = joinProtectedTerms(terms);
+    if (!text.empty()) text += L"\r\n";
+    utf8 += util::wideToUtf8(text);
+    return util::writeFileBytes(protectedTermsPath(), utf8.data(), utf8.size());
+}
+
+wd::SkipOptions currentSkipOptions()
+{
+    wd::SkipOptions skip;
+    skip.yellowHighlight = g_skipYellow;
+    skip.bookmark = g_skipBookmark;
+    return skip;
+}
+
+void loadAppSettings()
+{
+    g_trackChanges = readBoolSetting(L"TrackChanges", false);
+    g_skipYellow = readBoolSetting(L"SkipYellowHighlight", true);
+    g_skipBookmark = readBoolSetting(L"SkipBookmark", true);
+    g_protectedTerms = loadProtectedTermsFile();
 }
 
 const wchar_t* kRulesUrl = L"https://github.com/BeSuaIT/gotchu/blob/main/docs/QUY-TAC.md";
@@ -244,11 +288,12 @@ void runQuick()
     {
         if (!g_app) throw AppError(loc::t(L"err.not_connected"));
         bool useSelection = g_useSelection;
-        wd::WordSnapshot snapshot = wd::readSnapshot(g_app, useSelection, false);
-        DetectionResult detection = detect(snapshot.text);
+        wd::SkipOptions skip = currentSkipOptions();
+        wd::WordSnapshot snapshot = wd::readSnapshot(g_app, useSelection, false, skip);
+        DetectionResult detection = detect(snapshot.processableText);
         StandardId resolved = detection.standard;
         bool layout = resolved != StandardId::General;
-        wd::ApplySummary summary = wd::apply(g_app, useSelection, resolved, true, layout, g_trackChanges);
+        wd::ApplySummary summary = wd::apply(g_app, useSelection, resolved, true, layout, g_trackChanges, skip, g_protectedTerms);
         showResult(owner, resolved, true, &detection, summary, useSelection);
     }
     catch (const AppError& ex) { showErrorBox(owner, ex.wideMessage); }
@@ -263,7 +308,7 @@ void runPreset(StandardId standard)
     {
         bool useSelection = g_useSelection;
         bool layout = standard != StandardId::General;
-        wd::ApplySummary summary = wd::apply(g_app, useSelection, standard, true, layout, g_trackChanges);
+        wd::ApplySummary summary = wd::apply(g_app, useSelection, standard, true, layout, g_trackChanges, currentSkipOptions(), g_protectedTerms);
         showResult(owner, standard, false, nullptr, summary, useSelection);
     }
     catch (const AppError& ex) { showErrorBox(owner, ex.wideMessage); }
@@ -283,7 +328,30 @@ void showOptions()
     data.app = g_app;
     data.initialSelection = g_useSelection;
     data.initialTrackChanges = g_trackChanges;
-    if (!showOptionsDialog(g_hInst, owner, data)) return;
+    data.initialSkipYellow = g_skipYellow;
+    data.initialSkipBookmark = g_skipBookmark;
+    data.initialProtectedText = joinProtectedTerms(g_protectedTerms);
+    showOptionsDialog(g_hInst, owner, data);
+
+    // Từ điển bảo vệ và tùy chọn bỏ qua được lưu ngay khi đóng hộp thoại (kể cả Đóng/Hủy),
+    // để người dùng không mất các sửa đổi trong từ điển.
+    std::vector<std::wstring> newTerms = parseProtectedTerms(data.protectedText);
+    if (newTerms != g_protectedTerms)
+    {
+        g_protectedTerms = newTerms;
+        if (!saveProtectedTermsFile(g_protectedTerms))
+            logx::error(L"Không ghi được protected-terms.txt", protectedTermsPath());
+    }
+    if (g_skipYellow != data.skipYellow)
+    {
+        g_skipYellow = data.skipYellow;
+        writeBoolSetting(L"SkipYellowHighlight", g_skipYellow);
+    }
+    if (g_skipBookmark != data.skipBookmark)
+    {
+        g_skipBookmark = data.skipBookmark;
+        writeBoolSetting(L"SkipBookmark", g_skipBookmark);
+    }
     if (!data.applyRequested) return;
 
     // Đồng bộ nút “Chỉ vùng chọn” và “Theo dõi thay đổi” trên ribbon với lựa chọn trong hộp thoại.
@@ -304,7 +372,8 @@ void showOptions()
     HWND applyOwner = wd::ownerWindow(g_app);
     try
     {
-        wd::ApplySummary summary = wd::apply(g_app, data.useSelection, data.resolvedStandard, data.applyTextRules, data.applyLayoutRules, data.trackChanges);
+        wd::ApplySummary summary = wd::apply(g_app, data.useSelection, data.resolvedStandard, data.applyTextRules, data.applyLayoutRules,
+                                             data.trackChanges, currentSkipOptions(), g_protectedTerms);
         showResult(applyOwner, data.resolvedStandard, data.autoDetected, data.hasDetection ? &data.detection : nullptr, summary, data.useSelection);
     }
     catch (const AppError& ex) { showErrorBox(applyOwner, ex.wideMessage); }
@@ -502,7 +571,7 @@ public:
         (void)AddInInst;
         (void)custom;
         loc::applyFromRegistry();
-        g_trackChanges = readBoolSetting(L"TrackChanges");
+        loadAppSettings();
         if (Application) Application->AddRef();
         if (g_app) g_app->Release();
         g_app = Application;
@@ -535,7 +604,7 @@ public:
         try
         {
             loc::applyFromRegistry();
-            g_trackChanges = readBoolSetting(L"TrackChanges");
+            loadAppSettings();
             std::wstring xml = loadRibbonXml(loc::isEn() ? 1 : 0);
             *ribbonXml = SysAllocStringLen(xml.c_str(), (UINT)xml.size());
             return S_OK;

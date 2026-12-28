@@ -76,6 +76,8 @@ LƯU Ý AN TOÀN
   Word 2007 không có UndoRecord nên cần kiểm tra kỹ trước khi Gọt).
 - Bật nút "Theo dõi thay đổi" trên tab Gọt Chữ để ghi thay đổi thành revision của Word;
   duyệt Accept/Reject trong thẻ Review trước khi Gọt tiếp.
+- Thêm từ/cụm cần giữ nguyên vào "Từ điển bảo vệ" trong Tùy chọn & Xem trước; tô nền vàng
+  hoặc đặt bookmark gotchu_skip cho đoạn muốn bỏ qua hoàn toàn (không sửa ký tự lẫn thể thức).
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 

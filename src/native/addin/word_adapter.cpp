@@ -140,7 +140,70 @@ static Var activeDocument(IDispatch* app)
     }
 }
 
-WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo)
+struct TextSpan { int start; int end; };
+
+// Các vùng bookmark đánh dấu bỏ qua. Word không cho đặt tên bookmark có dấu gạch nối,
+// nên tên thực tế trong Word là gotchu_skip; vẫn nhận thêm gotchu-skip nếu tài liệu có.
+static std::vector<TextSpan> skipBookmarkSpans(IDispatch* doc)
+{
+    std::vector<TextSpan> spans;
+    try
+    {
+        Var bmsVar = disp::getProp(doc, L"Bookmarks");
+        IDispatch* bms = disp::asDispatch(bmsVar.v);
+        if (!bms) return spans;
+        int count = (int)disp::toLong(disp::getProp(bms, L"Count"));
+        for (int i = 1; i <= count; i++)
+        {
+            Var bmVar = disp::call(bms, L"Item", { Var::fromLong(i) });
+            IDispatch* bm = disp::asDispatch(bmVar.v);
+            if (!bm) continue;
+            std::wstring name = disp::toString(disp::getProp(bm, L"Name"));
+            if (_wcsicmp(name.c_str(), L"gotchu_skip") != 0 && _wcsicmp(name.c_str(), L"gotchu-skip") != 0) continue;
+            int start = (int)disp::toLong(disp::getProp(bm, L"Start"));
+            int end = (int)disp::toLong(disp::getProp(bm, L"End"));
+            if (end > start)
+            {
+                TextSpan s;
+                s.start = start;
+                s.end = end;
+                spans.push_back(s);
+            }
+        }
+    }
+    catch (...)
+    {
+    }
+    return spans;
+}
+
+// Đoạn có tô nền vàng (wdYellow = 7) hay có phần được tô vàng (HighlightColorIndex trả về wdUndefined).
+static bool hasYellowHighlight(IDispatch* range)
+{
+    try
+    {
+        long index = disp::toLong(disp::getProp(range, L"HighlightColorIndex"));
+        if (index == 7) return true;
+        if (index != 9999999) return false;
+        Var wordsVar = disp::getProp(range, L"Words");
+        IDispatch* words = disp::asDispatch(wordsVar.v);
+        if (!words) return false;
+        int count = (int)disp::toLong(disp::getProp(words, L"Count"));
+        for (int i = 1; i <= count; i++)
+        {
+            Var wVar = disp::call(words, L"Item", { Var::fromLong(i) });
+            IDispatch* w = disp::asDispatch(wVar.v);
+            if (!w) continue;
+            if ((int)disp::toLong(disp::getProp(w, L"HighlightColorIndex")) == 7) return true;
+        }
+    }
+    catch (...)
+    {
+    }
+    return false;
+}
+
+WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo, const SkipOptions& skip)
 {
     if (!app) throw AppError(loc::t(L"err.not_connected"));
     Var docVar = activeDocument(app);
@@ -150,6 +213,8 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
     WordSnapshot snapshot;
     snapshot.isSelection = useSelection;
     Var paragraphsVar;
+    std::vector<TextSpan> bookmarkSpans;
+    if (skip.bookmark) bookmarkSpans = skipBookmarkSpans(doc);
 
     if (useSelection)
     {
@@ -170,6 +235,9 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
     IDispatch* paragraphs = requireObj(paragraphsVar);
     int count = (int)disp::toLong(disp::getProp(paragraphs, L"Count"));
     std::wstring all;
+    std::wstring processable;
+    bool firstAll = true;
+    bool firstProcessable = true;
     for (int i = 1; i <= count; i++)
     {
         Var paragraphVar = disp::call(paragraphs, L"Item", { Var::fromLong(i) });
@@ -181,6 +249,18 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
         ParagraphSnapshot item;
         item.text = cleanParagraphText(raw);
         item.start = (int)disp::toLong(disp::getProp(range, L"Start"));
+        item.rangeEnd = (int)disp::toLong(disp::getProp(range, L"End"));
+
+        bool skipped = false;
+        if (skip.yellowHighlight && hasYellowHighlight(range)) skipped = true;
+        if (!skipped && !bookmarkSpans.empty())
+        {
+            for (const TextSpan& span : bookmarkSpans)
+            {
+                if (item.start < span.end && span.start < item.rangeEnd) { skipped = true; break; }
+            }
+        }
+        item.skipped = skipped;
 
         if (includeLayoutInfo)
         {
@@ -192,11 +272,23 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
         }
 
         snapshot.paragraphs.push_back(item);
-        if (i > 1) all.push_back(L'\n');
+        if (!firstAll) all.push_back(L'\n');
+        firstAll = false;
         all += item.text;
+        if (skipped)
+        {
+            snapshot.skippedParagraphs++;
+        }
+        else
+        {
+            if (!firstProcessable) processable.push_back(L'\n');
+            firstProcessable = false;
+            processable += item.text;
+        }
     }
 
     snapshot.text = all;
+    snapshot.processableText = processable;
     return snapshot;
 }
 
@@ -255,7 +347,8 @@ static bool headerFooterBlank(IDispatch* section, const wchar_t* collectionName)
     return true;
 }
 
-ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout, bool trackChanges)
+ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout,
+                   bool trackChanges, const SkipOptions& skip, const std::vector<std::wstring>& protectedTerms)
 {
     if (!app) throw AppError(loc::t(L"err.not_connected"));
     bool wantsLayout = applyLayout && (standard == StandardId::Admin || standard == StandardId::Apa);
@@ -265,15 +358,17 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
     IDispatch* doc = requireObj(docVar);
     bool isSelection = useSelection;
 
-    WordSnapshot snapshot = readSnapshot(app, isSelection, wantsLayout);
+    WordSnapshot snapshot = readSnapshot(app, isSelection, wantsLayout, skip);
     if (snapshot.paragraphs.empty()) throw AppError(loc::t(L"err.no_paragraphs"));
+    if (snapshot.skippedParagraphs == (int)snapshot.paragraphs.size()) throw AppError(loc::t(L"err.all_skipped"));
 
     ApplySummary summary;
     summary.textApplied = applyText;
     summary.layoutApplied = wantsLayout;
     summary.hasLayoutStandard = wantsLayout;
     summary.layoutStandard = standard;
-    summary.processedParagraphs = (int)snapshot.paragraphs.size();
+    summary.skippedParagraphs = snapshot.skippedParagraphs;
+    summary.processedParagraphs = (int)snapshot.paragraphs.size() - snapshot.skippedParagraphs;
     summary.trackRequested = trackChanges;
     bool wordTrackBefore = false;
     try { wordTrackBefore = disp::toBool(disp::getProp(doc, L"TrackRevisions")); } catch (...) {}
@@ -296,9 +391,9 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
         std::wstring normalizedText = p.text;
         std::vector<Hunk> hunks;
 
-        if (applyText)
+        if (applyText && !p.skipped)
         {
-            NormalizeResult nr = normalizeText(p.text, standard);
+            NormalizeResult nr = normalizeText(p.text, standard, protectedTerms);
             normalizedText = nr.text;
             if (normalizedText != p.text)
             {
@@ -312,7 +407,7 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
         }
 
         hunksByParagraph[i] = hunks;
-        infos.push_back(ParagraphInfo(normalizedText, p.inTable, p.isCentered, p.isBold));
+        infos.push_back(ParagraphInfo(normalizedText, p.inTable, p.isCentered, p.isBold, p.skipped));
     }
     summary.counts = totalCounts;
 
@@ -446,32 +541,16 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
             }
         }
 
-        // 5b) Định dạng đoạn.
+        // 5b) Định dạng đoạn. Phông nền được đặt theo từng đoạn sẽ định dạng (không đặt lên
+        // toàn bộ Content) để đoạn bị bỏ qua / đoạn trong bảng hoàn toàn không bị đổi phông.
         if (hasLayoutPlan)
         {
             phase = L"layout";
-            Var contentVar;
             Var selectionVar;
-            if (isSelection)
-            {
-                selectionVar = disp::getProp(app, L"Selection");
-                IDispatch* selection = requireObj(selectionVar);
-                contentVar = disp::getProp(selection, L"Range");
-            }
-            else
-            {
-                contentVar = disp::getProp(doc, L"Content");
-            }
-            IDispatch* content = requireObj(contentVar);
-            Var contentFontVar = disp::getProp(content, L"Font");
-            IDispatch* contentFont = requireObj(contentFontVar);
-            disp::putProp(contentFont, L"Name", Var::fromBstr(page.fontName));
-            putFloat(contentFont, L"Size", page.fontSize);
-            disp::putProp(contentFont, L"Color", Var::fromLong(page.color));
-
             Var paragraphsVar;
             if (isSelection)
             {
+                selectionVar = disp::getProp(app, L"Selection");
                 IDispatch* selection = requireObj(selectionVar);
                 paragraphsVar = disp::getProp(selection, L"Paragraphs");
             }
@@ -488,6 +567,13 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
                 if (!style) continue;
                 Var paragraphVar = disp::call(paragraphs, L"Item", { Var::fromLong(i) });
                 IDispatch* paragraph = requireObj(paragraphVar);
+                Var paraRangeVar = disp::getProp(paragraph, L"Range");
+                IDispatch* paraRange = requireObj(paraRangeVar);
+                Var fontVar = disp::getProp(paraRange, L"Font");
+                IDispatch* font = requireObj(fontVar);
+                disp::putProp(font, L"Name", Var::fromBstr(page.fontName));
+                putFloat(font, L"Size", page.fontSize);
+                disp::putProp(font, L"Color", Var::fromLong(page.color));
                 applyParagraphStyle(paragraph, *style);
                 wrote = true;
             }

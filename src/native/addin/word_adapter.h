@@ -10,26 +10,37 @@ using namespace gotchu;
 
 namespace wd {
 
+struct SkipOptions
+{
+    bool yellowHighlight = true;
+    bool bookmark = true;
+};
+
 struct ParagraphSnapshot
 {
     std::wstring text;
     int start = 0;
+    int rangeEnd = 0;
     bool inTable = false;
     bool isCentered = false;
     bool isBold = false;
+    bool skipped = false;
 };
 
 struct WordSnapshot
 {
     std::vector<ParagraphSnapshot> paragraphs;
-    std::wstring text;
+    std::wstring text;            // tất cả đoạn, nối bằng '\n'
+    std::wstring processableText; // chỉ đoạn không bị bỏ qua (dùng cho nhận diện chuẩn)
     bool isSelection = false;
+    int skippedParagraphs = 0;
 };
 
 struct ApplySummary
 {
     Counts counts;
     int processedParagraphs = 0;
+    int skippedParagraphs = 0;
     int replacements = 0;
     int changedParagraphs = 0;
     bool textApplied = false;
@@ -47,7 +58,9 @@ struct ApplySummary
 
 HWND ownerWindow(IDispatch* app);
 std::wstring cleanParagraphText(const std::wstring& raw);
-WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo);
-ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout, bool trackChanges = false);
+WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo, const SkipOptions& skip = SkipOptions());
+ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout,
+                   bool trackChanges = false, const SkipOptions& skip = SkipOptions(),
+                   const std::vector<std::wstring>& protectedTerms = {});
 
 } // namespace wd

@@ -28,6 +28,12 @@ struct OptionsDialogData
     bool applyTextRules = true;
     bool applyLayoutRules = true;
     bool trackChanges = false;
+    bool initialSkipYellow = true;
+    bool initialSkipBookmark = true;
+    std::wstring initialProtectedText;
+    bool skipYellow = true;
+    bool skipBookmark = true;
+    std::wstring protectedText;
 };
 
 void showResultDialog(HINSTANCE hInst, HWND owner, const ResultDialogData& data);

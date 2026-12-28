@@ -17,8 +17,8 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 
 ### 2.1. Bộ cài `Gotchu-Setup-<version>.exe` (khuyên dùng)
 
-1. Tải `Gotchu-Setup-2.1.0.exe` (và tệp `Gotchu-Setup-2.1.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
-2. Chạy `Gotchu-Setup-2.1.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
+1. Tải `Gotchu-Setup-2.2.0.exe` (và tệp `Gotchu-Setup-2.2.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
+2. Chạy `Gotchu-Setup-2.2.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
    - Bộ cài **chưa được ký số code-signing**, nên Windows SmartScreen có thể hiện cảnh báo. Chọn **More info → Run anyway** nếu bạn tải tệp từ trang Releases chính thức.
    - Có thể đối chiếu mã SHA-256 với nội dung tệp `.sha256` trước khi chạy.
 3. Ở góc trên bên phải bộ cài, chọn ngôn ngữ giao diện **Tiếng Việt** hoặc **English**. Lựa chọn này áp dụng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (lưu trong registry, xem mục 2.4).
@@ -39,13 +39,13 @@ Khi mở, bộ cài tự kiểm tra bản phát hành mới nhất trên GitHub 
 
 ### 2.2. Cài bằng script (dự phòng)
 
-Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.1.0-win.zip` (cũng có trong Releases):
+Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.2.0-win.zip` (cũng có trong Releases):
 
 1. Giải nén vào một thư mục bất kỳ, ví dụ `C:\Gotchu`. Trong thư mục có:
 
    ```text
-   Gotchu-Setup-2.1.0.exe
-   Gotchu-Setup-2.1.0.exe.sha256
+   Gotchu-Setup-2.2.0.exe
+   Gotchu-Setup-2.2.0.exe.sha256
    Gotchu.AddIn.x86.dll
    Gotchu.AddIn.x64.dll
    install.ps1
@@ -87,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
   - `src\native\core` (logique thuần C++: Normalizer, Diff, Detector, FormatPlanner),
   - `src\native\addin` + `src\native\common` → `dist\Gotchu.AddIn.x86.dll` (32-bit) và `dist\Gotchu.AddIn.x64.dll` (64-bit),
   - `src\native\tests` → `dist\Gotchu.Tests.exe`.
-- `test.ps1` chạy 40 kiểm thử lõi native (không cần Word).
+- `test.ps1` chạy 44 kiểm thử lõi native (không cần Word).
 - `install.ps1` sao chép DLL vào `%LOCALAPPDATA%\Gotchu\` và đăng ký COM cho cả hai view registry.
 - Muốn tạo bộ cài: `powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1` → `dist\Gotchu-Setup-<version>.exe` + `.sha256`.
 - Muốn đóng gói đầy đủ: `powershell -ExecutionPolicy Bypass -File scripts\package.ps1` → `dist\Gotchu-Setup-<version>.exe`, `.sha256` và `dist\Gotchu-<version>-win.zip`.
@@ -115,24 +115,27 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
     CommandLineSafe  = 0
 
 HKCU\Software\BeSuaIT\Gotchu
-    Language         = vi | en          (ngôn ngữ giao diện add-in; thiếu khóa thì theo ngôn ngữ Windows)
-    InstalledVersion = 2.1.0
-    TrackChanges     = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; mặc định thiếu khóa = tắt)
+    Language            = vi | en          (ngôn ngữ giao diện add-in; thiếu khóa thì theo ngôn ngữ Windows)
+    InstalledVersion    = 2.2.0
+    TrackChanges        = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; thiếu khóa = tắt)
+    SkipYellowHighlight = 0 | 1             (tùy chọn “Bỏ qua đoạn tô nền vàng”; do add-in ghi khi đổi trong Tùy chọn; thiếu khóa = bật)
+    SkipBookmark        = 0 | 1             (tùy chọn “Bỏ qua đoạn có bookmark gotchu_skip”; thiếu khóa = bật)
 ```
 
-Các giá trị do add-in tự ghi trong `HKCU\Software\BeSuaIT\Gotchu`: `TrackChanges` (chế độ Theo dõi thay đổi, xem [QUY-TAC.md](QUY-TAC.md) mục 8). Gỡ cài đặt sẽ xóa cả khóa này.
+Các giá trị do add-in tự ghi trong `HKCU\Software\BeSuaIT\Gotchu`: `TrackChanges` (Theo dõi thay đổi), `SkipYellowHighlight`, `SkipBookmark` (tùy chọn bỏ qua). Gỡ cài đặt sẽ xóa cả khóa này.
 
 Khi cài đè lên bản cũ (kể cả bản .NET 1.x từng dùng `mscoree.dll`/`Assembly`/`CodeBase`), bộ cài xóa khóa CLSID/ProgID/Add-in cũ trước rồi ghi lại giá trị native.
 
 Tệp trên đĩa:
 
 ```text
-%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x86.dll  # add-in cho Word 32-bit
-%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x64.dll  # add-in cho Word 64-bit
-%LOCALAPPDATA%\Gotchu\addin.log             # log chẩn đoán (chỉ sự kiện, không có nội dung tài liệu)
+%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x86.dll    # add-in cho Word 32-bit
+%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x64.dll    # add-in cho Word 64-bit
+%LOCALAPPDATA%\Gotchu\addin.log               # log chẩn đoán (chỉ sự kiện, không có nội dung tài liệu)
+%LOCALAPPDATA%\Gotchu\protected-terms.txt     # Từ điển bảo vệ do người dùng nhập (UTF-8, mỗi dòng một từ/cụm; chỉ lưu trên máy)
 ```
 
-Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.2.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
+Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.3.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
 
 ### 2.5. Kiểm tra sau khi cài
 
@@ -155,6 +158,8 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 
    Thử **Theo dõi thay đổi**: bật nút **Theo dõi thay đổi** trên tab **Gọt Chữ**, chạy Gọt trên một đoạn mới — các thay đổi hiện thành revision trong thẻ **Review** (Accept/Reject), trạng thái Track Changes của Word trở về như trước và nút này tự tắt lại nếu bạn tắt nó. Nhớ **Accept/Reject** hết revision trước khi Gọt tiếp.
 
+   Thử **Từ điển bảo vệ & vùng bỏ qua**: mở **Tùy chọn & Xem trước**, thêm `ACME & CO` vào ô **Từ điển bảo vệ**, bấm **Xem trước** — câu chứa `ACME & CO` giữ nguyên `&`; tô nền vàng một đoạn hoặc đặt bookmark `gotchu_skip` cho đoạn khác — hai đoạn đó giữ nguyên, Kết quả ghi “Đã bỏ qua … đoạn”. Xem chi tiết tại [QUY-TAC.md](QUY-TAC.md) mục 9.
+
 ### 2.6. Gỡ cài đặt
 
 - **Bộ cài:** mở `Gotchu-Setup-<version>.exe`, bấm **Gỡ cài đặt**, xác nhận. Bộ cài xóa đăng ký COM/Add-in ở cả hai view registry, xóa `HKCU\Software\BeSuaIT\Gotchu` và thư mục `%LOCALAPPDATA%\Gotchu`. Bộ cài không tự xóa chính nó; bạn có thể xóa tệp `.exe` sau đó.
@@ -176,7 +181,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - Nếu không có mạng hoặc GitHub không phản hồi, bộ cài bỏ qua và vẫn dùng bình thường.
 - Nếu cả WinHTTP lẫn TLS nội bộ đều thất bại, thông báo lỗi hiển thị nội dung + mã của cả hai (ví dụ lỗi TLS/SSL 12175 kèm gợi ý KB3140245, hoặc lỗi chứng chỉ/kết nối cụ thể).
 
-> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.2.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
+> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.3.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
 
 ### 3.2. Cập nhật thủ công
 
@@ -201,6 +206,10 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 | Không đổi được khổ giấy/lề hoặc không thấy số trang | Header/footer đang có nội dung; tài liệu nhiều section; hoặc đang ở chế độ chỉ vùng chọn | Đọc mục **GHI CHÚ** trong hộp thoại kết quả. Gọt Chữ cố ý giữ nguyên header/footer có sẵn và không tự thêm số trang khi tài liệu nhiều section. |
 | Báo lỗi “Tài liệu đang có thay đổi chưa được duyệt (Track Changes)…” | Tài liệu đang có revision chưa duyệt — của lần Gọt trước (khi bật **Theo dõi thay đổi**) hoặc của chính Word | Mở thẻ **Review**, dùng **Accept/Reject** cho hết các thay đổi (hoặc **Accept All / Reject All**) rồi chạy Gọt lại. Gọt Chữ dừng trước khi sửa để không chồng revision lên nhau. |
 | Bật **Theo dõi thay đổi** nhưng không thấy revision / không đổi được thiết lập | Tài liệu đang được bảo vệ (Protect Document), hoặc lần Gọt chỉ đổi thiết lập trang/định dạng mà Word không ghi nhận | Gỡ bảo vệ tài liệu (**Review → Restrict Editing → Stop Protection**) rồi thử lại. Tài liệu bảo vệ sẽ báo lỗi như cũ và không bị đổi Track Changes. Đọc mục **GHI CHÚ** trong hộp thoại Kết quả. |
+| Word báo “Bad bookmark name” khi đặt bookmark `gotchu-skip` | Word không cho phép dấu gạch nối `-` trong tên bookmark (chỉ chữ, số, dấu gạch dưới) | Đặt tên bookmark là **`gotchu_skip`** (gạch dưới). Gọt Chữ cũng nhận `gotchu-skip` nếu tài liệu đã có sẵn bookmark đó. |
+| Đoạn tô nền vàng / bookmark `gotchu_skip` vẫn bị sửa | Tùy chọn bỏ qua tương ứng đang tắt trong **Tùy chọn & Xem trước**, hoặc màu tô không phải vàng chuẩn (Highlight = Yellow) | Mở **Tùy chọn & Xem trước → BỎ QUA**, tích lại ô tương ứng. Với bookmark, kiểm tra đúng tên `gotchu_skip` và bookmark có giao với đoạn (nên chọn cả đoạn rồi đặt bookmark). |
+| Báo lỗi “Tất cả đoạn trong phạm vi đã chọn đều bị bỏ qua…” | Mọi đoạn trong phạm vi đang được tô nền vàng hoặc nằm trong bookmark `gotchu_skip` | Bỏ tô vàng/bookmark cho các đoạn cần Gọt, hoặc tắt tùy chọn bỏ qua tương ứng trong Tùy chọn. |
+| Từ/cụm trong **Từ điển bảo vệ** vẫn bị đổi | Chưa lưu từ điển, hoặc cụm chứa ký tự khác với văn bản (khoảng trắng thừa), hoặc đang sửa trên máy khác | Mở **Tùy chọn & Xem trước** kiểm tra danh sách (mỗi dòng một cụm, không phân biệt hoa/thường; dòng bắt đầu bằng `#` bị bỏ qua) rồi bấm **Xem trước** để đối chiếu. Từ điển được lưu tự động khi đóng hộp thoại (kể cả **Đóng**). Kiểm tra tệp `%LOCALAPPDATA%\Gotchu\protected-terms.txt`. |
 | Báo lỗi “Không xác định được đúng vị trí ký tự cần sửa…” | Đoạn chứa field/content control làm lệch vị trí ký tự | Gọt Chữ dừng trước khi ghi để tránh sửa nhầm. Chuyển field/content control liên quan thành văn bản thường hoặc sửa tay, rồi chạy lại. |
 | Câu có `&` tiếng Anh bị đổi thành “và” (hoặc ngược lại) | Quy tắc nhận diện tên riêng tiếng Anh là heuristic | Dùng **Tùy chọn & Xem trước** để kiểm tra; sửa tay trường hợp đặc biệt; báo lỗi kèm câu ví dụ đã ẩn thông tin nhạy cảm. |
 | Dấu nháy bị đóng/mở sai trong đoạn trích lồng phức tạp | Trạng thái nháy là heuristic theo ngữ cảnh | Xem trước đoạn đó; tách câu hoặc sửa tay; báo lỗi. |
@@ -216,6 +225,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - **Bộ cài** có kết nối mạng duy nhất: kiểm tra bản phát hành mới nhất trên GitHub API và (nếu có bản mới) tải bộ cài mới cùng tệp `.sha256` từ GitHub Releases (hoặc từ URL trong biến môi trường `GOTCHU_UPDATE_FEED`) qua WinHTTP, hoặc qua TLS nội bộ (mbedTLS + bộ CA gốc nhúng sẵn) khi WinHTTP lỗi. Bộ cài không gửi dữ liệu tài liệu; yêu cầu chỉ gồm `User-Agent` và header HTTP thông thường.
 - Bộ cài và add-in không dùng .NET Framework, không tải DLL phụ từ mạng, không dùng `eval`/script động. Helper cập nhật chỉ là bản sao tạm của chính bộ cài, chạy ẩn để chờ/xóa tệp cũ/mở tệp mới.
 - Log `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi thời điểm nạp/ngắt add-in và thông báo lỗi kỹ thuật; **không ghi văn bản tài liệu**.
+- `%LOCALAPPDATA%\Gotchu\protected-terms.txt` chỉ chứa danh sách từ/cụm do chính bạn nhập vào Từ điển bảo vệ (và ghi chú `#` nếu bạn tự thêm); tệp nằm trên máy, không được gửi đi đâu. Gỡ cài đặt sẽ xoá tệp này.
 - Khi báo lỗi trên GitHub Issues, hãy xóa thông tin cá nhân, bí mật công vụ và nội dung nhạy cảm khỏi văn bản mẫu.
 
 ## 6. Ghi chú cho nhà phát triển
@@ -224,11 +234,12 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - Quy tắc và giới hạn: [QUY-TAC.md](QUY-TAC.md).
 - Mã nguồn native nằm trong `src\native\`:
   - `core\` — logic thuần C++ (không phụ thuộc Word): `normalizer.cpp`, `diff.cpp`, `detector.cpp`, `format_planner.cpp`, `text_util.h`.
-  - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks, ghi nhớ `TrackChanges`), `word_adapter.cpp` (late-bound Word Object Model; kiểm tra revision chưa duyệt; bật/khôi phục `TrackRevisions`/`TrackFormatting` khi ghi), `dialogs.cpp` (Win32 dialog Kết quả & Tùy chọn), `localization.cpp`, `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc`, `addin.def`.
+  - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks, ghi nhớ `TrackChanges`, `SkipYellowHighlight`, `SkipBookmark`, đọc/ghi `protected-terms.txt`), `word_adapter.cpp` (late-bound Word Object Model; kiểm tra revision chưa duyệt; bật/khôi phục `TrackRevisions`/`TrackFormatting` khi ghi; nhận diện đoạn tô vàng / bookmark `gotchu_skip` và đánh dấu bỏ qua), `dialogs.cpp` (Win32 dialog Kết quả & Tùy chọn, gồm Từ điển bảo vệ và tùy chọn bỏ qua), `localization.cpp`, `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc`, `addin.def`.
+  - `core\normalizer.cpp` — V01–V05/APA + Từ điển bảo vệ (che vùng khớp bằng ký tự Private Use rồi khôi phục nguyên văn) + đọc/ghi danh sách từ điển; `core\format_planner.cpp` bỏ qua đoạn `skipped` (không tạo style, không tính vào counts).
   - `setup\` — bộ cài native: `setup_ui.cpp` (giao diện + luồng cập nhật), `installer.cpp` (cài/gỡ registry 2 view), `update.cpp` (WinHTTP + JSON + SHA-256 + helper thay thế), `tls_client.cpp` (HTTPS dự phòng bằng mbedTLS + CA nhúng), `setup_strings.cpp`, `setup.rc`, `setup.manifest`, `resources\cacert.pem`.
   - `third_party\mbedtls\` — mbedTLS 2.28.8 (giấy phép Apache-2.0/GPL-2.0-or-later, dùng Apache-2.0) cho TLS nội bộ của bộ cài; không liên quan add-in.
   - `common\` — tiện ích dùng chung (`util.cpp`, `ui.cpp`).
-  - `tests\tests.cpp` — 40 kiểm thử lõi native.
+  - `tests\tests.cpp` — 44 kiểm thử lõi native.
   - `version.h` — phiên bản dùng chung.
 - Khi thêm tệp `.cpp` mới trong `core\`, `addin\` hoặc `setup\`, cập nhật danh sách nguồn trong `scripts\build.ps1` / `scripts\build-setup.ps1`.
 - Khi sửa `ribbon.xml` / `ribbon.en.xml` (đặt trong `src\native\addin\resources\`), giữ namespace `http://schemas.microsoft.com/office/2006/01/customui` và cơ chế `loadImage="LoadImage"` + `image="icon-32.png"` để tương thích **cả Word 2007 lẫn 2010–365**; giữ đúng tên callback trong `addin.cpp` (`OnRibbonLoaded`, `GetPressed`, `LoadImage`, `OnAction`, `OnToggle`) và giữ nguyên `id` giữa hai ngôn ngữ.

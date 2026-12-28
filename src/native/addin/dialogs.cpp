@@ -80,6 +80,25 @@ HWND createEdit(HWND dlg, int id, DWORD extraStyle, int x, int y, int w, int h, 
     return ui::control(dlg, L"EDIT", L"", style, WS_EX_CLIENTEDGE, id, x, y, w, h, font);
 }
 
+HWND createMemo(HWND dlg, int id, int x, int y, int w, int h, HFONT font)
+{
+    DWORD style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_AUTOVSCROLL | WS_VSCROLL | ES_WANTRETURN | ES_NOHIDESEL;
+    return ui::control(dlg, L"EDIT", L"", style, WS_EX_CLIENTEDGE, id, x, y, w, h, font);
+}
+
+bool isChecked(HWND dlg, int id)
+{
+    return SendMessageW(GetDlgItem(dlg, id), BM_GETCHECK, 0, 0) == BST_CHECKED;
+}
+
+void collectPreferences(HWND dlg, OptionsDialogData* data)
+{
+    if (!data) return;
+    data->skipYellow = isChecked(dlg, IDC_CHK_SKIP_YELLOW);
+    data->skipBookmark = isChecked(dlg, IDC_CHK_SKIP_BOOKMARK);
+    data->protectedText = ui::getText(dlg, IDC_PROTECTED_EDIT);
+}
+
 void setEditText(HWND dlg, int id, const std::wstring& text)
 {
     HWND edit = GetDlgItem(dlg, id);
@@ -169,6 +188,12 @@ std::wstring buildResultSummary(const ResultDialogData& d)
     {
         line(loc::t(L"result.section_notes"));
         for (const auto& note : s.notes) line(loc::f(L"result.one_note", { loc::noteText(note) }));
+        line(L"");
+    }
+
+    if (s.skippedParagraphs > 0)
+    {
+        line(loc::f(L"result.skipped", { std::to_wstring(s.skippedParagraphs) }));
         line(L"");
     }
 
@@ -416,22 +441,31 @@ void runPreview(HWND dlg, OptionsState* state)
 {
     try
     {
-        bool textOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_TEXT), BM_GETCHECK, 0, 0) == BST_CHECKED;
-        bool layoutOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_LAYOUT), BM_GETCHECK, 0, 0) == BST_CHECKED;
-        bool selection = SendMessageW(GetDlgItem(dlg, IDC_RAD_SEL), BM_GETCHECK, 0, 0) == BST_CHECKED;
-        bool trackOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_TRACK), BM_GETCHECK, 0, 0) == BST_CHECKED;
+        bool textOn = isChecked(dlg, IDC_CHK_TEXT);
+        bool layoutOn = isChecked(dlg, IDC_CHK_LAYOUT);
+        bool selection = isChecked(dlg, IDC_RAD_SEL);
+        bool trackOn = isChecked(dlg, IDC_CHK_TRACK);
+        wd::SkipOptions skip;
+        skip.yellowHighlight = isChecked(dlg, IDC_CHK_SKIP_YELLOW);
+        skip.bookmark = isChecked(dlg, IDC_CHK_SKIP_BOOKMARK);
+        std::vector<std::wstring> terms = parseProtectedTerms(ui::getText(dlg, IDC_PROTECTED_EDIT));
 
-        wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, true);
+        wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, true, skip);
         if (snapshot.paragraphs.empty())
         {
             showInfo(dlg, loc::t(L"options.err_no_paragraphs"));
+            return;
+        }
+        if (snapshot.skippedParagraphs == (int)snapshot.paragraphs.size())
+        {
+            showError(dlg, loc::t(L"err.all_skipped"));
             return;
         }
 
         StandardId resolved = StandardId::General;
         bool autoDetected = false;
         DetectionResult detection;
-        resolveStandard(dlg, snapshot.text, resolved, autoDetected, detection);
+        resolveStandard(dlg, snapshot.processableText, resolved, autoDetected, detection);
         bool wantsLayout = layoutOn && (resolved == StandardId::Admin || resolved == StandardId::Apa);
         if (!textOn && !wantsLayout)
         {
@@ -439,9 +473,28 @@ void runPreview(HWND dlg, OptionsState* state)
             return;
         }
 
+        // Xem trước từng đoạn: đoạn bị bỏ qua giữ nguyên, đoạn khác áp dụng từ điển bảo vệ.
         NormalizeResult normalized;
-        if (textOn) normalized = normalizeBlock(snapshot.text, resolved);
-        else normalized.text = snapshot.text;
+        if (textOn)
+        {
+            std::wstring previewText;
+            bool first = true;
+            for (const auto& p : snapshot.paragraphs)
+            {
+                NormalizeResult one;
+                if (p.skipped) one.text = p.text;
+                else one = normalizeText(p.text, resolved, terms);
+                normalized.counts.add(one.counts);
+                if (!first) previewText.push_back(L'\n');
+                first = false;
+                previewText += one.text;
+            }
+            normalized.text = previewText;
+        }
+        else
+        {
+            normalized.text = snapshot.text;
+        }
 
         LayoutPlan plan;
         bool hasPlan = false;
@@ -451,8 +504,9 @@ void runPreview(HWND dlg, OptionsState* state)
             infos.reserve(snapshot.paragraphs.size());
             for (const auto& p : snapshot.paragraphs)
             {
-                std::wstring normalizedParagraph = textOn ? normalizeText(p.text, resolved).text : p.text;
-                infos.push_back(ParagraphInfo(normalizedParagraph, p.inTable, p.isCentered, p.isBold));
+                std::wstring normalizedParagraph = p.text;
+                if (textOn && !p.skipped) normalizedParagraph = normalizeText(p.text, resolved, terms).text;
+                infos.push_back(ParagraphInfo(normalizedParagraph, p.inTable, p.isCentered, p.isBold, p.skipped));
             }
             plan = resolved == StandardId::Apa ? planApa(infos) : planAdmin(infos);
             hasPlan = true;
@@ -463,6 +517,8 @@ void runPreview(HWND dlg, OptionsState* state)
 
         line(loc::f(autoDetected ? L"preview.standard_auto" : L"preview.standard_manual", { loc::standard(resolved) }));
         line(loc::f(L"preview.scope", { loc::t(selection ? L"scope.selection" : L"scope.document"), std::to_wstring(snapshot.paragraphs.size()) }));
+        if (snapshot.skippedParagraphs > 0) line(loc::f(L"preview.skipped", { std::to_wstring(snapshot.skippedParagraphs) }));
+        if (!terms.empty()) line(loc::f(L"preview.protected", { std::to_wstring(terms.size()) }));
         if (trackOn) line(loc::t(L"preview.track_on"));
         if (autoDetected)
         {
@@ -556,18 +612,26 @@ void requestApply(HWND dlg, OptionsState* state)
 {
     try
     {
-        bool selection = SendMessageW(GetDlgItem(dlg, IDC_RAD_SEL), BM_GETCHECK, 0, 0) == BST_CHECKED;
-        bool textOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_TEXT), BM_GETCHECK, 0, 0) == BST_CHECKED;
-        bool layoutOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_LAYOUT), BM_GETCHECK, 0, 0) == BST_CHECKED;
-        bool trackOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_TRACK), BM_GETCHECK, 0, 0) == BST_CHECKED;
+        bool selection = isChecked(dlg, IDC_RAD_SEL);
+        bool textOn = isChecked(dlg, IDC_CHK_TEXT);
+        bool layoutOn = isChecked(dlg, IDC_CHK_LAYOUT);
+        bool trackOn = isChecked(dlg, IDC_CHK_TRACK);
+        wd::SkipOptions skip;
+        skip.yellowHighlight = isChecked(dlg, IDC_CHK_SKIP_YELLOW);
+        skip.bookmark = isChecked(dlg, IDC_CHK_SKIP_BOOKMARK);
 
         // Luôn đọc thử phạm vi để báo lỗi (chưa chọn vùng, tài liệu trống…) trước khi đóng hộp thoại.
-        wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, false);
+        wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, false, skip);
+        if (snapshot.skippedParagraphs == (int)snapshot.paragraphs.size())
+        {
+            showError(dlg, loc::t(L"err.all_skipped"));
+            return;
+        }
 
         StandardId resolved = StandardId::General;
         bool autoDetected = false;
         DetectionResult detection;
-        resolveStandard(dlg, snapshot.text, resolved, autoDetected, detection);
+        resolveStandard(dlg, snapshot.processableText, resolved, autoDetected, detection);
 
         bool wantsLayout = layoutOn && (resolved == StandardId::Admin || resolved == StandardId::Apa);
         if (!textOn && !wantsLayout)
@@ -585,6 +649,7 @@ void requestApply(HWND dlg, OptionsState* state)
         data->applyTextRules = textOn;
         data->applyLayoutRules = wantsLayout;
         data->trackChanges = trackOn;
+        collectPreferences(dlg, data);
         data->applyRequested = true;
         EndDialog(dlg, IDOK);
     }
@@ -666,15 +731,26 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                     30, 313, 276, 22, g.body);
         ui::label(hwnd, IDC_TRACK_HINT, loc::t(L"options.track_hint"), 30, 338, 276, 46, g.smallFont, SS_NOPREFIX);
 
-        ui::label(hwnd, IDC_INFO_LABEL, loc::t(L"options.info_label"), 30, 390, 276, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 410, 276, 296, g.smallFont);
+        ui::label(hwnd, IDC_SKIP_LABEL, loc::t(L"options.skip_label"), 30, 390, 276, 18, g.smallBold, SS_NOPREFIX);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_skip_yellow")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_SKIP_YELLOW,
+                    30, 411, 282, 22, g.body);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_skip_bookmark")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_SKIP_BOOKMARK,
+                    30, 435, 282, 22, g.body);
+
+        ui::label(hwnd, IDC_INFO_LABEL, loc::t(L"options.info_label"), 30, 464, 276, 18, g.smallBold, SS_NOPREFIX);
+        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 484, 276, 222, g.smallFont);
 
         // Cột phải.
         ui::label(hwnd, IDC_PREVIEW_LABEL, loc::t(L"options.preview_label"), 342, 102, 608, 18, g.smallBold, SS_NOPREFIX);
         createEdit(hwnd, IDC_SUMMARY_EDIT, 0, 342, 122, 608, 142, g.body);
 
         ui::label(hwnd, IDC_PREVIEW_TEXT_LABEL, loc::t(L"options.preview_text_label"), 342, 274, 608, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_PREVIEW_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 342, 294, 608, 412, g.mono);
+        createEdit(hwnd, IDC_PREVIEW_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 342, 294, 608, 196, g.mono);
+
+        ui::label(hwnd, IDC_PROTECTED_LABEL, loc::t(L"options.protected_label"), 342, 500, 608, 18, g.smallBold, SS_NOPREFIX);
+        createMemo(hwnd, IDC_PROTECTED_EDIT, 342, 520, 608, 186, g.body);
 
         // Footer.
         ui::label(hwnd, IDC_FOOTER_HINT, loc::t(L"options.caution"), 18, state->footerTop + 12, 560, 72, g.smallFont, SS_NOPREFIX);
@@ -694,9 +770,12 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_TEXT), BM_SETCHECK, BST_CHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_LAYOUT), BM_SETCHECK, BST_CHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_TRACK), BM_SETCHECK, d.initialTrackChanges ? BST_CHECKED : BST_UNCHECKED, 0);
+        SendMessageW(GetDlgItem(hwnd, IDC_CHK_SKIP_YELLOW), BM_SETCHECK, d.initialSkipYellow ? BST_CHECKED : BST_UNCHECKED, 0);
+        SendMessageW(GetDlgItem(hwnd, IDC_CHK_SKIP_BOOKMARK), BM_SETCHECK, d.initialSkipBookmark ? BST_CHECKED : BST_UNCHECKED, 0);
         updateStandardInfo(hwnd, state);
         setEditText(hwnd, IDC_SUMMARY_EDIT, loc::t(L"options.preview_placeholder"));
         setEditText(hwnd, IDC_PREVIEW_EDIT, L"");
+        setEditText(hwnd, IDC_PROTECTED_EDIT, d.initialProtectedText);
 
         SetFocus(btnApply);
         return FALSE;
@@ -720,15 +799,19 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case IDC_SCOPE_LABEL:
         case IDC_WHAT_LABEL:
         case IDC_TRACK_HINT:
+        case IDC_SKIP_LABEL:
         case IDC_INFO_LABEL:
         case IDC_PREVIEW_LABEL:
         case IDC_PREVIEW_TEXT_LABEL:
+        case IDC_PROTECTED_LABEL:
             SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::White); return (LRESULT)g.brWhite;
         case IDC_RAD_DOC:
         case IDC_RAD_SEL:
         case IDC_CHK_TEXT:
         case IDC_CHK_LAYOUT:
         case IDC_CHK_TRACK:
+        case IDC_CHK_SKIP_YELLOW:
+        case IDC_CHK_SKIP_BOOKMARK:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::White); return (LRESULT)g.brWhite;
         case IDC_PANEL_LEFT:
         case IDC_PANEL_RIGHT:
@@ -741,6 +824,19 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         default:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::Cream); return (LRESULT)g.brCream;
         }
+    }
+    case WM_CTLCOLOREDIT:
+    {
+        if (!state) break;
+        HDC hdc = (HDC)wParam;
+        HWND control = (HWND)lParam;
+        if (GetDlgCtrlID(control) == IDC_PROTECTED_EDIT)
+        {
+            SetTextColor(hdc, ui::Ink);
+            SetBkColor(hdc, ui::White);
+            return (LRESULT)state->gfx.brWhite;
+        }
+        break;
     }
     case WM_CTLCOLORBTN:
     {
@@ -782,17 +878,29 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             updateStandardInfo(hwnd, state);
             return TRUE;
         }
-        if ((id == IDC_RAD_DOC || id == IDC_RAD_SEL || id == IDC_CHK_TEXT || id == IDC_CHK_LAYOUT || id == IDC_CHK_TRACK) && code == BN_CLICKED)
+        if ((id == IDC_RAD_DOC || id == IDC_RAD_SEL || id == IDC_CHK_TEXT || id == IDC_CHK_LAYOUT || id == IDC_CHK_TRACK ||
+             id == IDC_CHK_SKIP_YELLOW || id == IDC_CHK_SKIP_BOOKMARK) && code == BN_CLICKED)
+        {
+            invalidatePreview(hwnd);
+            return TRUE;
+        }
+        if (id == IDC_PROTECTED_EDIT && code == EN_CHANGE)
         {
             invalidatePreview(hwnd);
             return TRUE;
         }
         if (id == IDC_BTN_PREVIEW && code == BN_CLICKED) { runPreview(hwnd, state); return TRUE; }
         if (id == IDC_BTN_APPLY && code == BN_CLICKED) { requestApply(hwnd, state); return TRUE; }
-        if (id == IDCANCEL) { EndDialog(hwnd, IDCANCEL); return TRUE; }
+        if (id == IDCANCEL)
+        {
+            collectPreferences(hwnd, state->data);
+            EndDialog(hwnd, IDCANCEL);
+            return TRUE;
+        }
         break;
     }
     case WM_CLOSE:
+        if (state) collectPreferences(hwnd, state->data);
         EndDialog(hwnd, IDCANCEL);
         return TRUE;
     default:
@@ -819,6 +927,9 @@ bool showOptionsDialog(HINSTANCE hInst, HWND owner, OptionsDialogData& data)
     OptionsState state;
     state.hInst = hInst;
     state.data = &data;
+    data.skipYellow = data.initialSkipYellow;
+    data.skipBookmark = data.initialSkipBookmark;
+    data.protectedText = data.initialProtectedText;
     OptionsInit init;
     init.state = &state;
     init.data = &data;

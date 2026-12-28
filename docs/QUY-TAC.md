@@ -176,7 +176,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
    - sau đó mới định dạng đoạn, trang và header (đọc lại collection đoạn sau khi sửa chữ).
 5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu. Trên Word 2010 trở lên, toàn bộ thay đổi (ký tự + định dạng + trang + header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó. **Word 2007 không có `UndoRecord`:** add-in vẫn sửa bình thường nhưng không gom được thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
 
-**Kiểm thử:** `src/native/tests/tests.cpp` gồm 40 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị. `WordAdapter` được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
+**Kiểm thử:** `src/native/tests/tests.cpp` gồm 44 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách) và vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu). `WordAdapter` được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi và vùng bỏ qua/từ điển bảo vệ; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
 
 ## 6. Bảo mật & quyền riêng tư
 
@@ -195,6 +195,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 - [ ] Đã biết header/footer hiện có sẽ được giữ nguyên (không tự thêm số trang).
 - [ ] Sau khi Gọt: kiểm tra lại trang bìa, tiêu đề mục, bảng/hình, danh mục tài liệu tham khảo và các khối thể thức chưa được tự động hóa.
 - [ ] Nếu đã bật **Theo dõi thay đổi**: duyệt các revision trong thẻ **Review** (Accept/Reject) trước khi Gọt tiếp hoặc lưu bản cuối.
+- [ ] Đã thêm tên riêng/thương hiệu/tiêu đề đặc biệt vào **Từ điển bảo vệ** (nếu cần) và tô nền vàng / đặt bookmark `gotchu_skip` cho đoạn muốn giữ nguyên hoàn toàn (xem mục 9).
 
 ## 8. Theo dõi thay đổi (Track Changes)
 
@@ -228,3 +229,30 @@ Gọt Chữ có thể ghi mọi thay đổi của mình thành **revision của 
 - **Word 2007:** `TrackRevisions`, `TrackFormatting`, `Revisions` đều có trong Word Object Model từ Word 2007; tuy nhiên Word 2007 không có `UndoRecord` nên không gom được một bước hoàn tác (các revision vẫn được ghi và duyệt bình thường).
 - Nếu lần Gọt chỉ đổi thiết lập trang/định dạng mà Word không ghi nhận revision nào, hộp thoại Kết quả ghi chú rõ điều đó.
 - Theo dõi thay đổi định dạng làm tăng số revision (mỗi đoạn/khối có thể có một revision định dạng) — đây là hành vi của Word, không phải lỗi.
+
+## 9. Từ điển bảo vệ & vùng bỏ qua
+
+Hai cơ chế bổ trợ cho các giới hạn heuristic của quy tắc V01–V05/APA, cấu hình trong **Tùy chọn & Xem trước**.
+
+### 9.1. Từ điển bảo vệ
+
+- **Mục đích:** giữ nguyên chính xác một từ/cụm từ (tên riêng, thương hiệu, tiêu đề đặc biệt, viết tắt…) mà không muốn bất kỳ quy tắc ký tự/dấu câu nào đụng tới — ví dụ `ACME & CO`, `eBay & PayPal`, `Works Cited`, `A, B, và C`, `2020-2025`.
+- **Nhập liệu:** ô **TỪ ĐIỂN BẢO VỆ** trong Tùy chọn — mỗi dòng một từ/cụm; dòng trống bị bỏ qua; dòng bắt đầu bằng `#` là ghi chú; khoảng trắng đầu/cuối mỗi dòng bị cắt; tối đa 1.000 mục, mỗi mục tối đa 300 ký tự. Có thể sửa trực tiếp tệp `%LOCALAPPDATA%\Gotchu\protected-terms.txt` (UTF-8, mỗi dòng một mục).
+- **Khớp:** chuỗi con (substring) **không phân biệt hoa/thường**; các lần khớp chồng lấn được gộp thành một vùng bảo vệ; nếu một mục nằm trong mục dài hơn thì cả vùng đó được giữ nguyên.
+- **Tác dụng:** mọi quy tắc V01–V05/APA (gạch, nháy, `&`, phẩy trước “và”, khoảng số en dash) **không sửa** ký tự bên trong vùng bảo vệ; phần văn bản ngoài vùng bảo vệ vẫn được Gọt bình thường (dấu nháy bao quanh một cụm được bảo vệ vẫn được chuyển cong). Số thay đổi trong Kết quả/Xem trước chỉ tính phần thực sự được sửa (không tính ký tự trong vùng bảo vệ).
+- **Không tác dụng lên thể thức:** từ điển bảo vệ không ngăn việc áp thể thức NĐ 30/APA cho đoạn chứa cụm đó (canh lề, giãn dòng, phông chữ… vẫn theo chuẩn); muốn giữ cả đoạn, dùng vùng bỏ qua bên dưới.
+- **Lưu:** tệp từ điển được ghi ngay khi đóng hộp thoại Tùy chọn (kể cả bấm **Đóng**/Esc), không cần bấm Áp dụng; nội dung chuẩn hoá (bỏ trùng, bỏ ghi chú) được lưu lại. Gỡ cài đặt sẽ xoá thư mục `%LOCALAPPDATA%\Gotchu` (gồm tệp từ điển).
+
+### 9.2. Vùng bỏ qua
+
+- **Bỏ qua đoạn tô nền vàng** (mặc định bật): đoạn có `HighlightColorIndex = wdYellow` (7) — hoặc đoạn chỉ được tô vàng một phần (Word trả về `wdUndefined`, Gọt Chữ kiểm tra từng từ để tìm màu vàng) — được bỏ qua **hoàn toàn**: không sửa ký tự/dấu câu và không áp thể thức (phông, cỡ, canh lề, giãn dòng, thụt dòng… giữ nguyên như trước khi Gọt).
+- **Bỏ qua đoạn có bookmark `gotchu_skip`** (mặc định bật): đoạn giao với vùng bookmark tên `gotchu_skip` (không phân biệt hoa/thường) được bỏ qua hoàn toàn như trên.
+  - **Lưu ý tên bookmark:** Word không cho phép dấu gạch nối `-` trong tên bookmark (báo “Bad bookmark name”), nên tên thực tế trong Word là **`gotchu_skip`**. Gọt Chữ vẫn nhận thêm `gotchu-skip` nếu tài liệu có sẵn bookmark đó.
+  - Bookmark nên bao trùm toàn bộ đoạn (chọn đoạn → Insert → Bookmark → gõ `gotchu_skip` → Add). Nếu bookmark chỉ phủ một phần đoạn, cả đoạn vẫn được bỏ qua.
+- **Tắt tùy chọn:** bỏ tích ô tương ứng trong Tùy chọn (lưu trong registry `SkipYellowHighlight`, `SkipBookmark`; mặc định thiếu khóa = bật). Tắt xong đoạn sẽ được Gọt bình thường như mọi đoạn khác.
+- **Tác dụng phụ có chủ đích:**
+  - Đoạn bị bỏ qua không được tính vào số đoạn đã kiểm tra và không tham gia nhận diện chuẩn tự động; hộp thoại Kết quả ghi “Đã bỏ qua N đoạn…”.
+  - Trong dàn thể thức (NĐ 30/APA), đoạn bị bỏ qua được planner coi như “không định dạng”: các đoạn sau vẫn được nhận diện bình thường nhưng không dựa vào nội dung đoạn bị bỏ qua (ví dụ dòng “Về việc…” ngay sau tên loại bị bỏ qua sẽ không được nhận là trích yếu).
+  - Nếu **tất cả** đoạn trong phạm vi đều bị bỏ qua, Gọt Chữ báo lỗi “Tất cả đoạn trong phạm vi đã chọn đều bị bỏ qua…” và không sửa gì.
+  - Khổ giấy/lề/số trang (khi áp NĐ 30/APA cho toàn tài liệu) vẫn được áp dụng như bình thường — vùng bỏ qua chỉ tác động tới đoạn.
+- **Tương tác với Theo dõi thay đổi:** đoạn bị bỏ qua không tạo revision nào; phần còn lại vẫn được ghi revision bình thường khi bật Theo dõi thay đổi.

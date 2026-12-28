@@ -30,6 +30,7 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 - **Changes only what needs changing** — bold, italic, fonts, colours and your content are preserved.
 - **Preview before applying** — see exactly which standard will be used and how the text will look.
 - **Track changes when you need it** — turn on **Track changes** to record every edit (text and formatting) as Word revisions; accept or reject them as usual, and Word's Track Changes state is restored afterwards.
+- **Protected terms & skipped regions** — add words/phrases that must stay unchanged (proper names, brands, special titles…) to the **Protected terms** list; mark paragraphs to skip completely (no text or layout changes) with a yellow highlight or the `gotchu_skip` bookmark.
 - **One `Ctrl+Z` to undo** — each run is grouped into a single undo step (Word 2010 and later; Word 2007 does not have Word's UndoRecord feature).
 - **Lightweight, nothing else to install** — native C++, no .NET Framework or Visual C++ Runtime; runs on Word 2007–365 (both 32-bit and 64-bit) and Windows 7 or later.
 - **Completely private** — everything runs on your PC; no document is sent anywhere, no data collection.
@@ -56,6 +57,10 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 | :---: | :---: |
 | <img src="docs/screenshots/word-track.png" width="520" alt="Word showing Gọt Chữ changes as revisions on the Review tab"> | <img src="docs/screenshots/result-track.png" width="260" alt="Result dialog showing the number of recorded revisions"> |
 
+| Skipped regions & protected terms in Word | Result reporting skipped paragraphs |
+| :---: | :---: |
+| <img src="docs/screenshots/word-skip.png" width="520" alt="Yellow-highlighted paragraph kept unchanged while other paragraphs are normalized"> | <img src="docs/screenshots/result-skip.png" width="260" alt="Result dialog showing the number of skipped paragraphs"> |
+
 | Installer (Vietnamese) | Installer (English) |
 | :---: | :---: |
 | <img src="docs/screenshots/setup-vi.png" width="300" alt="Gọt Chữ installer — Vietnamese"> | <img src="docs/screenshots/setup-en.png" width="300" alt="Gọt Chữ installer — English"> |
@@ -68,8 +73,8 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 - **No .NET Framework, no Visual C++ Runtime, no Administrator rights needed.** Both the installer and the add-in are native.
 - Word on the web and Word for Mac are not supported.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.1.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-2.1.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.2.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-2.2.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word.
 4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go.
 
@@ -92,13 +97,15 @@ After installation, Gọt Chữ appears in two places in Word:
 | **Quick normalize** | Detects the right standard, then fixes characters, punctuation and layout (for Administrative or APA 7). |
 | **Selection only** | Toggle. On: only paragraphs touched by your selection are processed. Off: the whole document. |
 | **Track changes** | Toggle (on the **Gọt Chữ** tab only; also available in **Options & Preview**; remembered, off by default). On: every Gọt Chữ change (text and formatting) is recorded as Word revisions to accept/reject on the Review tab; Word's Track Changes state is restored afterwards. |
-| **Options & Preview…** | Choose standard, scope and rules; preview the result and the number of changes before clicking **Apply**. |
+| **Options & Preview…** | Choose standard, scope, rules, Track changes, **Protected terms** and skip options; preview the result and the number of changes before clicking **Apply**. |
 | **General rules** | Immediately applies the General rules (characters & punctuation). |
 | **Administrative (Decree 30)** | Immediately applies Decree 30 administrative layout. |
 | **APA 7** | Immediately applies APA 7 academic layout. |
 | **Rules & limits**, **Install guide**, **Report an issue** | Open the documentation or the GitHub issues page. |
 
-After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted and any notes. When **Track changes** is on (or Word's own Track Changes is on), the dialog also states how many revisions were recorded — review them with **Accept/Reject** on the **Review** tab before running Gọt Chữ again. Not happy with the result? Press **`Ctrl+Z`** once to restore everything (Word 2010 and later; this also works when changes were recorded as revisions). For important documents, save a copy before running Gọt Chữ.
+After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted, skipped paragraphs and any notes. When **Track changes** is on (or Word's own Track Changes is on), the dialog also states how many revisions were recorded — review them with **Accept/Reject** on the **Review** tab before running Gọt Chữ again. Not happy with the result? Press **`Ctrl+Z`** once to restore everything (Word 2010 and later; this also works when changes were recorded as revisions). For important documents, save a copy before running Gọt Chữ.
+
+**Protected terms & skipped regions:** in **Options & Preview**, enter words/phrases that must stay unchanged into **Protected terms** (one per line, case-insensitive; lines starting with `#` are comments) — Gọt Chữ will not change characters or punctuation inside them (for example `ACME & CO`, `eBay & PayPal`, `Works Cited`). Paragraphs with **yellow highlight** (the whole paragraph or any part of it) or inside the **`gotchu_skip`** bookmark are **skipped completely** — no text or layout changes; the Result dialog reports how many paragraphs were skipped. Each skip option can be turned off in **Options & Preview**. Protected terms are stored in `%LOCALAPPDATA%\Gotchu\protected-terms.txt`.
 
 ## Updates & uninstall
 
@@ -111,6 +118,7 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 - Only for **Windows + desktop Microsoft Word** (Word 2007–365, 32-bit and 64-bit).
 - **Word 2007** has no `UndoRecord`: changes are still applied, but the run is not grouped into a single undo step — the Result dialog notes this.
 - When the document already contains unaccepted tracked changes, Gọt Chữ stops and asks you to **Accept/Reject** them on the Review tab before running again. Protected documents fail as before without changing their Track Changes setting.
+- **Protected terms** only keep the characters of the matched phrase unchanged (they do not prevent layout formatting of the paragraph); to skip a whole paragraph, use a yellow highlight or the `gotchu_skip` bookmark. Word does not allow `-` in bookmark names, so the bookmark is `gotchu_skip` (Gọt Chữ also recognises `gotchu-skip` if a document already contains it). If every paragraph in the scope is skipped, Gọt Chữ reports that there is nothing to normalize.
 - Does not process footnotes, endnotes, text boxes, shapes, comments, tracked changes or headers/footers that already have content (except adding a page number when the header/footer is empty); paragraphs inside tables only get character fixes, not layout formatting.
 - Standard detection, English proper-noun detection and layout block detection are heuristic; for documents with many proper nouns or complex quotations, use **Options & Preview**.
 - Does not create cover pages, draw decorative borders, reformat tables or rewrite reference-list content.
