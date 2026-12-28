@@ -31,6 +31,7 @@ Bạn viết xong một văn bản, nhưng vẫn lẫn gạch dài `–`, nháy 
 - **Xem trước trước khi áp dụng** — biết chính xác chuẩn nào sẽ dùng và văn bản trông ra sao.
 - **Theo dõi thay đổi khi cần** — bật **Theo dõi thay đổi** để mọi sửa đổi (ký tự lẫn định dạng) được ghi thành revision của Word; bạn duyệt **Accept/Reject** như bình thường, còn trạng thái Track Changes của Word tự trở về như cũ sau khi Gọt.
 - **Từ điển bảo vệ & vùng bỏ qua** — tự thêm từ/cụm luôn giữ nguyên (tên riêng, thương hiệu, tiêu đề đặc biệt…) vào **Từ điển bảo vệ**; tô nền vàng hoặc đặt bookmark `gotchu_skip` cho đoạn cần bỏ qua hoàn toàn (không sửa ký tự lẫn thể thức).
+- **Thiết lập mặc định & preset** — lưu chuẩn ưa dùng, phạm vi, bật/tắt sửa ký tự/thể thức và quy tắc bỏ qua làm mặc định cho **Gọt nhanh**; tạo nhiều preset (“Văn bản cơ quan”, “Tiểu luận APA”…) và chuyển nhanh từ menu **Áp dụng preset** trên ribbon.
 - **Một lần `Ctrl+Z` là xong** — mỗi lần Gọt được gom vào một bước hoàn tác duy nhất (trên Word 2010 trở lên; Word 2007 không có tính năng này của Word).
 - **Chạy nhẹ, không cần cài thêm gì** — viết native C++, không cần .NET Framework hay Visual C++ Runtime; chạy trên Word 2007–365 (cả 32-bit và 64-bit) và Windows 7 trở lên.
 - **Riêng tư tuyệt đối** — mọi xử lý diễn ra trên máy bạn; không gửi tài liệu đi đâu, không thu thập dữ liệu.
@@ -61,6 +62,10 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 | :---: | :---: |
 | <img src="docs/screenshots/word-skip.png" width="520" alt="Đoạn tô nền vàng được giữ nguyên, các đoạn khác được Gọt"> | <img src="docs/screenshots/result-skip.png" width="260" alt="Hộp thoại Kết quả ghi rõ số đoạn bỏ qua"> |
 
+| Chuyển nhanh preset trên ribbon | Quản lý preset & lưu mặc định trong Tùy chọn |
+| :---: | :---: |
+| <img src="docs/screenshots/preset-menu.png" width="520" alt="Menu Áp dụng preset trên tab Gọt Chữ"> | <img src="docs/screenshots/options-presets.png" width="360" alt="Thanh preset, Từ điển bảo vệ và tùy chọn bỏ qua trong Tùy chọn & Xem trước"> |
+
 | Bộ cài (Tiếng Việt) | Bộ cài (English) |
 | :---: | :---: |
 | <img src="docs/screenshots/setup-vi.png" width="300" alt="Bộ cài Gọt Chữ — Tiếng Việt"> | <img src="docs/screenshots/setup-en.png" width="300" alt="Gọt Chữ installer — English"> |
@@ -73,8 +78,8 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 - **Không cần .NET Framework, không cần Visual C++ Runtime, không cần quyền Administrator.** Bộ cài và add-in đều là ứng dụng native.
 - Không hỗ trợ Word trên web hay Word cho Mac.
 
-1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-2.2.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
-2. Chạy `Gotchu-Setup-2.2.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
+1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-2.3.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
+2. Chạy `Gotchu-Setup-2.3.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
 3. Ở góc trên bên phải bộ cài, chọn **Tiếng Việt** hoặc **English** — ngôn ngữ này dùng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word.
 4. Bấm **Cài đặt**. Bộ cài tự nhận biết Word 32-bit hay 64-bit và cài đúng phiên bản add-in (thực chất cài sẵn cả hai để dùng được với mọi bản Office). Xong! Mở Microsoft Word là dùng được ngay.
 
@@ -101,11 +106,14 @@ Sau khi cài, Gọt Chữ xuất hiện ở hai nơi trong Word:
 | **Quy định chung** | Áp dụng ngay Quy định chung (ký tự & dấu câu). |
 | **Hành chính (NĐ 30)** | Áp dụng ngay Hành chính theo Nghị định 30. |
 | **APA 7** | Áp dụng ngay Học thuật APA 7. |
+| **Áp dụng preset** | Menu chuyển nhanh: *Áp dụng thiết lập mặc định*, các preset đã lưu (“Văn bản cơ quan”, “Tiểu luận APA”… do bạn tạo) và *Quản lý preset…*. Chọn preset để Gọt ngay theo đúng thiết lập của preset (chuẩn, phạm vi, sửa ký tự/thể thức, bỏ qua). |
 | **Quy tắc & giới hạn**, **Hướng dẫn cài đặt**, **Báo lỗi** | Mở tài liệu hoặc trang báo lỗi trên GitHub. |
 
 Sau mỗi lần Gọt, hộp thoại **Kết quả** tóm tắt chuẩn đã dùng, số thay đổi, các khối thể thức đã định dạng, số đoạn bỏ qua và ghi chú. Khi **Theo dõi thay đổi** đang bật (hoặc Word đang bật Track Changes), hộp thoại cũng ghi rõ số revision đã tạo — hãy duyệt **Accept/Reject** trong thẻ **Review** trước khi Gọt tiếp. Không hài lòng? Nhấn **`Ctrl+Z`** một lần để trở về nguyên trạng (Word 2010 trở lên; kể cả khi đang ghi revision). Với văn bản quan trọng, hãy lưu bản sao trước khi Gọt.
 
 **Từ điển bảo vệ & vùng bỏ qua:** trong **Tùy chọn & Xem trước**, nhập vào **Từ điển bảo vệ** những từ/cụm luôn giữ nguyên (mỗi dòng một từ/cụm, không phân biệt hoa/thường, dòng bắt đầu bằng `#` là ghi chú) — Gọt Chữ không sửa ký tự/dấu câu bên trong các cụm này (ví dụ `ACME & CO`, `eBay & PayPal`, `Works Cited`). Đoạn được **tô nền vàng** (cả đoạn hoặc có phần được tô vàng) hoặc nằm trong bookmark **`gotchu_skip`** sẽ được **bỏ qua hoàn toàn** — không sửa ký tự, không áp thể thức; hộp thoại Kết quả ghi rõ số đoạn đã bỏ qua. Có thể tắt từng tùy chọn bỏ qua trong **Tùy chọn & Xem trước**. Từ điển bảo vệ được lưu tại `%LOCALAPPDATA%\Gotchu\protected-terms.txt`.
+
+**Thiết lập mặc định & preset:** **Gọt nhanh** dùng *thiết lập hiện tại* — khởi tạo từ **mặc định đã lưu** (chuẩn ưa dùng, phạm vi, bật/tắt sửa ký tự & áp thể thức, hai tùy chọn bỏ qua). Trong **Tùy chọn & Xem trước**, thanh **PRESET** phía trên cho phép nạp **Mặc định** hoặc preset đã lưu; sửa bất kỳ mục nào sẽ chuyển thành **— Tùy chỉnh —**. Nút **Lưu thành preset…** đặt tên và lưu thiết lập hiện tại (có sẵn 2 preset mẫu **Văn bản cơ quan**, **Tiểu luận APA**; có thể ghi đè hoặc xóa); **Lưu làm mặc định** đặt thiết lập hiện tại làm mặc định cho lần mở Word sau; **Khôi phục mặc định** trả mặc định về ban đầu (các preset đã lưu được giữ nguyên). Nút **Áp dụng** chỉ áp dụng cho lần Gọt hiện tại và đặt làm thiết lập hiện tại của phiên, không tự đổi mặc định đã lưu. Trên tab **Gọt Chữ**, menu **Áp dụng preset** cho phép Gọt ngay theo mặc định hoặc bất kỳ preset nào (kể cả phạm vi vùng chọn). Thiết lập lưu tại `%LOCALAPPDATA%\Gotchu\presets.txt`; chi tiết xem [QUY-TAC.md](docs/QUY-TAC.md) mục 10.
 
 Giao diện tiếng Anh: trong Word, nút và hộp thoại tự đổi theo ngôn ngữ bạn chọn lúc cài (hoặc theo ngôn ngữ Windows nếu chưa chọn).
 

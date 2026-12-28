@@ -355,6 +355,7 @@ struct OptionsState
     DialogGfx gfx;
     int footerTop = 0;
     HWND dlg = nullptr;
+    bool updatingPreset = false;
 };
 
 struct OptionsInit
@@ -421,6 +422,212 @@ void updateStandardInfo(HWND dlg, OptionsState* state)
     else if (manual == StandardId::Apa) { text += loc::t(L"options.info.apa_note"); text += L"\r\n"; }
     setEditText(dlg, IDC_INFO_EDIT, text);
     (void)state;
+}
+
+bool promptPresetName(HINSTANCE hInst, HWND owner, const std::wstring& initial, std::wstring& out);
+
+// So khớp tên dành riêng cho giao diện (Mặc định / Tùy chỉnh / Default / Custom).
+bool isReservedPresetName(const std::wstring& raw)
+{
+    std::wstring s = toLower(trim(raw));
+    auto trimEdge = [](wchar_t c) {
+        return c == L' ' || c == 0x00A0 || c == L'-' || c == 0x2013 || c == 0x2014 || c == L'(' || c == L')';
+    };
+    size_t a = 0, b = s.size();
+    while (a < b && trimEdge(s[a])) a++;
+    while (b > a && trimEdge(s[b - 1])) b--;
+    std::wstring key = s.substr(a, b - a);
+    return key == L"mặc định" || key == L"default" || key == L"tùy chỉnh" || key == L"custom" ||
+           key == toLower(trim(loc::t(L"options.preset.default"))) ||
+           key == toLower(trim(loc::t(L"options.preset.custom")));
+}
+
+std::wstring suggestPresetName(int standardChoice)
+{
+    switch (standardChoice)
+    {
+    case 1: return loc::t(L"options.preset.suggest.general");
+    case 2: return loc::t(L"options.preset.suggest.admin");
+    case 3: return loc::t(L"options.preset.suggest.apa");
+    default: return loc::t(L"options.preset.suggest.auto");
+    }
+}
+
+Profile readProfileFromControls(HWND dlg)
+{
+    Profile p;
+    int sel = (int)SendMessageW(GetDlgItem(dlg, IDC_CBO_STD), CB_GETCURSEL, 0, 0);
+    if (sel < 0 || sel > 3) sel = 0;
+    p.standard = (StandardChoice)sel;
+    p.useSelection = isChecked(dlg, IDC_RAD_SEL);
+    p.fixText = isChecked(dlg, IDC_CHK_TEXT);
+    // Với Quy định chung, thể thức không được áp dụng nên bỏ qua trạng thái ô (đang bị vô hiệu).
+    p.applyLayout = (p.standard == StandardChoice::General) ? true : isChecked(dlg, IDC_CHK_LAYOUT);
+    p.skipYellow = isChecked(dlg, IDC_CHK_SKIP_YELLOW);
+    p.skipBookmark = isChecked(dlg, IDC_CHK_SKIP_BOOKMARK);
+    return p;
+}
+
+void loadProfileIntoControls(HWND dlg, OptionsState* state, const Profile& profile)
+{
+    bool prev = state->updatingPreset;
+    state->updatingPreset = true;
+    int sel = (int)profile.standard;
+    if (sel < 0 || sel > 3) sel = 0;
+    SendMessageW(GetDlgItem(dlg, IDC_CBO_STD), CB_SETCURSEL, sel, 0);
+    SendMessageW(GetDlgItem(dlg, IDC_RAD_DOC), BM_SETCHECK, profile.useSelection ? BST_UNCHECKED : BST_CHECKED, 0);
+    SendMessageW(GetDlgItem(dlg, IDC_RAD_SEL), BM_SETCHECK, profile.useSelection ? BST_CHECKED : BST_UNCHECKED, 0);
+    updateStandardInfo(dlg, state);
+    SendMessageW(GetDlgItem(dlg, IDC_CHK_TEXT), BM_SETCHECK, profile.fixText ? BST_CHECKED : BST_UNCHECKED, 0);
+    bool layoutChecked = profile.standard != StandardChoice::General && profile.applyLayout;
+    SendMessageW(GetDlgItem(dlg, IDC_CHK_LAYOUT), BM_SETCHECK, layoutChecked ? BST_CHECKED : BST_UNCHECKED, 0);
+    SendMessageW(GetDlgItem(dlg, IDC_CHK_SKIP_YELLOW), BM_SETCHECK, profile.skipYellow ? BST_CHECKED : BST_UNCHECKED, 0);
+    SendMessageW(GetDlgItem(dlg, IDC_CHK_SKIP_BOOKMARK), BM_SETCHECK, profile.skipBookmark ? BST_CHECKED : BST_UNCHECKED, 0);
+    state->updatingPreset = prev;
+}
+
+void syncPresetCombo(HWND dlg, OptionsState* state)
+{
+    if (state->updatingPreset || !state->data) return;
+    Profile current = readProfileFromControls(dlg);
+    int index = 0; // Tùy chỉnh
+    if (current == state->data->presetStore.defaultProfile)
+    {
+        index = 1;
+    }
+    else
+    {
+        const auto& list = state->data->presetStore.presets;
+        for (size_t i = 0; i < list.size(); i++)
+        {
+            if (list[i].profile == current) { index = 2 + (int)i; break; }
+        }
+    }
+    SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_SETCURSEL, index, 0);
+}
+
+void fillPresetCombo(HWND dlg, OptionsState* state)
+{
+    state->updatingPreset = true;
+    HWND combo = GetDlgItem(dlg, IDC_CBO_PRESET);
+    SendMessageW(combo, CB_RESETCONTENT, 0, 0);
+    auto add = [combo](const std::wstring& text) {
+        SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)text.c_str());
+    };
+    add(loc::t(L"options.preset.custom"));
+    add(loc::t(L"options.preset.default"));
+    for (const Preset& preset : state->data->presetStore.presets) add(preset.name);
+    state->updatingPreset = false;
+    syncPresetCombo(dlg, state);
+}
+
+void onPresetComboChanged(HWND dlg, OptionsState* state)
+{
+    if (state->updatingPreset || !state->data) return;
+    int index = (int)SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_GETCURSEL, 0, 0);
+    const Profile* profile = nullptr;
+    if (index == 1) profile = &state->data->presetStore.defaultProfile;
+    else if (index >= 2 && (size_t)(index - 2) < state->data->presetStore.presets.size())
+        profile = &state->data->presetStore.presets[(size_t)(index - 2)].profile;
+    if (!profile) return;
+    loadProfileIntoControls(dlg, state, *profile);
+    invalidatePreview(dlg);
+    SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_SETCURSEL, index, 0);
+}
+
+void onSavePresetClicked(HWND dlg, OptionsState* state)
+{
+    OptionsDialogData* data = state->data;
+    std::wstring initial;
+    int presetIndex = (int)SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_GETCURSEL, 0, 0);
+    if (presetIndex >= 2 && (size_t)(presetIndex - 2) < data->presetStore.presets.size())
+        initial = data->presetStore.presets[(size_t)(presetIndex - 2)].name;
+    else
+        initial = suggestPresetName((int)SendMessageW(GetDlgItem(dlg, IDC_CBO_STD), CB_GETCURSEL, 0, 0));
+
+    std::wstring name;
+    if (!promptPresetName(state->hInst, dlg, initial, name)) return;
+    name = trim(name);
+    if (name.empty()) { showInfo(dlg, loc::t(L"options.preset.name_empty")); return; }
+    if (isReservedPresetName(name)) { showInfo(dlg, loc::t(L"options.preset.name_reserved")); return; }
+    if (name.size() > kMaxPresetNameLength) name.resize(kMaxPresetNameLength);
+    name = trimRight(name);
+
+    Profile profile = readProfileFromControls(dlg);
+    int existing = -1;
+    std::wstring lower = toLower(name);
+    for (size_t i = 0; i < data->presetStore.presets.size(); i++)
+    {
+        if (toLower(data->presetStore.presets[i].name) == lower) { existing = (int)i; break; }
+    }
+    if (existing >= 0)
+    {
+        std::wstring question = loc::f(L"options.preset.overwrite_confirm", { data->presetStore.presets[(size_t)existing].name });
+        if (MessageBoxW(dlg, question.c_str(), L"Gọt Chữ", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+        data->presetStore.presets[(size_t)existing].name = name;
+        data->presetStore.presets[(size_t)existing].profile = profile;
+    }
+    else
+    {
+        if (data->presetStore.presets.size() >= kMaxPresets)
+        {
+            showInfo(dlg, loc::t(L"options.preset.max"));
+            return;
+        }
+        Preset preset;
+        preset.name = name;
+        preset.profile = profile;
+        data->presetStore.presets.push_back(preset);
+        existing = (int)data->presetStore.presets.size() - 1;
+    }
+    data->presetStoreDirty = true;
+    fillPresetCombo(dlg, state);
+    SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_SETCURSEL, 2 + existing, 0);
+    showInfo(dlg, loc::f(L"options.preset.saved", { name }));
+}
+
+void onDeletePresetClicked(HWND dlg, OptionsState* state)
+{
+    OptionsDialogData* data = state->data;
+    int index = (int)SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_GETCURSEL, 0, 0);
+    if (index < 2 || (size_t)(index - 2) >= data->presetStore.presets.size())
+    {
+        showInfo(dlg, loc::t(L"options.preset.not_deletable"));
+        return;
+    }
+    size_t presetIndex = (size_t)(index - 2);
+    std::wstring name = data->presetStore.presets[presetIndex].name;
+    std::wstring question = loc::f(L"options.preset.delete_confirm", { name });
+    if (MessageBoxW(dlg, question.c_str(), L"Gọt Chữ", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    data->presetStore.presets.erase(data->presetStore.presets.begin() + (std::ptrdiff_t)presetIndex);
+    data->presetStoreDirty = true;
+    fillPresetCombo(dlg, state);
+    showInfo(dlg, loc::f(L"options.preset.deleted", { name }));
+}
+
+void onSaveDefaultClicked(HWND dlg, OptionsState* state)
+{
+    OptionsDialogData* data = state->data;
+    data->presetStore.defaultProfile = readProfileFromControls(dlg);
+    data->presetStoreDirty = true;
+    data->defaultChanged = true;
+    SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_SETCURSEL, 1, 0);
+    showInfo(dlg, loc::t(L"options.preset.saved_default"));
+}
+
+void onRestoreDefaultClicked(HWND dlg, OptionsState* state)
+{
+    OptionsDialogData* data = state->data;
+    if (MessageBoxW(dlg, loc::t(L"options.preset.restore_confirm"), L"Gọt Chữ", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    data->presetStore.defaultProfile = factoryProfile();
+    data->presetStoreDirty = true;
+    data->defaultChanged = true;
+    state->updatingPreset = true;
+    loadProfileIntoControls(dlg, state, data->presetStore.defaultProfile);
+    state->updatingPreset = false;
+    invalidatePreview(dlg);
+    SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_SETCURSEL, 1, 0);
+    showInfo(dlg, loc::t(L"options.preset.restored"));
 }
 
 void resolveStandard(HWND dlg, const std::wstring& text, StandardId& resolved, bool& autoDetected, DetectionResult& detection)
@@ -612,13 +819,13 @@ void requestApply(HWND dlg, OptionsState* state)
 {
     try
     {
-        bool selection = isChecked(dlg, IDC_RAD_SEL);
-        bool textOn = isChecked(dlg, IDC_CHK_TEXT);
-        bool layoutOn = isChecked(dlg, IDC_CHK_LAYOUT);
+        Profile profile = readProfileFromControls(dlg);
+        bool selection = profile.useSelection;
+        bool textOn = profile.fixText;
         bool trackOn = isChecked(dlg, IDC_CHK_TRACK);
         wd::SkipOptions skip;
-        skip.yellowHighlight = isChecked(dlg, IDC_CHK_SKIP_YELLOW);
-        skip.bookmark = isChecked(dlg, IDC_CHK_SKIP_BOOKMARK);
+        skip.yellowHighlight = profile.skipYellow;
+        skip.bookmark = profile.skipBookmark;
 
         // Luôn đọc thử phạm vi để báo lỗi (chưa chọn vùng, tài liệu trống…) trước khi đóng hộp thoại.
         wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, false, skip);
@@ -633,7 +840,7 @@ void requestApply(HWND dlg, OptionsState* state)
         DetectionResult detection;
         resolveStandard(dlg, snapshot.processableText, resolved, autoDetected, detection);
 
-        bool wantsLayout = layoutOn && (resolved == StandardId::Admin || resolved == StandardId::Apa);
+        bool wantsLayout = profile.applyLayout && (resolved == StandardId::Admin || resolved == StandardId::Apa);
         if (!textOn && !wantsLayout)
         {
             showInfo(dlg, loc::t(L"err.no_action"));
@@ -648,6 +855,8 @@ void requestApply(HWND dlg, OptionsState* state)
         data->useSelection = selection;
         data->applyTextRules = textOn;
         data->applyLayoutRules = wantsLayout;
+        data->standardChoice = (int)profile.standard;
+        data->rawApplyLayout = profile.applyLayout;
         data->trackChanges = trackOn;
         collectPreferences(dlg, data);
         data->applyRequested = true;
@@ -693,14 +902,27 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         ui::label(hwnd, IDC_HEADER_TITLE, loc::t(L"options.title"), 76, 10, 860, 32, g.title, SS_NOPREFIX);
         ui::label(hwnd, IDC_HEADER_SUBTITLE, loc::t(L"options.subtitle"), 78, 44, 880, 22, g.subtitle, SS_NOPREFIX);
 
+        // Thanh preset phía trên hai panel.
+        ui::label(hwnd, IDC_PRESET_LABEL, loc::t(L"options.preset_label"), 18, 92, 52, 18, g.smallBold, SS_NOPREFIX);
+        ui::control(hwnd, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
+                    0, IDC_CBO_PRESET, 72, 86, 304, 240, g.body);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.preset.btn_save")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_PRESET_SAVE, 384, 86, 150, 28, g.btn);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.preset.btn_delete")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_PRESET_DELETE, 540, 86, 96, 28, g.btn);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.preset.btn_save_default")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_SAVE_DEFAULT, 642, 86, 146, 28, g.btn);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.preset.btn_restore")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_RESTORE_DEFAULT, 794, 86, 160, 28, g.btn);
+
         // Hai panel trắng.
-        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_LEFT, 18, 90, 300, 632, nullptr);
-        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_RIGHT, 330, 90, 632, 632, nullptr);
+        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_LEFT, 18, 132, 300, 590, nullptr);
+        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_RIGHT, 330, 132, 632, 590, nullptr);
 
         // Cột trái.
-        ui::label(hwnd, IDC_STD_LABEL, loc::t(L"options.standard_label"), 30, 102, 276, 18, g.smallBold, SS_NOPREFIX);
+        ui::label(hwnd, IDC_STD_LABEL, loc::t(L"options.standard_label"), 30, 142, 276, 18, g.smallBold, SS_NOPREFIX);
         HWND combo = ui::control(hwnd, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
-                                 0, IDC_CBO_STD, 30, 122, 276, 220, g.body);
+                                 0, IDC_CBO_STD, 30, 162, 276, 220, g.body);
         const wchar_t* standardItems[] = {
             L"options.standard.auto", L"options.standard.general", L"options.standard.admin", L"options.standard.apa"
         };
@@ -711,46 +933,46 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         }
         SendMessageW(combo, CB_SETCURSEL, 0, 0);
 
-        ui::label(hwnd, IDC_SCOPE_LABEL, loc::t(L"options.scope_label"), 30, 160, 276, 18, g.smallBold, SS_NOPREFIX);
+        ui::label(hwnd, IDC_SCOPE_LABEL, loc::t(L"options.scope_label"), 30, 196, 276, 18, g.smallBold, SS_NOPREFIX);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.scope.document")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTORADIOBUTTON | WS_GROUP, 0, IDC_RAD_DOC,
-                    30, 181, 270, 22, g.body);
+                    30, 217, 270, 22, g.body);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.scope.selection")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTORADIOBUTTON, 0, IDC_RAD_SEL,
-                    30, 205, 276, 22, g.body);
+                    30, 241, 276, 22, g.body);
 
-        ui::label(hwnd, IDC_WHAT_LABEL, loc::t(L"options.what_label"), 30, 242, 276, 18, g.smallBold, SS_NOPREFIX);
+        ui::label(hwnd, IDC_WHAT_LABEL, loc::t(L"options.what_label"), 30, 274, 276, 18, g.smallBold, SS_NOPREFIX);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_text")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_TEXT,
-                    30, 263, 276, 22, g.body);
+                    30, 295, 276, 22, g.body);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_layout")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_LAYOUT,
-                    30, 288, 276, 22, g.body);
+                    30, 320, 276, 22, g.body);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_track")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_TRACK,
-                    30, 313, 276, 22, g.body);
-        ui::label(hwnd, IDC_TRACK_HINT, loc::t(L"options.track_hint"), 30, 338, 276, 46, g.smallFont, SS_NOPREFIX);
+                    30, 345, 276, 22, g.body);
+        ui::label(hwnd, IDC_TRACK_HINT, loc::t(L"options.track_hint"), 30, 369, 276, 44, g.smallFont, SS_NOPREFIX);
 
-        ui::label(hwnd, IDC_SKIP_LABEL, loc::t(L"options.skip_label"), 30, 390, 276, 18, g.smallBold, SS_NOPREFIX);
+        ui::label(hwnd, IDC_SKIP_LABEL, loc::t(L"options.skip_label"), 30, 418, 276, 18, g.smallBold, SS_NOPREFIX);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_skip_yellow")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_SKIP_YELLOW,
-                    30, 411, 282, 22, g.body);
+                    30, 438, 282, 22, g.body);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_skip_bookmark")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_SKIP_BOOKMARK,
-                    30, 435, 282, 22, g.body);
+                    30, 462, 282, 22, g.body);
 
-        ui::label(hwnd, IDC_INFO_LABEL, loc::t(L"options.info_label"), 30, 464, 276, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 484, 276, 222, g.smallFont);
+        ui::label(hwnd, IDC_INFO_LABEL, loc::t(L"options.info_label"), 30, 488, 276, 18, g.smallBold, SS_NOPREFIX);
+        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 508, 276, 198, g.smallFont);
 
         // Cột phải.
-        ui::label(hwnd, IDC_PREVIEW_LABEL, loc::t(L"options.preview_label"), 342, 102, 608, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_SUMMARY_EDIT, 0, 342, 122, 608, 142, g.body);
+        ui::label(hwnd, IDC_PREVIEW_LABEL, loc::t(L"options.preview_label"), 342, 142, 608, 18, g.smallBold, SS_NOPREFIX);
+        createEdit(hwnd, IDC_SUMMARY_EDIT, 0, 342, 162, 608, 132, g.body);
 
-        ui::label(hwnd, IDC_PREVIEW_TEXT_LABEL, loc::t(L"options.preview_text_label"), 342, 274, 608, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_PREVIEW_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 342, 294, 608, 196, g.mono);
+        ui::label(hwnd, IDC_PREVIEW_TEXT_LABEL, loc::t(L"options.preview_text_label"), 342, 300, 608, 18, g.smallBold, SS_NOPREFIX);
+        createEdit(hwnd, IDC_PREVIEW_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 342, 320, 608, 154, g.mono);
 
-        ui::label(hwnd, IDC_PROTECTED_LABEL, loc::t(L"options.protected_label"), 342, 500, 608, 18, g.smallBold, SS_NOPREFIX);
-        createMemo(hwnd, IDC_PROTECTED_EDIT, 342, 520, 608, 186, g.body);
+        ui::label(hwnd, IDC_PROTECTED_LABEL, loc::t(L"options.protected_label"), 342, 482, 608, 18, g.smallBold, SS_NOPREFIX);
+        createMemo(hwnd, IDC_PROTECTED_EDIT, 342, 502, 608, 204, g.body);
 
         // Footer.
         ui::label(hwnd, IDC_FOOTER_HINT, loc::t(L"options.caution"), 18, state->footerTop + 12, 560, 72, g.smallFont, SS_NOPREFIX);
@@ -764,18 +986,23 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDCANCEL,
                     876, footerBtnY(state->footerTop), 90, 36, g.btn);
 
-        // Giá trị ban đầu.
+        // Giá trị ban đầu (lấy từ thiết lập hiện tại / preset đang dùng).
+        int initialStd = d.initialStandardChoice;
+        if (initialStd < 0 || initialStd > 3) initialStd = 0;
+        SendMessageW(GetDlgItem(hwnd, IDC_CBO_STD), CB_SETCURSEL, initialStd, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_RAD_DOC), BM_SETCHECK, d.initialSelection ? BST_UNCHECKED : BST_CHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_RAD_SEL), BM_SETCHECK, d.initialSelection ? BST_CHECKED : BST_UNCHECKED, 0);
-        SendMessageW(GetDlgItem(hwnd, IDC_CHK_TEXT), BM_SETCHECK, BST_CHECKED, 0);
-        SendMessageW(GetDlgItem(hwnd, IDC_CHK_LAYOUT), BM_SETCHECK, BST_CHECKED, 0);
+        SendMessageW(GetDlgItem(hwnd, IDC_CHK_TEXT), BM_SETCHECK, d.initialFixText ? BST_CHECKED : BST_UNCHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_TRACK), BM_SETCHECK, d.initialTrackChanges ? BST_CHECKED : BST_UNCHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_SKIP_YELLOW), BM_SETCHECK, d.initialSkipYellow ? BST_CHECKED : BST_UNCHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_SKIP_BOOKMARK), BM_SETCHECK, d.initialSkipBookmark ? BST_CHECKED : BST_UNCHECKED, 0);
         updateStandardInfo(hwnd, state);
+        bool layoutChecked = initialStd != 1 && d.initialApplyLayout;
+        SendMessageW(GetDlgItem(hwnd, IDC_CHK_LAYOUT), BM_SETCHECK, layoutChecked ? BST_CHECKED : BST_UNCHECKED, 0);
         setEditText(hwnd, IDC_SUMMARY_EDIT, loc::t(L"options.preview_placeholder"));
         setEditText(hwnd, IDC_PREVIEW_EDIT, L"");
         setEditText(hwnd, IDC_PROTECTED_EDIT, d.initialProtectedText);
+        fillPresetCombo(hwnd, state);
 
         SetFocus(btnApply);
         return FALSE;
@@ -793,6 +1020,8 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             SetTextColor(hdc, ui::HeaderText); SetBkColor(hdc, ui::DarkGreen); return (LRESULT)g.brHeader;
         case IDC_HEADER_SUBTITLE:
             SetTextColor(hdc, ui::HeaderSubText); SetBkColor(hdc, ui::DarkGreen); return (LRESULT)g.brHeader;
+        case IDC_PRESET_LABEL:
+            SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::Cream); return (LRESULT)g.brCream;
         case IDC_FOOTER_HINT:
             SetTextColor(hdc, ui::Amber); SetBkColor(hdc, ui::FooterBg); return (LRESULT)g.brFooter;
         case IDC_STD_LABEL:
@@ -842,9 +1071,12 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
     {
         if (!state) break;
         HDC hdc = (HDC)wParam;
+        int id = GetDlgCtrlID((HWND)lParam);
+        bool topBar = id == IDC_BTN_PRESET_SAVE || id == IDC_BTN_PRESET_DELETE ||
+                      id == IDC_BTN_SAVE_DEFAULT || id == IDC_BTN_RESTORE_DEFAULT;
         SetTextColor(hdc, ui::Ink);
-        SetBkColor(hdc, ui::FooterBg);
-        return (LRESULT)state->gfx.brFooter;
+        SetBkColor(hdc, topBar ? ui::Cream : ui::FooterBg);
+        return (LRESULT)(topBar ? state->gfx.brCream : state->gfx.brFooter);
     }
     case WM_ERASEBKGND:
         return 1;
@@ -876,14 +1108,25 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         {
             invalidatePreview(hwnd);
             updateStandardInfo(hwnd, state);
+            syncPresetCombo(hwnd, state);
+            return TRUE;
+        }
+        if (id == IDC_CBO_PRESET && code == CBN_SELCHANGE)
+        {
+            onPresetComboChanged(hwnd, state);
             return TRUE;
         }
         if ((id == IDC_RAD_DOC || id == IDC_RAD_SEL || id == IDC_CHK_TEXT || id == IDC_CHK_LAYOUT || id == IDC_CHK_TRACK ||
              id == IDC_CHK_SKIP_YELLOW || id == IDC_CHK_SKIP_BOOKMARK) && code == BN_CLICKED)
         {
             invalidatePreview(hwnd);
+            syncPresetCombo(hwnd, state);
             return TRUE;
         }
+        if (id == IDC_BTN_PRESET_SAVE && code == BN_CLICKED) { onSavePresetClicked(hwnd, state); return TRUE; }
+        if (id == IDC_BTN_PRESET_DELETE && code == BN_CLICKED) { onDeletePresetClicked(hwnd, state); return TRUE; }
+        if (id == IDC_BTN_SAVE_DEFAULT && code == BN_CLICKED) { onSaveDefaultClicked(hwnd, state); return TRUE; }
+        if (id == IDC_BTN_RESTORE_DEFAULT && code == BN_CLICKED) { onRestoreDefaultClicked(hwnd, state); return TRUE; }
         if (id == IDC_PROTECTED_EDIT && code == EN_CHANGE)
         {
             invalidatePreview(hwnd);
@@ -907,6 +1150,153 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         break;
     }
     return FALSE;
+}
+
+// ======================================================================
+// Preset name dialog
+// ======================================================================
+
+struct PresetNameState
+{
+    HINSTANCE hInst = nullptr;
+    std::wstring* value = nullptr;
+    DialogGfx gfx;
+};
+
+INT_PTR CALLBACK PresetNameDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    PresetNameState* state = (PresetNameState*)GetWindowLongPtrW(hwnd, DWLP_USER);
+    switch (msg)
+    {
+    case WM_INITDIALOG:
+    {
+        state = (PresetNameState*)lParam;
+        SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)state);
+        HINSTANCE hInst = (HINSTANCE)GetWindowLongPtrW(hwnd, GWLP_HINSTANCE);
+        ui::setDialogIcon(hwnd, hInst, IDI_GOTCHU);
+        ui::sizeDialogClient(hwnd, 480, 206);
+        ui::centerWindow(hwnd, GetWindow(hwnd, GW_OWNER));
+        SetWindowTextW(hwnd, loc::t(L"options.preset.name_title"));
+        state->gfx.init(hInst, 15.0, 38);
+        DialogGfx& g = state->gfx;
+
+        ui::label(hwnd, IDC_PRESETNAME_HEADING, loc::t(L"options.preset.name_heading"), 62, 14, 400, 30, g.title, SS_NOPREFIX);
+        ui::label(hwnd, IDC_PRESETNAME_LABEL, loc::t(L"options.preset.name_label"), 20, 84, 440, 20, g.body, SS_NOPREFIX);
+        HWND edit = ui::control(hwnd, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
+                                WS_EX_CLIENTEDGE, IDC_PRESETNAME_EDIT, 20, 108, 440, 26, g.body);
+        SendMessageW(edit, EM_SETLIMITTEXT, (WPARAM)kMaxPresetNameLength, 0);
+        SetWindowTextW(edit, (state->value ? state->value->c_str() : L""));
+        SendMessageW(edit, EM_SETSEL, 0, -1);
+        ui::label(hwnd, IDC_PRESETNAME_HINT, loc::t(L"options.preset.name_hint"), 20, 142, 440, 20, g.smallFont, SS_NOPREFIX);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.preset.dialog_cancel")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDCANCEL, 280, 168, 84, 30, g.btn);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.preset.dialog_save")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, 0, IDOK, 372, 168, 88, 30, g.btn);
+        SetFocus(edit);
+        return FALSE;
+    }
+    case WM_CTLCOLORSTATIC:
+    {
+        if (!state) break;
+        HDC hdc = (HDC)wParam;
+        int id = GetDlgCtrlID((HWND)lParam);
+        if (id == IDC_PRESETNAME_HEADING)
+        {
+            SetTextColor(hdc, ui::HeaderText); SetBkColor(hdc, ui::DarkGreen); return (LRESULT)state->gfx.brHeader;
+        }
+        if (id == IDC_PRESETNAME_HINT)
+        {
+            SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::Cream); return (LRESULT)state->gfx.brCream;
+        }
+        SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::Cream); return (LRESULT)state->gfx.brCream;
+    }
+    case WM_CTLCOLOREDIT:
+    {
+        if (!state) break;
+        HDC hdc = (HDC)wParam;
+        SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::White);
+        return (LRESULT)state->gfx.brWhite;
+    }
+    case WM_CTLCOLORBTN:
+    {
+        if (!state) break;
+        HDC hdc = (HDC)wParam;
+        SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::Cream);
+        return (LRESULT)state->gfx.brCream;
+    }
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+    {
+        if (!state) break;
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint(hwnd, &ps);
+        RECT rc;
+        GetClientRect(hwnd, &rc);
+        ui::fillRectColor(hdc, rc, ui::Cream);
+        RECT header = { 0, 0, rc.right, ui::sy(64) };
+        ui::fillRectColor(hdc, header, ui::DarkGreen);
+        if (state->gfx.logo)
+            DrawIconEx(hdc, ui::sx(18), ui::sy(13), state->gfx.logo, ui::sx(38), ui::sy(38), 0, nullptr, DI_NORMAL);
+        EndPaint(hwnd, &ps);
+        return TRUE;
+    }
+    case WM_COMMAND:
+    {
+        int id = LOWORD(wParam);
+        int code = HIWORD(wParam);
+        if (id == IDOK && code == BN_CLICKED)
+        {
+            if (!state || !state->value) return TRUE;
+            HWND edit = GetDlgItem(hwnd, IDC_PRESETNAME_EDIT);
+            std::wstring name = trim(ui::getText(hwnd, IDC_PRESETNAME_EDIT));
+            if (name.empty())
+            {
+                MessageBoxW(hwnd, loc::t(L"options.preset.name_empty"), L"Gọt Chữ", MB_OK | MB_ICONINFORMATION);
+                SetFocus(edit);
+                return TRUE;
+            }
+            if (isReservedPresetName(name))
+            {
+                MessageBoxW(hwnd, loc::t(L"options.preset.name_reserved"), L"Gọt Chữ", MB_OK | MB_ICONINFORMATION);
+                SetFocus(edit);
+                SendMessageW(edit, EM_SETSEL, 0, -1);
+                return TRUE;
+            }
+            *state->value = name;
+            EndDialog(hwnd, IDOK);
+            return TRUE;
+        }
+        if (id == IDCANCEL)
+        {
+            EndDialog(hwnd, IDCANCEL);
+            return TRUE;
+        }
+        break;
+    }
+    case WM_CLOSE:
+        EndDialog(hwnd, IDCANCEL);
+        return TRUE;
+    default:
+        break;
+    }
+    return FALSE;
+}
+
+bool promptPresetName(HINSTANCE hInst, HWND owner, const std::wstring& initial, std::wstring& out)
+{
+    std::wstring value = initial;
+    PresetNameState state;
+    state.hInst = hInst;
+    state.value = &value;
+    INT_PTR result = DialogBoxParamW(hInst, MAKEINTRESOURCEW(IDD_PRESETNAME), owner, PresetNameDlgProc, (LPARAM)&state);
+    state.gfx.destroy();
+    if (result == IDOK)
+    {
+        out = value;
+        return true;
+    }
+    return false;
 }
 
 } // namespace

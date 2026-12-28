@@ -1,4 +1,5 @@
 #include "../core/gotchu_core.h"
+#include "../core/presets.h"
 #include "../core/text_util.h"
 #include <cstdio>
 #include <iostream>
@@ -590,6 +591,67 @@ int main()
         LayoutPlan apa = planApa(apaParas);
         EqW(JoinKinds(apa), L"apa-heading,NULL,apa-body", L"apa skip");
         EqI(apa.counts.at(L"apa-body"), 1, L"apa skip counts");
+    });
+
+    Test(L"Preset — ghi/đọc giữ nguyên thiết lập mặc định và danh sách preset", [] {
+        PresetStore store;
+        store.defaultProfile.standard = StandardChoice::Admin;
+        store.defaultProfile.useSelection = true;
+        store.defaultProfile.fixText = false;
+        store.defaultProfile.applyLayout = true;
+        store.defaultProfile.skipYellow = false;
+        store.defaultProfile.skipBookmark = true;
+        Preset p1;
+        p1.name = L"Văn bản cơ quan";
+        p1.profile.standard = StandardChoice::Admin;
+        p1.profile.useSelection = false;
+        Preset p2;
+        p2.name = L"Tiểu luận APA";
+        p2.profile.standard = StandardChoice::Apa;
+        p2.profile.skipBookmark = false;
+        store.presets.push_back(p1);
+        store.presets.push_back(p2);
+
+        std::wstring text = serializePresetStore(store);
+        PresetStore back = parsePresetStore(text);
+        True(back.defaultProfile == store.defaultProfile, L"default roundtrip");
+        EqI((int)back.presets.size(), 2, L"preset count");
+        EqW(back.presets[0].name, L"Văn bản cơ quan", L"preset 1 name");
+        True(back.presets[0].profile == p1.profile, L"preset 1 profile");
+        EqW(back.presets[1].name, L"Tiểu luận APA", L"preset 2 name");
+        True(back.presets[1].profile == p2.profile, L"preset 2 profile");
+    });
+
+    Test(L"Preset — đọc chịu lỗi: bỏ trùng/tên trống, bỏ qua khóa lạ", [] {
+        std::wstring text =
+            L"\uFEFF# ghi chú\r\n"
+            L"[default]\r\nstandard=apa\r\nscope=selection\r\ntext=0\r\nlayout=true\r\nskipYellow=false\r\nfoo=bar\r\n"
+            L"[preset]\r\nname=  Văn bản cơ quan  \r\nstandard=admin\r\nscope=document\r\ntext=1\r\n"
+            L"[preset]\r\nname=văn bản cơ quan\r\nstandard=general\r\n"
+            L"[preset]\r\nname=\r\n"
+            L"[preset]\r\nname=Tiểu luận APA\r\nstandard=apa\r\nlayout=0\r\nskipBookmark=off\r\n";
+        PresetStore s = parsePresetStore(text);
+        True(s.defaultProfile.standard == StandardChoice::Apa && s.defaultProfile.useSelection &&
+             !s.defaultProfile.fixText && s.defaultProfile.applyLayout &&
+             !s.defaultProfile.skipYellow && s.defaultProfile.skipBookmark, L"default fields");
+        EqI((int)s.presets.size(), 2, L"dedupe/empty filtering");
+        EqW(s.presets[0].name, L"Văn bản cơ quan", L"trimmed name");
+        True(s.presets[0].profile.standard == StandardChoice::Admin, L"preset 0 standard");
+        EqW(s.presets[1].name, L"Tiểu luận APA", L"preset 1 name");
+        True(s.presets[1].profile.standard == StandardChoice::Apa && s.presets[1].profile.fixText &&
+             !s.presets[1].profile.applyLayout && s.presets[1].profile.skipYellow &&
+             !s.presets[1].profile.skipBookmark, L"preset 1 fields");
+    });
+
+    Test(L"Preset — mặc định nhà máy và khóa chuẩn", [] {
+        PresetStore empty = parsePresetStore(L"");
+        True(empty.defaultProfile == factoryProfile(), L"empty text -> factory default");
+        EqI((int)empty.presets.size(), 0, L"no presets");
+        EqW(standardChoiceKey(StandardChoice::General), L"general", L"key general");
+        EqW(standardChoiceKey(StandardChoice::Auto), L"auto", L"key auto");
+        True(parseStandardChoice(L"ADMIN") == StandardChoice::Admin, L"parse admin");
+        True(parseStandardChoice(L"apa") == StandardChoice::Apa, L"parse apa");
+        True(parseStandardChoice(L"khác") == StandardChoice::Auto, L"parse unknown -> auto");
     });
 
     printLine(L"");

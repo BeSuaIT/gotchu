@@ -52,7 +52,7 @@ New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
 
 $commonFlags = '/nologo /utf-8 /std:c++17 /EHsc /O2 /MT /W3 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_WIN32_WINNT=0x0601'
 $src = Join-Path $root 'src\native'
-$coreSources = @('normalizer.cpp', 'diff.cpp', 'detector.cpp', 'format_planner.cpp') | ForEach-Object { '"' + (Join-Path $src "core\$_") + '"' }
+$coreSources = @('normalizer.cpp', 'diff.cpp', 'detector.cpp', 'format_planner.cpp', 'presets.cpp') | ForEach-Object { '"' + (Join-Path $src "core\$_") + '"' }
 $commonSources = @('util.cpp', 'ui.cpp') | ForEach-Object { '"' + (Join-Path $src "common\$_") + '"' }
 $addinSources = @('addin.cpp', 'dialogs.cpp', 'dispatch.cpp', 'localization.cpp', 'log.cpp', 'word_adapter.cpp') | ForEach-Object { '"' + (Join-Path $src "addin\$_") + '"' }
 

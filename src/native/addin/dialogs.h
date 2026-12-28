@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include "../core/gotchu_core.h"
+#include "../core/presets.h"
 #include "word_adapter.h"
 
 using namespace gotchu;
@@ -19,6 +20,12 @@ struct OptionsDialogData
     IDispatch* app = nullptr;
     bool initialSelection = false;
     bool initialTrackChanges = false;
+    bool initialSkipYellow = true;
+    bool initialSkipBookmark = true;
+    int initialStandardChoice = 0; // 0 auto, 1 general, 2 admin, 3 apa
+    bool initialFixText = true;
+    bool initialApplyLayout = true;
+    std::wstring initialProtectedText;
     bool applyRequested = false;
     StandardId resolvedStandard = StandardId::General;
     bool autoDetected = false;
@@ -28,12 +35,15 @@ struct OptionsDialogData
     bool applyTextRules = true;
     bool applyLayoutRules = true;
     bool trackChanges = false;
-    bool initialSkipYellow = true;
-    bool initialSkipBookmark = true;
-    std::wstring initialProtectedText;
+    int standardChoice = 0;
+    bool rawApplyLayout = true;
     bool skipYellow = true;
     bool skipBookmark = true;
     std::wstring protectedText;
+    // Thiết lập mặc định & preset (bản làm việc trong hộp thoại)
+    PresetStore presetStore;
+    bool presetStoreDirty = false;
+    bool defaultChanged = false;
 };
 
 void showResultDialog(HINSTANCE hInst, HWND owner, const ResultDialogData& data);

@@ -176,7 +176,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
    - sau đó mới định dạng đoạn, trang và header (đọc lại collection đoạn sau khi sửa chữ).
 5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu. Trên Word 2010 trở lên, toàn bộ thay đổi (ký tự + định dạng + trang + header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó. **Word 2007 không có `UndoRecord`:** add-in vẫn sửa bình thường nhưng không gom được thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
 
-**Kiểm thử:** `src/native/tests/tests.cpp` gồm 44 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách) và vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu). `WordAdapter` được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi và vùng bỏ qua/từ điển bảo vệ; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
+**Kiểm thử:** `src/native/tests/tests.cpp` gồm 47 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách), vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu) và preset (ghi/đọc, chịu lỗi, khóa chuẩn). `WordAdapter` được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi, vùng bỏ qua/từ điển bảo vệ và preset/mặc định; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
 
 ## 6. Bảo mật & quyền riêng tư
 
@@ -196,6 +196,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 - [ ] Sau khi Gọt: kiểm tra lại trang bìa, tiêu đề mục, bảng/hình, danh mục tài liệu tham khảo và các khối thể thức chưa được tự động hóa.
 - [ ] Nếu đã bật **Theo dõi thay đổi**: duyệt các revision trong thẻ **Review** (Accept/Reject) trước khi Gọt tiếp hoặc lưu bản cuối.
 - [ ] Đã thêm tên riêng/thương hiệu/tiêu đề đặc biệt vào **Từ điển bảo vệ** (nếu cần) và tô nền vàng / đặt bookmark `gotchu_skip` cho đoạn muốn giữ nguyên hoàn toàn (xem mục 9).
+- [ ] Nếu dùng thường xuyên một chuẩn/phạm vi: đã chọn đúng preset hoặc bấm **Lưu làm mặc định** trong Tùy chọn để **Gọt nhanh** dùng đúng thiết lập (xem mục 10).
 
 ## 8. Theo dõi thay đổi (Track Changes)
 
@@ -256,3 +257,43 @@ Hai cơ chế bổ trợ cho các giới hạn heuristic của quy tắc V01–V
   - Nếu **tất cả** đoạn trong phạm vi đều bị bỏ qua, Gọt Chữ báo lỗi “Tất cả đoạn trong phạm vi đã chọn đều bị bỏ qua…” và không sửa gì.
   - Khổ giấy/lề/số trang (khi áp NĐ 30/APA cho toàn tài liệu) vẫn được áp dụng như bình thường — vùng bỏ qua chỉ tác động tới đoạn.
 - **Tương tác với Theo dõi thay đổi:** đoạn bị bỏ qua không tạo revision nào; phần còn lại vẫn được ghi revision bình thường khi bật Theo dõi thay đổi.
+
+## 10. Thiết lập mặc định & preset
+
+Mỗi **profile** lưu 6 lựa chọn (các lựa chọn trong Tùy chọn & Xem trước):
+
+| Trường | Ý nghĩa | Giá trị mặc định nhà máy |
+| --- | --- | --- |
+| `standard` | Chuẩn áp dụng: `auto` (tự nhận diện), `general`, `admin`, `apa` | `auto` |
+| `scope` | Phạm vi: `document` (toàn bộ) hoặc `selection` (vùng chọn) | `document` |
+| `text` | Bật/tắt **Sửa ký tự & dấu câu** | bật |
+| `layout` | Bật/tắt **Áp dụng thể thức trình bày (NĐ 30 / APA 7)** | bật |
+| `skipYellow` | Bỏ qua đoạn tô nền vàng | bật |
+| `skipBookmark` | Bỏ qua đoạn có bookmark `gotchu_skip` | bật |
+
+**Theo dõi thay đổi (Track Changes)** không nằm trong profile — nút bật/tắt trên ribbon và ô trong Tùy chọn vẫn là thiết lập riêng, đã được ghi nhớ độc lập. **Từ điển bảo vệ** cũng là danh sách dùng chung, không thuộc preset.
+
+### 10.1. Mặc định, thiết lập hiện tại và nút Áp dụng
+
+- **Mặc định** là profile lưu trong khối `[default]` của `%LOCALAPPDATA%\Gotchu\presets.txt`. Khi Word nạp add-in, *thiết lập hiện tại* được khởi tạo từ mặc định (gồm cả phạm vi → nút **Chỉ vùng chọn** trên ribbon bật/tắt tương ứng).
+- **Gọt nhanh** dùng *thiết lập hiện tại*: nếu `standard` khác `auto`, Gọt nhanh dùng đúng chuẩn đó (không tự nhận diện — Kết quả không có dòng “Tự động nhận diện”); nếu `text` và `layout` đều tắt (hoặc chuẩn là Quy định chung mà `text` tắt) → báo “Hãy chọn ít nhất một việc…”. Nút **Chỉ vùng chọn** trên ribbon luôn đổi được phạm vi cho phiên hiện tại và cập nhật vào thiết lập hiện tại.
+- **Áp dụng** trong Tùy chọn & Xem trước: áp dụng các lựa chọn trong hộp thoại cho lần Gọt này, đồng thời đặt chúng làm *thiết lập hiện tại* của phiên (và ghi nhớ ô Theo dõi thay đổi / tùy chọn bỏ qua như trước). **Không** tự thay đổi *mặc định* đã lưu hay preset.
+- **Lưu làm mặc định**: lưu 6 trường đang chọn trong hộp thoại thành khối `[default]`; thiết lập hiện tại cũng được đặt bằng mặc định mới. Lần mở Word sau, Gọt nhanh dùng mặc định này.
+- **Khôi phục mặc định**: hỏi xác nhận, đặt `[default]` về giá trị nhà máy trong bảng trên, nạp lại vào hộp thoại và áp dụng cho thiết lập hiện tại. **Các preset đã lưu không bị xóa.**
+- Ô **Theo dõi thay đổi** trong hộp thoại vẫn chỉ có hiệu lực khi bấm **Áp dụng** (như trước).
+
+### 10.2. Preset và chuyển nhanh
+
+- **Thanh PRESET** trên cùng hộp thoại Tùy chọn: `— Tùy chỉnh —`, `Mặc định`, rồi các preset đã lưu. Chọn một mục để nạp profile vào các ô (chuẩn, phạm vi, sửa ký tự, áp thể thức, bỏ qua); sửa bất kỳ ô nào sẽ tự chuyển về `— Tùy chỉnh —` (khi giá trị không còn trùng `Mặc định` hay preset nào). Ô Theo dõi thay đổi và Từ điển bảo vệ không đổi khi chọn preset.
+- **Lưu thành preset…**: mở hộp thoại đặt tên (gợi ý sẵn theo chuẩn đang chọn hoặc tên preset đang chọn); tên tối đa 60 ký tự, không được trùng tên dành riêng (`Mặc định`, `Tùy chỉnh`, `Default`, `Custom`). Nếu tên đã tồn tại → hỏi ghi đè. Tối đa **30 preset**.
+- **Xóa preset**: chỉ xóa được preset đã lưu (không xóa Mặc định/Tùy chỉnh), có hỏi xác nhận.
+- **Menu Áp dụng preset** trên tab **Gọt Chữ** (Word 2007–365): gồm *Áp dụng thiết lập mặc định*, từng preset đã lưu, và *Quản lý preset…* (mở Tùy chọn & Xem trước). Chọn preset → đặt làm thiết lập hiện tại (kể cả phạm vi của preset) rồi **Gọt ngay** trên tài liệu/vùng chọn theo đúng profile đó; Kết quả hiển thị như bình thường. Chọn *Áp dụng thiết lập mặc định* cũng chạy ngay với profile mặc định (không đổi khối `[default]`).
+- Preset mẫu (chỉ tạo khi chưa có `presets.txt`): **Văn bản cơ quan** (Hành chính NĐ 30, toàn tài liệu, bật sửa ký tự/thể thức/bỏ qua) và **Tiểu luận APA** (APA 7, tương tự). Có thể sửa đè hoặc xóa như preset thường.
+
+### 10.3. Lưu trữ & giới hạn
+
+- Tệp `%LOCALAPPDATA%\Gotchu\presets.txt` (UTF-8 có BOM) gồm khối `[default]` và các khối `[preset]`; mỗi khối có `name=…` (với preset) và các dòng `standard=`, `scope=`, `text=`, `layout=`, `skipYellow=`, `skipBookmark=`; dòng bắt đầu bằng `#`/`;` là ghi chú; khóa lạ bị bỏ qua; giá trị boolean chấp nhận `1/0`, `true/false`, `on/off`, `yes/no`; giá trị sai/thiếu dùng mặc định an toàn (`auto`, `document`, bật). Tên preset trùng (không phân biệt hoa/thường) hoặc rỗng bị bỏ qua khi đọc.
+- Tệp được ghi khi đóng hộp thoại Tùy chọn (kể cả **Đóng**/Esc) nếu có thay đổi preset/mặc định. Xóa tệp = quay về mặc định nhà máy kèm 2 preset mẫu (riêng tùy chọn bỏ qua được lấy từ registry `SkipYellowHighlight`/`SkipBookmark` nếu đang có, để nâng cấp mềm từ 2.2.0).
+- Registry `SkipYellowHighlight`/`SkipBookmark` tiếp tục được ghi theo thiết lập hiện tại để tương thích tài liệu; nguồn chính thức từ 2.3.0 là profile trong `presets.txt`.
+- Gỡ cài đặt xóa cả `presets.txt` và `protected-terms.txt` trong `%LOCALAPPDATA%\Gotchu`.
+- Nếu nhiều preset có cùng profile, mục **Mặc định** được ưu tiên khi tự chọn trong thanh PRESET; nếu không trùng, mục đầu tiên trùng được chọn.

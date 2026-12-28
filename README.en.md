@@ -31,6 +31,7 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 - **Preview before applying** — see exactly which standard will be used and how the text will look.
 - **Track changes when you need it** — turn on **Track changes** to record every edit (text and formatting) as Word revisions; accept or reject them as usual, and Word's Track Changes state is restored afterwards.
 - **Protected terms & skipped regions** — add words/phrases that must stay unchanged (proper names, brands, special titles…) to the **Protected terms** list; mark paragraphs to skip completely (no text or layout changes) with a yellow highlight or the `gotchu_skip` bookmark.
+- **Default settings & presets** — save your preferred standard, scope, character/layout toggles and skip options as the default for **Quick normalize**; create multiple presets (“Office documents”, “APA paper”…) and switch quickly from the **Apply preset** menu on the ribbon.
 - **One `Ctrl+Z` to undo** — each run is grouped into a single undo step (Word 2010 and later; Word 2007 does not have Word's UndoRecord feature).
 - **Lightweight, nothing else to install** — native C++, no .NET Framework or Visual C++ Runtime; runs on Word 2007–365 (both 32-bit and 64-bit) and Windows 7 or later.
 - **Completely private** — everything runs on your PC; no document is sent anywhere, no data collection.
@@ -61,6 +62,10 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 | :---: | :---: |
 | <img src="docs/screenshots/word-skip.png" width="520" alt="Yellow-highlighted paragraph kept unchanged while other paragraphs are normalized"> | <img src="docs/screenshots/result-skip.png" width="260" alt="Result dialog showing the number of skipped paragraphs"> |
 
+| Quick preset switch on the ribbon | Presets & default settings in Options |
+| :---: | :---: |
+| <img src="docs/screenshots/preset-menu.png" width="520" alt="Apply preset menu on the Gọt Chữ tab"> | <img src="docs/screenshots/options-presets.png" width="360" alt="Preset bar, protected terms and skip options in Options & Preview"> |
+
 | Installer (Vietnamese) | Installer (English) |
 | :---: | :---: |
 | <img src="docs/screenshots/setup-vi.png" width="300" alt="Gọt Chữ installer — Vietnamese"> | <img src="docs/screenshots/setup-en.png" width="300" alt="Gọt Chữ installer — English"> |
@@ -73,8 +78,8 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 - **No .NET Framework, no Visual C++ Runtime, no Administrator rights needed.** Both the installer and the add-in are native.
 - Word on the web and Word for Mac are not supported.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.2.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-2.2.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.3.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-2.3.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word.
 4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go.
 
@@ -101,11 +106,14 @@ After installation, Gọt Chữ appears in two places in Word:
 | **General rules** | Immediately applies the General rules (characters & punctuation). |
 | **Administrative (Decree 30)** | Immediately applies Decree 30 administrative layout. |
 | **APA 7** | Immediately applies APA 7 academic layout. |
+| **Apply preset** | Quick-switch menu: *Apply default settings*, your saved presets (“Office documents”, “APA paper”…) and *Manage presets…*. Pick a preset to normalize right away with that preset’s standard, scope, character/layout toggles and skip options. |
 | **Rules & limits**, **Install guide**, **Report an issue** | Open the documentation or the GitHub issues page. |
 
 After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted, skipped paragraphs and any notes. When **Track changes** is on (or Word's own Track Changes is on), the dialog also states how many revisions were recorded — review them with **Accept/Reject** on the **Review** tab before running Gọt Chữ again. Not happy with the result? Press **`Ctrl+Z`** once to restore everything (Word 2010 and later; this also works when changes were recorded as revisions). For important documents, save a copy before running Gọt Chữ.
 
 **Protected terms & skipped regions:** in **Options & Preview**, enter words/phrases that must stay unchanged into **Protected terms** (one per line, case-insensitive; lines starting with `#` are comments) — Gọt Chữ will not change characters or punctuation inside them (for example `ACME & CO`, `eBay & PayPal`, `Works Cited`). Paragraphs with **yellow highlight** (the whole paragraph or any part of it) or inside the **`gotchu_skip`** bookmark are **skipped completely** — no text or layout changes; the Result dialog reports how many paragraphs were skipped. Each skip option can be turned off in **Options & Preview**. Protected terms are stored in `%LOCALAPPDATA%\Gotchu\protected-terms.txt`.
+
+**Default settings & presets:** **Quick normalize** uses the *current settings*, initialised from the **saved default** (preferred standard, scope, character/layout toggles and both skip options). In **Options & Preview**, the **PRESET** bar at the top loads **Default** or a stored preset into the dialog; changing any field switches it to **— Custom —**. **Save as preset…** names and stores the current settings (two sample presets are provided: **Office documents**, **APA paper**; presets can be overwritten or deleted); **Save as default** makes the current settings the default for the next time Word starts; **Restore defaults** resets the default to factory values (saved presets are kept). **Apply** only applies the current choices for this run and makes them the current session settings — it does not change the saved default. On the **Gọt Chữ** tab, the **Apply preset** menu runs the saved default or any preset right away (including its selection/document scope). Settings are stored in `%LOCALAPPDATA%\Gotchu\presets.txt`; see [QUY-TAC.md](docs/QUY-TAC.md) section 10 (Vietnamese) for details.
 
 ## Updates & uninstall
 

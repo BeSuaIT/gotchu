@@ -8,6 +8,7 @@
 #include "app_error.h"
 #include "../common/util.h"
 #include "../core/gotchu_core.h"
+#include "../core/presets.h"
 #include "../version.h"
 
 using namespace gotchu;
@@ -37,8 +38,9 @@ IDispatch* g_app = nullptr;
 IDispatch* g_ribbon = nullptr;
 bool g_useSelection = false;
 bool g_trackChanges = false;
-bool g_skipYellow = true;
-bool g_skipBookmark = true;
+Profile g_currentProfile;      // thiết lập đang dùng cho Gọt nhanh / hiện tại
+PresetStore g_presetStore;     // thiết lập mặc định + các preset đã lưu
+bool g_appInitialized = false;
 std::vector<std::wstring> g_protectedTerms;
 LONG g_objectCount = 0;
 LONG g_factoryCount = 0;
@@ -86,17 +88,94 @@ bool saveProtectedTermsFile(const std::vector<std::wstring>& terms)
 wd::SkipOptions currentSkipOptions()
 {
     wd::SkipOptions skip;
-    skip.yellowHighlight = g_skipYellow;
-    skip.bookmark = g_skipBookmark;
+    skip.yellowHighlight = g_currentProfile.skipYellow;
+    skip.bookmark = g_currentProfile.skipBookmark;
     return skip;
+}
+
+std::wstring presetsPath()
+{
+    return util::pathJoin(util::pathJoin(util::getLocalAppData(), L"Gotchu"), L"presets.txt");
+}
+
+void addSeedPresets(PresetStore& store)
+{
+    Preset office;
+    office.name = loc::t(L"preset.builtin.office");
+    office.profile.standard = StandardChoice::Admin;
+    office.profile.useSelection = false;
+    office.profile.fixText = true;
+    office.profile.applyLayout = true;
+    office.profile.skipYellow = true;
+    office.profile.skipBookmark = true;
+    store.presets.push_back(office);
+
+    Preset apa;
+    apa.name = loc::t(L"preset.builtin.apa");
+    apa.profile.standard = StandardChoice::Apa;
+    apa.profile.useSelection = false;
+    apa.profile.fixText = true;
+    apa.profile.applyLayout = true;
+    apa.profile.skipYellow = true;
+    apa.profile.skipBookmark = true;
+    store.presets.push_back(apa);
+}
+
+bool savePresetStoreFile(const PresetStore& store)
+{
+    std::wstring text = serializePresetStore(store);
+    std::string utf8 = "\xEF\xBB\xBF";
+    utf8 += util::wideToUtf8(text);
+    return util::writeFileBytes(presetsPath(), utf8.data(), utf8.size());
+}
+
+PresetStore loadPresetStore()
+{
+    std::vector<unsigned char> bytes;
+    if (util::readFileBytes(presetsPath(), bytes) && !bytes.empty())
+    {
+        if (bytes.size() > 256 * 1024) bytes.resize(256 * 1024);
+        size_t start = 0;
+        if (bytes.size() >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) start = 3;
+        std::string utf8((const char*)bytes.data() + start, bytes.size() - start);
+        return parsePresetStore(util::utf8ToWide(utf8));
+    }
+    // Lần đầu (chưa có presets.txt): mặc định lấy tùy chọn bỏ qua từ registry (nâng cấp từ 2.2.0),
+    // kèm 2 preset mẫu.
+    PresetStore store;
+    store.defaultProfile = factoryProfile();
+    store.defaultProfile.skipYellow = readBoolSetting(L"SkipYellowHighlight", true);
+    store.defaultProfile.skipBookmark = readBoolSetting(L"SkipBookmark", true);
+    addSeedPresets(store);
+    savePresetStoreFile(store);
+    return store;
 }
 
 void loadAppSettings()
 {
     g_trackChanges = readBoolSetting(L"TrackChanges", false);
-    g_skipYellow = readBoolSetting(L"SkipYellowHighlight", true);
-    g_skipBookmark = readBoolSetting(L"SkipBookmark", true);
     g_protectedTerms = loadProtectedTermsFile();
+    g_presetStore = loadPresetStore();
+    if (!g_appInitialized)
+    {
+        g_currentProfile = g_presetStore.defaultProfile;
+        g_useSelection = g_currentProfile.useSelection;
+        g_appInitialized = true;
+    }
+    // Registry Skip* luôn phản ánh thiết lập đang dùng (tương thích tài liệu 2.2.0).
+    writeBoolSetting(L"SkipYellowHighlight", g_currentProfile.skipYellow);
+    writeBoolSetting(L"SkipBookmark", g_currentProfile.skipBookmark);
+}
+
+bool profileStandardId(const Profile& profile, StandardId& out)
+{
+    switch (profile.standard)
+    {
+    case StandardChoice::General: out = StandardId::General; return true;
+    case StandardChoice::Admin: out = StandardId::Admin; return true;
+    case StandardChoice::Apa: out = StandardId::Apa; return true;
+    default: return false;
+    }
 }
 
 const wchar_t* kRulesUrl = L"https://github.com/BeSuaIT/gotchu/blob/main/docs/QUY-TAC.md";
@@ -109,14 +188,15 @@ const wchar_t* const kCallbackNames[] = {
     L"GetImage",
     L"LoadImage",
     L"OnAction",
-    L"OnToggle"
+    L"OnToggle",
+    L"GetPresetMenu"
 };
 
 bool isLargeControl(const std::wstring& id)
 {
     static const wchar_t* const ids[] = {
         L"btnHomeQuick", L"btnHomeSelection", L"btnHomeOptions",
-        L"btnQuick", L"btnToggleSelection", L"btnToggleTrack", L"btnOptions",
+        L"btnQuick", L"btnToggleSelection", L"btnToggleTrack", L"btnOptions", L"mnuPresets",
         L"btnGeneral", L"btnAdmin", L"btnApa", L"btnRules", L"btnGuide", L"btnIssues"
     };
     for (const wchar_t* x : ids) if (id == x) return true;
@@ -256,6 +336,7 @@ void updateScopeStatus()
 void toggleSelection()
 {
     g_useSelection = !g_useSelection;
+    g_currentProfile.useSelection = g_useSelection;
     invalidateRibbon();
     updateScopeStatus();
 }
@@ -281,24 +362,55 @@ void showResult(HWND owner, StandardId resolved, bool autoDetect, const Detectio
     showResultDialog(g_hInst, owner, data);
 }
 
-void runQuick()
+void applyRuntimeProfile(const Profile& profile)
+{
+    g_currentProfile = profile;
+    g_useSelection = profile.useSelection;
+    writeBoolSetting(L"SkipYellowHighlight", profile.skipYellow);
+    writeBoolSetting(L"SkipBookmark", profile.skipBookmark);
+    invalidateRibbon();
+    updateScopeStatus();
+}
+
+// Chạy Gọt theo một Profile (thiết lập mặc định / preset / thiết lập hiện tại của Gọt nhanh).
+// updateRuntime = true: đặt profile làm thiết lập hiện tại (đồng bộ nút Chỉ vùng chọn, registry).
+void runProfile(const Profile& profile, bool updateRuntime)
 {
     HWND owner = wd::ownerWindow(g_app);
     try
     {
         if (!g_app) throw AppError(loc::t(L"err.not_connected"));
-        bool useSelection = g_useSelection;
-        wd::SkipOptions skip = currentSkipOptions();
-        wd::WordSnapshot snapshot = wd::readSnapshot(g_app, useSelection, false, skip);
-        DetectionResult detection = detect(snapshot.processableText);
-        StandardId resolved = detection.standard;
-        bool layout = resolved != StandardId::General;
-        wd::ApplySummary summary = wd::apply(g_app, useSelection, resolved, true, layout, g_trackChanges, skip, g_protectedTerms);
-        showResult(owner, resolved, true, &detection, summary, useSelection);
+        if (updateRuntime) applyRuntimeProfile(profile);
+        const Profile& p = updateRuntime ? g_currentProfile : profile;
+        bool useSelection = p.useSelection;
+        wd::SkipOptions skip;
+        skip.yellowHighlight = p.skipYellow;
+        skip.bookmark = p.skipBookmark;
+
+        StandardId resolved = StandardId::General;
+        bool autoDetect = false;
+        DetectionResult detection;
+        if (!profileStandardId(p, resolved))
+        {
+            wd::WordSnapshot snapshot = wd::readSnapshot(g_app, useSelection, false, skip);
+            detection = detect(snapshot.processableText);
+            resolved = detection.standard;
+            autoDetect = true;
+        }
+        bool layout = p.applyLayout && (resolved == StandardId::Admin || resolved == StandardId::Apa);
+        if (!p.fixText && !layout) throw AppError(loc::t(L"err.no_action"));
+        wd::ApplySummary summary = wd::apply(g_app, useSelection, resolved, p.fixText, layout, g_trackChanges, skip, g_protectedTerms);
+        showResult(owner, resolved, autoDetect, autoDetect ? &detection : nullptr, summary, useSelection);
     }
     catch (const AppError& ex) { showErrorBox(owner, ex.wideMessage); }
     catch (const std::exception& ex) { showErrorBox(owner, util::utf8ToWide(ex.what())); }
     catch (...) { showErrorBox(owner, L"Có lỗi không xác định."); }
+}
+
+void runQuick()
+{
+    // Gọt nhanh dùng thiết lập hiện tại (khởi tạo từ mặc định đã lưu; đổi khi chọn preset/Áp dụng).
+    runProfile(g_currentProfile, false);
 }
 
 void runPreset(StandardId standard)
@@ -326,15 +438,18 @@ void showOptions()
     }
     OptionsDialogData data;
     data.app = g_app;
+    data.initialStandardChoice = (int)g_currentProfile.standard;
+    data.initialFixText = g_currentProfile.fixText;
+    data.initialApplyLayout = g_currentProfile.applyLayout;
     data.initialSelection = g_useSelection;
     data.initialTrackChanges = g_trackChanges;
-    data.initialSkipYellow = g_skipYellow;
-    data.initialSkipBookmark = g_skipBookmark;
+    data.initialSkipYellow = g_currentProfile.skipYellow;
+    data.initialSkipBookmark = g_currentProfile.skipBookmark;
     data.initialProtectedText = joinProtectedTerms(g_protectedTerms);
+    data.presetStore = g_presetStore;
     showOptionsDialog(g_hInst, owner, data);
 
-    // Từ điển bảo vệ và tùy chọn bỏ qua được lưu ngay khi đóng hộp thoại (kể cả Đóng/Hủy),
-    // để người dùng không mất các sửa đổi trong từ điển.
+    // Từ điển bảo vệ được lưu ngay khi đóng hộp thoại (kể cả Đóng/Hủy).
     std::vector<std::wstring> newTerms = parseProtectedTerms(data.protectedText);
     if (newTerms != g_protectedTerms)
     {
@@ -342,25 +457,54 @@ void showOptions()
         if (!saveProtectedTermsFile(g_protectedTerms))
             logx::error(L"Không ghi được protected-terms.txt", protectedTermsPath());
     }
-    if (g_skipYellow != data.skipYellow)
-    {
-        g_skipYellow = data.skipYellow;
-        writeBoolSetting(L"SkipYellowHighlight", g_skipYellow);
-    }
-    if (g_skipBookmark != data.skipBookmark)
-    {
-        g_skipBookmark = data.skipBookmark;
-        writeBoolSetting(L"SkipBookmark", g_skipBookmark);
-    }
-    if (!data.applyRequested) return;
 
-    // Đồng bộ nút “Chỉ vùng chọn” và “Theo dõi thay đổi” trên ribbon với lựa chọn trong hộp thoại.
-    if (g_useSelection != data.useSelection)
+    // Preset / thiết lập mặc định: lưu nếu có thay đổi trong hộp thoại.
+    if (data.presetStoreDirty)
     {
-        g_useSelection = data.useSelection;
+        g_presetStore = data.presetStore;
+        if (!savePresetStoreFile(g_presetStore))
+            logx::error(L"Không ghi được presets.txt", presetsPath());
+    }
+    if (data.defaultChanged)
+    {
+        Profile def = g_presetStore.defaultProfile;
+        g_currentProfile = def;
+        g_useSelection = def.useSelection;
+        writeBoolSetting(L"SkipYellowHighlight", def.skipYellow);
+        writeBoolSetting(L"SkipBookmark", def.skipBookmark);
         invalidateRibbon();
         updateScopeStatus();
     }
+
+    if (!data.applyRequested)
+    {
+        // Giữ hành vi 2.2.0: đổi tùy chọn bỏ qua rồi Đóng vẫn ghi nhớ cho phiên hiện tại / registry.
+        bool skipChanged = false;
+        if (g_currentProfile.skipYellow != data.skipYellow)
+        {
+            g_currentProfile.skipYellow = data.skipYellow;
+            writeBoolSetting(L"SkipYellowHighlight", data.skipYellow);
+            skipChanged = true;
+        }
+        if (g_currentProfile.skipBookmark != data.skipBookmark)
+        {
+            g_currentProfile.skipBookmark = data.skipBookmark;
+            writeBoolSetting(L"SkipBookmark", data.skipBookmark);
+            skipChanged = true;
+        }
+        (void)skipChanged;
+        return;
+    }
+
+    // Áp dụng: thiết lập hiện tại = các lựa chọn trong hộp thoại (không tự đổi "mặc định" đã lưu).
+    Profile applied;
+    applied.standard = (StandardChoice)data.standardChoice;
+    applied.useSelection = data.useSelection;
+    applied.fixText = data.applyTextRules;
+    applied.applyLayout = data.applyLayoutRules;
+    applied.skipYellow = data.skipYellow;
+    applied.skipBookmark = data.skipBookmark;
+    applyRuntimeProfile(applied);
     if (g_trackChanges != data.trackChanges)
     {
         g_trackChanges = data.trackChanges;
@@ -368,7 +512,6 @@ void showOptions()
         invalidateRibbon();
         updateScopeStatus();
     }
-    g_useSelection = data.useSelection;
     HWND applyOwner = wd::ownerWindow(g_app);
     try
     {
@@ -392,6 +535,46 @@ void openUrl(const wchar_t* url)
     }
 }
 
+std::wstring xmlEscape(const std::wstring& s)
+{
+    std::wstring out;
+    out.reserve(s.size() + 8);
+    for (wchar_t c : s)
+    {
+        switch (c)
+        {
+        case L'&': out += L"&amp;"; break;
+        case L'<': out += L"&lt;"; break;
+        case L'>': out += L"&gt;"; break;
+        case L'"': out += L"&quot;"; break;
+        case L'\'': out += L"&apos;"; break;
+        default:
+            if (c >= 0x20) out.push_back(c);
+            break;
+        }
+    }
+    return out;
+}
+
+std::wstring buildPresetMenuXml()
+{
+    std::wstring xml = L"<menu xmlns=\"http://schemas.microsoft.com/office/2006/01/customui\">";
+    xml += L"<button id=\"preset_default\" label=\"" + xmlEscape(loc::t(L"menu.preset.default")) + L"\" onAction=\"OnAction\"/>";
+    if (!g_presetStore.presets.empty())
+    {
+        xml += L"<menuSeparator id=\"preset_sep1\"/>";
+        for (size_t i = 0; i < g_presetStore.presets.size(); i++)
+        {
+            xml += L"<button id=\"preset_" + std::to_wstring(i) + L"\" label=\"" +
+                   xmlEscape(g_presetStore.presets[i].name) + L"\" onAction=\"OnAction\"/>";
+        }
+    }
+    xml += L"<menuSeparator id=\"preset_sep2\"/>";
+    xml += L"<button id=\"preset_manage\" label=\"" + xmlEscape(loc::t(L"menu.preset.manage")) + L"\" onAction=\"OnAction\"/>";
+    xml += L"</menu>";
+    return xml;
+}
+
 void executeAction(const std::wstring& id)
 {
     if (id == L"btnQuick" || id == L"btnHomeQuick") runQuick();
@@ -403,6 +586,33 @@ void executeAction(const std::wstring& id)
     else if (id == L"btnRules") openUrl(kRulesUrl);
     else if (id == L"btnGuide") openUrl(kGuideUrl);
     else if (id == L"btnIssues") openUrl(kIssuesUrl);
+    else if (id == L"preset_manage") showOptions();
+    else if (id == L"preset_default")
+    {
+        Profile profile = g_presetStore.defaultProfile;
+        runProfile(profile, true);
+    }
+    else if (id.compare(0, 7, L"preset_") == 0)
+    {
+        int index = -1;
+        bool valid = id.size() > 7;
+        for (size_t i = 7; valid && i < id.size(); i++)
+        {
+            if (id[i] < L'0' || id[i] > L'9') { valid = false; break; }
+            if (index < 0) index = 0;
+            index = index * 10 + (int)(id[i] - L'0');
+            if (index > 1000) valid = false;
+        }
+        if (valid && index >= 0 && (size_t)index < g_presetStore.presets.size())
+        {
+            Profile profile = g_presetStore.presets[(size_t)index].profile;
+            runProfile(profile, true);
+        }
+        else
+        {
+            logx::info(L"Preset không tồn tại: " + id);
+        }
+    }
     else logx::info(L"OnAction không rõ: " + id);
 }
 
@@ -540,6 +750,7 @@ public:
                     if (id == L"btnToggleSelection" || id == L"btnHomeSelection")
                     {
                         g_useSelection = pressed;
+                        g_currentProfile.useSelection = pressed;
                         invalidateRibbon();
                         updateScopeStatus();
                     }
@@ -547,6 +758,16 @@ public:
                     {
                         setTrackChanges(pressed);
                     }
+                }
+                return S_OK;
+            }
+            case 7: // GetPresetMenu(IRibbonControl) -> BSTR (XML menu)
+            {
+                std::wstring xml = buildPresetMenuXml();
+                if (result)
+                {
+                    result->vt = VT_BSTR;
+                    result->bstrVal = SysAllocStringLen(xml.c_str(), (UINT)xml.size());
                 }
                 return S_OK;
             }
@@ -584,6 +805,7 @@ public:
         logx::info(L"OnDisconnection mode=" + std::to_wstring(RemoveMode));
         if (g_app) { g_app->Release(); g_app = nullptr; }
         if (g_ribbon) { g_ribbon->Release(); g_ribbon = nullptr; }
+        g_appInitialized = false;
         return S_OK;
     }
     HRESULT __stdcall OnAddInsUpdate(SAFEARRAY** custom) override { (void)custom; return S_OK; }

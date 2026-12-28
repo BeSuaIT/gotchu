@@ -30,6 +30,11 @@
                   screentip="Tùy chọn &amp; Xem trước"
                   supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được."/>
         </group>
+        <group id="grpPresets" label="Preset">
+          <dynamicMenu id="mnuPresets" label="Áp dụng preset" size="large" image="icon-32.png" getContent="GetPresetMenu"
+                       screentip="Chuyển nhanh preset"
+                       supertip="Chọn thiết lập mặc định hoặc preset đã lưu (Văn bản cơ quan, Tiểu luận APA…) để Gọt ngay theo thiết lập đó; mục cuối mở Tùy chọn &amp; Xem trước để tạo, sửa hoặc xóa preset."/>
+        </group>
         <group id="grpStandards" label="Gọt theo chuẩn">
           <button id="btnGeneral" label="Quy định chung" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Quy định chung (V01–V05)"

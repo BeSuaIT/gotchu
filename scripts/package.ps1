@@ -78,6 +78,9 @@ LƯU Ý AN TOÀN
   duyệt Accept/Reject trong thẻ Review trước khi Gọt tiếp.
 - Thêm từ/cụm cần giữ nguyên vào "Từ điển bảo vệ" trong Tùy chọn & Xem trước; tô nền vàng
   hoặc đặt bookmark gotchu_skip cho đoạn muốn bỏ qua hoàn toàn (không sửa ký tự lẫn thể thức).
+- Trong Tùy chọn & Xem trước: dùng thanh PRESET để nạp preset mẫu (Văn bản cơ quan, Tiểu luận APA),
+  "Lưu thành preset…" / "Lưu làm mặc định" / "Khôi phục mặc định"; menu "Áp dụng preset" trên tab
+  Gọt Chữ giúp Gọt ngay theo mặc định hoặc preset đã lưu.
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 

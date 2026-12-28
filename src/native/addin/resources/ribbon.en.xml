@@ -30,6 +30,11 @@
                   screentip="Options &amp; Preview"
                   supertip="Choose standard, scope and rules; preview the normalized text and the formatting blocks that will be applied."/>
         </group>
+        <group id="grpPresets" label="Presets">
+          <dynamicMenu id="mnuPresets" label="Apply preset" size="large" image="icon-32.png" getContent="GetPresetMenu"
+                       screentip="Quick preset switch"
+                       supertip="Choose the saved default or a stored preset (Office documents, APA paper…) to normalize right away with those settings; the last item opens Options &amp; Preview to create, edit or delete presets."/>
+        </group>
         <group id="grpStandards" label="Normalize by standard">
           <button id="btnGeneral" label="General rules" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="General rules (V01–V05)"

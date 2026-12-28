@@ -16,6 +16,7 @@
 - Khi tự cập nhật, bộ cài sao chép chính nó thành một helper tạm trong `%TEMP%\Gotchu\`, chờ tiến trình cũ thoát, xóa bộ cài cũ, mở bộ cài mới và tự xóa bằng một batch ẩn. Helper chỉ chứa các lệnh tệp cục bộ này, không tải gì thêm từ mạng.
 - Log chẩn đoán `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi thời điểm nạp/ngắt add-in và thông báo lỗi kỹ thuật; **không ghi văn bản tài liệu**. Log tự cắt khi vượt 128 KB.
 - `%LOCALAPPDATA%\Gotchu\protected-terms.txt` chỉ lưu danh sách từ/cụm do chính người dùng nhập vào **Từ điển bảo vệ** (và ghi chú `#` nếu tự thêm khi sửa tệp); không chứa nội dung tài liệu, không được gửi đi đâu, bị xoá khi gỡ cài đặt.
+- `%LOCALAPPDATA%\Gotchu\presets.txt` chỉ lưu thiết lập mặc định và các preset do người dùng đặt tên (chuẩn, phạm vi, bật/tắt quy tắc — không chứa nội dung tài liệu); chỉ nằm trên máy, bị xoá khi gỡ cài đặt.
 - Không dùng `eval`, không nạp script động, không tải DLL phụ từ mạng. Bộ cài và add-in là binary native liên kết static CRT (`/MT`), không phụ thuộc .NET Framework hay VC++ Runtime.
 - Toàn bộ mã nguồn công khai; bạn có thể tự build từ mã nguồn bằng `scripts\build.ps1` / `scripts\build-setup.ps1` thay vì dùng gói có sẵn.
 

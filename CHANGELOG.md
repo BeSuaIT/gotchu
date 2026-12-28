@@ -2,6 +2,20 @@
 
 Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); dự án dùng phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.3.0] — 2026-12-28
+
+### Thêm mới
+
+- **Thiết lập mặc định & preset:** mỗi profile lưu 6 lựa chọn — chuẩn áp dụng (`auto`/`general`/`admin`/`apa`), phạm vi (`document`/`selection`), bật/tắt sửa ký tự & dấu câu, bật/tắt áp thể thức, 2 tùy chọn bỏ qua (tô nền vàng / bookmark `gotchu_skip`). **Theo dõi thay đổi** và **Từ điển bảo vệ** vẫn là thiết lập riêng, không nằm trong preset.
+  - Thanh **PRESET** trên đầu hộp thoại **Tùy chọn & Xem trước**: `— Tùy chỉnh —`, `Mặc định`, các preset đã lưu; chọn để nạp vào các ô, sửa bất kỳ ô nào sẽ tự chuyển về `— Tùy chỉnh —`.
+  - **Lưu làm mặc định** — đặt thiết lập hiện tại làm mặc định (khởi tạo thiết lập hiện tại mỗi lần mở Word; **Gọt nhanh** dùng đúng chuẩn ưa dùng, phạm vi, bật/tắt sửa ký tự/thể thức và quy tắc bỏ qua đã lưu).
+  - **Khôi phục mặc định** — trả mặc định về ban đầu (Tự động nhận diện, Toàn bộ tài liệu, bật cả 3 tùy chọn sửa/thể thức, bật cả 2 tùy chọn bỏ qua); các preset đã lưu được giữ nguyên.
+  - **Lưu thành preset…** (dialog đặt tên riêng, tối đa 60 ký tự, tối đa 30 preset; chống tên rỗng/tên dành riêng, hỏi ghi đè nếu trùng) và **Xóa preset** (có xác nhận). Tạo sẵn 2 preset mẫu khi chưa có tệp: **Văn bản cơ quan** (Hành chính NĐ 30) và **Tiểu luận APA** (APA 7).
+  - **Menu động “Áp dụng preset”** trên tab **Gọt Chữ**: *Áp dụng thiết lập mặc định*, các preset đã lưu, *Quản lý preset…* (mở Tùy chọn). Chọn preset → Gọt ngay theo đúng profile của preset (kể cả phạm vi vùng chọn) và đặt làm thiết lập hiện tại của phiên.
+  - Nút **Áp dụng** trong Tùy chọn chỉ áp dụng cho lần Gọt hiện tại + đặt làm thiết lập hiện tại của phiên, **không** tự đổi mặc định đã lưu.
+  - Lưu trong `%LOCALAPPDATA%\Gotchu\presets.txt` (UTF-8, khối `[default]` / `[preset]` + `key=value`, đọc chịu lỗi; tự tạo khi thiếu, đồng bộ tùy chọn bỏ qua từ registry khi nâng cấp từ 2.2.0).
+- **Kiểm thử & tài liệu:** thêm 3 kiểm thử lõi cho preset (tổng **47/47 đạt**); cập nhật README (VN/EN) và ảnh minh họa, `docs/QUY-TAC.md` (mục 10), `docs/CAI-DAT.md`, `docs/KIEN-TRUC.md`, `SECURITY.md`, `HUONG-DAN.txt` trong gói zip.
+
 ## [2.2.0] — 2026-12-28
 
 ### Thêm mới
