@@ -35,6 +35,8 @@ Bộ cài dùng chung cho **cả Windows/Word cũ và mới**: không có bản 
 
 Khi mở, bộ cài tự kiểm tra bản phát hành mới nhất trên GitHub (xem mục 3.1). Muốn gỡ cài đặt, mở lại bộ cài và bấm **Gỡ cài đặt** (đóng Word trước nếu đang mở).
 
+Ảnh minh họa giao diện bộ cài, ribbon và các hộp thoại: xem mục **Ảnh minh họa** trong [README](../README.md#ảnh-minh-họa) (hoặc bản tiếng Anh [README.en.md](../README.en.md#screenshots)).
+
 ### 2.2. Cài bằng script (dự phòng)
 
 Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.0.0-win.zip` (cũng có trong Releases):

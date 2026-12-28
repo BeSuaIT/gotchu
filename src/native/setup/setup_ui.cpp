@@ -54,6 +54,8 @@ struct SetupState
     bool busy = false;
     bool updateInProgress = false;
     bool manualCheck = false;
+    std::wstring statusKey;
+    std::vector<std::wstring> statusArgs;
     std::wstring statusText;
     updater::UpdateInfo pending;
 
@@ -140,6 +142,14 @@ void refreshInfo(HWND hwnd, SetupState* st)
     updateButtons(hwnd, st);
 }
 
+void renderStatus(HWND hwnd, SetupState* st)
+{
+    if (st->statusKey.empty()) st->statusText.clear();
+    else if (st->statusArgs.empty()) st->statusText = setup_loc::t(st->statusKey.c_str());
+    else st->statusText = setup_loc::f(st->statusKey.c_str(), st->statusArgs);
+    SetDlgItemTextW(hwnd, IDC_UPDATE_STATUS, st->statusText.c_str());
+}
+
 void applyLanguage(HWND hwnd, SetupState* st)
 {
     SetWindowTextW(hwnd, setup_loc::t(L"app.window_title"));
@@ -153,7 +163,7 @@ void applyLanguage(HWND hwnd, SetupState* st)
     SetDlgItemTextW(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"));
     SetDlgItemTextW(hwnd, IDC_BTN_CLOSE, setup_loc::t(L"btn.close"));
     SetDlgItemTextW(hwnd, IDC_CREDITS, setup_loc::t(L"credits"));
-    SetDlgItemTextW(hwnd, IDC_UPDATE_STATUS, st->statusText.c_str());
+    renderStatus(hwnd, st);
     refreshInfo(hwnd, st);
 }
 
@@ -184,10 +194,11 @@ void setProgressMode(HWND hwnd, int mode)
     }
 }
 
-void setStatus(HWND hwnd, SetupState* st, const std::wstring& text)
+void setStatus(HWND hwnd, SetupState* st, const wchar_t* key, const std::vector<std::wstring>& args = {})
 {
-    st->statusText = text;
-    SetDlgItemTextW(hwnd, IDC_UPDATE_STATUS, text.c_str());
+    st->statusKey = key;
+    st->statusArgs = args;
+    renderStatus(hwnd, st);
 }
 
 // ---------------------------------------------------------------------------
@@ -246,7 +257,7 @@ void startCheck(HWND hwnd, SetupState* st, bool manual)
     st->manualCheck = manual;
     updateButtons(hwnd, st);
     setProgressMode(hwnd, 1);
-    setStatus(hwnd, st, setup_loc::t(L"update.checking"));
+    setStatus(hwnd, st, L"update.checking");
     HANDLE th = CreateThread(nullptr, 0, checkThreadProc, hwnd, 0, nullptr);
     if (th) CloseHandle(th);
     else { st->updateInProgress = false; setProgressMode(hwnd, 0); updateButtons(hwnd, st); }
@@ -260,7 +271,7 @@ void handleCheckDone(HWND hwnd, SetupState* st, CheckOutcome* out)
         st->pending = out->info;
         std::wstring msg = setup_loc::f(L"update.available", { out->info.latestVersion, install::version3() });
         MessageBoxW(hwnd, msg.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONINFORMATION);
-        setStatus(hwnd, st, setup_loc::f(L"update.downloading", { out->info.latestVersion }));
+        setStatus(hwnd, st, L"update.downloading", { out->info.latestVersion });
         setProgressMode(hwnd, 2);
         DownloadContext* ctx = new DownloadContext{ hwnd, out->info };
         HANDLE th = CreateThread(nullptr, 0, downloadThreadProc, ctx, 0, nullptr);
@@ -270,7 +281,7 @@ void handleCheckDone(HWND hwnd, SetupState* st, CheckOutcome* out)
             delete ctx;
             st->updateInProgress = false;
             setProgressMode(hwnd, 0);
-            setStatus(hwnd, st, setup_loc::f(L"update.failed_download", { L"CreateThread failed" }));
+            setStatus(hwnd, st, L"update.failed_download", { L"CreateThread failed" });
             updateButtons(hwnd, st);
         }
         return;
@@ -282,17 +293,17 @@ void handleCheckDone(HWND hwnd, SetupState* st, CheckOutcome* out)
     {
         if (st->manualCheck)
         {
-            setStatus(hwnd, st, setup_loc::f(L"update.failed_check_manual", { out->error }));
+            setStatus(hwnd, st, L"update.failed_check_manual", { out->error });
             MessageBoxW(hwnd, st->statusText.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONWARNING);
         }
         else
         {
-            setStatus(hwnd, st, setup_loc::f(L"update.failed_check_auto", { out->error }));
+            setStatus(hwnd, st, L"update.failed_check_auto", { out->error });
         }
     }
     else
     {
-        setStatus(hwnd, st, setup_loc::f(L"update.latest", { install::version3() }));
+        setStatus(hwnd, st, L"update.latest", { install::version3() });
         if (st->manualCheck)
             MessageBoxW(hwnd, st->statusText.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONINFORMATION);
     }
@@ -304,7 +315,7 @@ void handleDownloadDone(HWND hwnd, SetupState* st, DownloadOutcome* out)
     std::unique_ptr<DownloadOutcome> holder(out);
     if (out->ok)
     {
-        setStatus(hwnd, st, setup_loc::f(L"update.downloaded_restart", { st->pending.latestVersion }));
+        setStatus(hwnd, st, L"update.downloaded_restart", { st->pending.latestVersion });
         UpdateWindow(hwnd);
         Sleep(900);
         std::wstring error;
@@ -314,7 +325,7 @@ void handleDownloadDone(HWND hwnd, SetupState* st, DownloadOutcome* out)
         }
         st->updateInProgress = false;
         setProgressMode(hwnd, 0);
-        setStatus(hwnd, st, setup_loc::f(L"update.failed_download", { error }));
+        setStatus(hwnd, st, L"update.failed_download", { error });
         updateButtons(hwnd, st);
         std::wstring msg = std::wstring(setup_loc::t(L"update.helper_failed")) + L"\r\n" + out->path + L"\r\n" + error;
         MessageBoxW(hwnd, msg.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONWARNING);
@@ -323,10 +334,9 @@ void handleDownloadDone(HWND hwnd, SetupState* st, DownloadOutcome* out)
 
     st->updateInProgress = false;
     setProgressMode(hwnd, 0);
-    std::wstring msg = setup_loc::f(L"update.failed_download", { out->error });
-    setStatus(hwnd, st, msg);
+    setStatus(hwnd, st, L"update.failed_download", { out->error });
     updateButtons(hwnd, st);
-    MessageBoxW(hwnd, msg.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONWARNING);
+    MessageBoxW(hwnd, st->statusText.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONWARNING);
 }
 
 void doInstall(HWND hwnd, SetupState* st)

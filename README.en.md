@@ -41,6 +41,20 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 
 Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](docs/QUY-TAC.md) (Vietnamese).
 
+## Screenshots
+
+| **Gọt Chữ** tab on the Word ribbon | **Options & Preview** |
+| :---: | :---: |
+| <img src="docs/screenshots/ribbon-tab.png" width="520" alt="Gọt Chữ tab on the Word ribbon"> | <img src="docs/screenshots/options-preview.png" width="300" alt="Options & Preview dialog"> |
+
+| Result — Administrative (Decree 30) | Result — General rules | Result — APA 7 (English UI) |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/result-admin.png" width="260" alt="Result dialog — Administrative (Decree 30)"> | <img src="docs/screenshots/result-general.png" width="260" alt="Result dialog — General rules"> | <img src="docs/screenshots/result-apa-en.png" width="260" alt="Result dialog — APA 7"> |
+
+| Installer (Vietnamese) | Installer (English) |
+| :---: | :---: |
+| <img src="docs/screenshots/setup-vi.png" width="300" alt="Gọt Chữ installer — Vietnamese"> | <img src="docs/screenshots/setup-en.png" width="300" alt="Gọt Chữ installer — English"> |
+
 ## Installation
 
 **Requirements:**
@@ -63,7 +77,10 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 After installation, Gọt Chữ appears in two places in Word:
 
 - **Home tab → “Gọt Chữ” group**: `Quick normalize`, `Selection only`, `Options…`
-- **Dedicated “Gọt Chữ” ribbon tab**:
+
+  ![Gọt Chữ group on the Home tab](docs/screenshots/ribbon-home-en.png)
+
+- **Dedicated “Gọt Chữ” ribbon tab** (see the screenshot above):
 
 | Button | What it does |
 | --- | --- |

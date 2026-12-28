@@ -41,6 +41,20 @@ Bạn viết xong một văn bản, nhưng vẫn lẫn gạch dài `–`, nháy 
 
 Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự làm: [docs/QUY-TAC.md](docs/QUY-TAC.md).
 
+## Ảnh minh họa
+
+| Tab **Gọt Chữ** trên ribbon Word | **Tùy chọn & Xem trước** |
+| :---: | :---: |
+| <img src="docs/screenshots/ribbon-tab.png" width="520" alt="Tab Gọt Chữ trên ribbon Word"> | <img src="docs/screenshots/options-preview.png" width="300" alt="Hộp thoại Tùy chọn &amp; Xem trước"> |
+
+| Kết quả — Hành chính (NĐ 30) | Kết quả — Quy định chung | Kết quả — APA 7 (giao diện tiếng Anh) |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/result-admin.png" width="260" alt="Hộp thoại Kết quả — Hành chính (NĐ 30)"> | <img src="docs/screenshots/result-general.png" width="260" alt="Hộp thoại Kết quả — Quy định chung"> | <img src="docs/screenshots/result-apa-en.png" width="260" alt="Hộp thoại Kết quả — APA 7 (giao diện tiếng Anh)"> |
+
+| Bộ cài (Tiếng Việt) | Bộ cài (English) |
+| :---: | :---: |
+| <img src="docs/screenshots/setup-vi.png" width="300" alt="Bộ cài Gọt Chữ — Tiếng Việt"> | <img src="docs/screenshots/setup-en.png" width="300" alt="Gọt Chữ installer — English"> |
+
 ## Cài đặt
 
 **Yêu cầu:**
@@ -63,7 +77,10 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 Sau khi cài, Gọt Chữ xuất hiện ở hai nơi trong Word:
 
 - **Tab Home → nhóm “Gọt Chữ”**: `Gọt nhanh`, `Chỉ vùng chọn`, `Tùy chọn…`
-- **Tab ribbon riêng “Gọt Chữ”**:
+
+  ![Nhóm Gọt Chữ trên tab Home](docs/screenshots/ribbon-home-vi.png)
+
+- **Tab ribbon riêng “Gọt Chữ”** (xem ảnh ở mục [Ảnh minh họa](#ảnh-minh-họa)):
 
 | Nút | Tác dụng |
 | --- | --- |
