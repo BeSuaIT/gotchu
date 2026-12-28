@@ -34,6 +34,12 @@ Gọt Chữ gồm:
 - **APA 7** là chuẩn của American Psychological Association. Tài liệu trong `skill/references/apa-7.md` là phần tóm tắt do Gọt Chữ biên soạn từ hướng dẫn công khai trên https://apastyle.apa.org, không sao chép cẩm nang *Publication Manual of the American Psychological Association* (7th ed.). APA và các nhãn hiệu liên quan là tài sản của American Psychological Association.
 - **Microsoft Word** và Office là nhãn hiệu của Microsoft Corporation. Gọt Chữ là tiện ích độc lập, không phải sản phẩm chính thức của Microsoft. Bản phát hành không phân phối lại DLL của Microsoft; bộ Primary Interop Assemblies (PIAs) Office chỉ được dùng làm tham chiếu lúc build từ bản Office đã cài trên máy.
 
+## Thành phần bên thứ ba trong bộ cài
+
+- **Mbed TLS 2.28.8** — https://github.com/Mbed-TLS/mbedtls (mã nguồn trong `third_party/mbedtls/`): dùng làm TLS client dự phòng cho bộ cài (khi WinHTTP của Windows cũ không hỗ trợ TLS 1.2). Mbed TLS phát hành theo giấy phép kép **Apache License 2.0** hoặc **GPL-2.0-or-later**; Gọt Chữ sử dụng theo **Apache License 2.0**. Toàn văn trong `third_party/mbedtls/LICENSE`.
+- **CA Root Certificate Bundle** (nguồn https://curl.se/docs/caextract.html, trích xuất từ bộ chứng chỉ gốc của Mozilla; tệp `src/native/setup/resources/cacert.pem`): dùng để xác minh chứng chỉ máy chủ khi tải bản cập nhật bằng TLS nội bộ. Tệp này chịu giấy phép **Mozilla Public License 2.0** (https://mozilla.org/MPL/2.0/).
+- Các thành phần trên chỉ nằm trong bộ cài (`Gotchu-Setup-*.exe`), không nằm trong add-in (`Gotchu.AddIn.*.dll`).
+
 ## Giấy phép
 
 Toàn bộ dự án Gọt Chữ (mã nguồn, giao diện, kiểm thử, tài liệu, biểu tượng và nội dung skill) được phát hành theo **Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)**:

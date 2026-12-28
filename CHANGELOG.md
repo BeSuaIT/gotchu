@@ -20,6 +20,7 @@ Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Đị
 ### Sửa lỗi
 
 - **Thông báo lỗi cập nhật rõ ràng:** bộ cài hiển thị cả nội dung lỗi lẫn mã lỗi thay vì chỉ "mã lỗi 12175" — ví dụ lỗi TLS/SSL kèm hướng dẫn cài KB3140245 + bật TLS 1.2 trên Windows 7, không kết nối được máy chủ, hết thời gian chờ, chứng chỉ không hợp lệ, HTTP 403/404 kèm lý do và thông báo `message` từ GitHub. Kiểm tra cập nhật thủ công hoặc tải bộ cài lỗi sẽ hiện hộp thoại đầy đủ; kiểm tra tự động ghi rõ lỗi trong dòng trạng thái.
+- **Tự cập nhật không còn bị chặn bởi TLS trên Windows cũ:** bộ cài thử WinHTTP trước; nếu gặp lỗi TLS/kết nối (ví dụ mã 12175 trên Windows 7 chưa có KB3140245), tự động thử lại bằng TLS nội bộ — **mbedTLS 2.28.8** (mã nguồn trong `third_party/mbedtls/`, Apache-2.0) + bộ chứng chỉ CA gốc Mozilla nhúng sẵn (`src/native/setup/resources/cacert.pem`), chỉ TLS 1.2, xác minh chuỗi chứng chỉ và hostname, tự theo redirect. Không cần cài KB3140245 hay bật TLS 1.2 ở Windows; bộ cài lớn hơn ~640 KB. Có biến môi trường `GOTCHU_FORCE_TLS_FALLBACK=1` để ép dùng TLS nội bộ khi kiểm thử.
 - **Nhận diện Office đúng phiên bản:** bộ cài hiển thị cả phiên bản lẫn kiến trúc, ví dụ "Microsoft Word: phiên bản 2010 (32-bit)", "Microsoft 365 (64-bit)", "phiên bản 2016 trở lên (64-bit)" — nhận từ Click-to-Run (`Platform` + `VersionToReport` + `ProductReleaseIds`), khóa `InstallRoot` (12/14/15/16), `App Paths\Winword.exe` hoặc chính tệp `WINWORD.EXE` (kèm `ProductName` trong Registration cho Office 2016/2019/2021/365).
 
 ### Đã loại bỏ

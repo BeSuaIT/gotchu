@@ -7,6 +7,7 @@ IDI_GOTCHU ICON "assets\\icon.ico"
 
 IDR_PAYLOAD_X86 RCDATA "dist\\Gotchu.AddIn.x86.dll"
 IDR_PAYLOAD_X64 RCDATA "dist\\Gotchu.AddIn.x64.dll"
+IDR_CACERT RCDATA "src\\native\\setup\\resources\\cacert.pem"
 
 IDD_SETUP DIALOGEX 0, 0, 200, 150
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN

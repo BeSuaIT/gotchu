@@ -3,6 +3,7 @@
 #define IDI_GOTCHU 1
 #define IDR_PAYLOAD_X86 201
 #define IDR_PAYLOAD_X64 202
+#define IDR_CACERT 203
 #define IDD_SETUP 301
 
 // Header (2000..2099)

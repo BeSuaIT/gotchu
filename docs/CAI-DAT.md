@@ -159,7 +159,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 
 ### 3.1. Tự cập nhật qua bộ cài
 
-- Mỗi khi mở, bộ cài gọi GitHub API `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest` (qua WinHTTP, TLS 1.2) và so sánh phiên bản với bộ cài hiện tại.
+- Mỗi khi mở, bộ cài gọi GitHub API `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest` và so sánh phiên bản với bộ cài hiện tại. Bộ cài thử bằng **WinHTTP** trước; nếu gặp lỗi tầng TLS/kết nối (ví dụ Windows 7 chưa có bản cập nhật TLS 1.2 — mã 12175), bộ cài **tự động tìm lại bằng TLS nội bộ (mbedTLS 2.28.8 + bộ chứng chỉ CA gốc Mozilla nhúng sẵn)**, không phụ thuộc TLS của Windows. Vì vậy tự cập nhật vẫn chạy được trên Windows 7/8 cũ mà không cần cài KB3140245.
 - Nếu có bản mới hơn **và** bản phát hành có tệp `Gotchu-Setup-<version>.exe`:
   1. bộ cài thông báo phiên bản mới;
   2. tải ngầm tệp cài mới **vào cùng thư mục với bộ cài hiện tại** (nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`);
@@ -167,7 +167,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
   4. bộ cài sao chép chính nó thành một helper tạm trong `%TEMP%\Gotchu\`, khởi động helper ẩn rồi thoát; helper chờ tiến trình cũ kết thúc → **tự xóa bộ cài cũ** → **mở bộ cài mới** → tự xóa helper.
 - Có thể kiểm tra thủ công bằng liên kết **Kiểm tra cập nhật** trong bộ cài.
 - Nếu không có mạng hoặc GitHub không phản hồi, bộ cài bỏ qua và vẫn dùng bình thường.
-- **Windows 7:** Windows 7 cần hỗ trợ TLS 1.2 của WinHTTP (thường có sau Windows Update, gói KB3140245). Nếu máy quá cũ chưa có TLS 1.2, chức năng kiểm tra cập nhật sẽ báo lỗi và bỏ qua; khi đó hãy tải bộ cài mới thủ công từ Releases.
+- Nếu cả WinHTTP lẫn TLS nội bộ đều thất bại, thông báo lỗi hiển thị nội dung + mã của cả hai (ví dụ lỗi TLS/SSL 12175 kèm gợi ý KB3140245, hoặc lỗi chứng chỉ/kết nối cụ thể).
 
 > Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.1.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
 
@@ -188,7 +188,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 | Bộ cài báo “Microsoft Word đang mở…” | Tiến trình `WINWORD.EXE` còn chạy | Đóng hẳn mọi cửa sổ Word (kiểm tra Task Manager không còn `WINWORD.EXE`) rồi bấm **Cài đặt lại** / **Gỡ cài đặt** lại. |
 | Bộ cài không chạy / báo thiếu DLL | Hiếm gặp — bộ cài là native, đã liên kết static CRT, không cần .NET/VC++ Runtime | Tải lại tệp từ Releases (đối chiếu SHA-256); kiểm tra Windows không chặn tệp (Properties → Unblock). |
 | Windows SmartScreen cảnh báo khi chạy bộ cài | Bộ cài chưa được ký số code-signing | Chọn **More info → Run anyway** nếu tải từ trang Releases chính thức; có thể đối chiếu SHA-256 với tệp `.sha256`. |
-| Bộ cài báo “Không kiểm tra được cập nhật…” | Không có mạng, GitHub API bị chặn/giới hạn tần suất, proxy, hoặc Windows 7 thiếu TLS 1.2 | Bộ cài hiển thị rõ nội dung lỗi kèm mã (ví dụ “Lỗi bảo mật TLS/SSL… (mã lỗi 12175)”, “Không kết nối được tới máy chủ (mã lỗi 12029)”, “HTTP 403… — thông báo từ GitHub”). Bỏ qua (bộ cài vẫn cài/gỡ bình thường) hoặc tải bộ cài mới thủ công từ Releases. Với lỗi 12175 trên Windows 7, cài KB3140245 và bật TLS 1.2 rồi thử lại. Có thể trỏ tới nguồn cập nhật khác bằng biến môi trường `GOTCHU_UPDATE_FEED` (URL trả JSON cùng định dạng GitHub Releases API). |
+| Bộ cài báo “Không kiểm tra được cập nhật…” | Không có mạng, GitHub API bị chặn/giới hạn tần suất, proxy, đồng hồ hệ thống sai, hoặc cả WinHTTP lẫn TLS nội bộ đều lỗi | Bộ cài đã tự thử lại bằng TLS nội bộ (mbedTLS + CA nhúng) khi WinHTTP lỗi TLS, nên lỗi 12175 trên Windows 7 cũ **không còn chặn tự cập nhật**. Nếu vẫn lỗi, thông báo hiển thị rõ nội dung + mã của cả hai lần thử (ví dụ “Không kết nối được tới máy chủ (mã lỗi 12029)”, “Chứng chỉ bảo mật của máy chủ không hợp lệ…”, “HTTP 403… — thông báo từ GitHub”). Kiểm tra mạng/proxy và đồng hồ hệ thống; có thể tải bộ cài mới thủ công từ Releases. Có thể trỏ tới nguồn cập nhật khác bằng biến môi trường `GOTCHU_UPDATE_FEED` (URL trả JSON cùng định dạng GitHub Releases API). |
 | Cập nhật tải về nhưng không mở bộ cài mới | Chính sách chặn tiến trình/thư mục tạm | Mở thủ công tệp `Gotchu-Setup-<version-mới>.exe` nằm cạnh bộ cài cũ (hoặc trong `%TEMP%\Gotchu\Updates`). |
 | Word 2007: bấm `Ctrl+Z` không hoàn tác cả lần Gọt trong một bước | Word 2007 không có đối tượng `UndoRecord` (chỉ có từ Word 2010) | Đây là giới hạn của Word 2007. Add-in vẫn hoạt động; hộp thoại Kết quả hiển thị ghi chú “chưa gom được vào một bước hoàn tác”. Nên lưu bản sao trước khi Gọt; có thể hoàn tác thủ công. |
 | Không đổi được khổ giấy/lề hoặc không thấy số trang | Header/footer đang có nội dung; tài liệu nhiều section; hoặc đang ở chế độ chỉ vùng chọn | Đọc mục **GHI CHÚ** trong hộp thoại kết quả. Gọt Chữ cố ý giữ nguyên header/footer có sẵn và không tự thêm số trang khi tài liệu nhiều section. |
@@ -204,7 +204,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 
 - Add-in chạy hoàn toàn trong tiến trình Word trên máy bạn; **không có backend, không telemetry, không gửi nội dung tài liệu ra ngoài**.
 - Add-in không tự kết nối mạng. Chỉ khi bạn bấm các nút **Quy tắc & giới hạn / Hướng dẫn cài đặt / Báo lỗi**, add-in mới mở URL tương ứng trên GitHub bằng trình duyệt mặc định.
-- **Bộ cài** có kết nối mạng duy nhất: kiểm tra bản phát hành mới nhất trên GitHub API và (nếu có bản mới) tải bộ cài mới cùng tệp `.sha256` từ GitHub Releases (hoặc từ URL trong biến môi trường `GOTCHU_UPDATE_FEED`) qua WinHTTP. Bộ cài không gửi dữ liệu tài liệu; yêu cầu chỉ gồm `User-Agent` và header HTTP thông thường.
+- **Bộ cài** có kết nối mạng duy nhất: kiểm tra bản phát hành mới nhất trên GitHub API và (nếu có bản mới) tải bộ cài mới cùng tệp `.sha256` từ GitHub Releases (hoặc từ URL trong biến môi trường `GOTCHU_UPDATE_FEED`) qua WinHTTP, hoặc qua TLS nội bộ (mbedTLS + bộ CA gốc nhúng sẵn) khi WinHTTP lỗi. Bộ cài không gửi dữ liệu tài liệu; yêu cầu chỉ gồm `User-Agent` và header HTTP thông thường.
 - Bộ cài và add-in không dùng .NET Framework, không tải DLL phụ từ mạng, không dùng `eval`/script động. Helper cập nhật chỉ là bản sao tạm của chính bộ cài, chạy ẩn để chờ/xóa tệp cũ/mở tệp mới.
 - Log `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi thời điểm nạp/ngắt add-in và thông báo lỗi kỹ thuật; **không ghi văn bản tài liệu**.
 - Khi báo lỗi trên GitHub Issues, hãy xóa thông tin cá nhân, bí mật công vụ và nội dung nhạy cảm khỏi văn bản mẫu.
@@ -216,7 +216,8 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - Mã nguồn native nằm trong `src\native\`:
   - `core\` — logic thuần C++ (không phụ thuộc Word): `normalizer.cpp`, `diff.cpp`, `detector.cpp`, `format_planner.cpp`, `text_util.h`.
   - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks), `word_adapter.cpp` (late-bound Word Object Model), `dialogs.cpp` (Win32 dialog Kết quả & Tùy chọn), `localization.cpp`, `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc`, `addin.def`.
-  - `setup\` — bộ cài native: `setup_ui.cpp` (giao diện + luồng cập nhật), `installer.cpp` (cài/gỡ registry 2 view), `update.cpp` (WinHTTP + JSON + SHA-256 + helper thay thế), `setup_strings.cpp`, `setup.rc`, `setup.manifest`.
+  - `setup\` — bộ cài native: `setup_ui.cpp` (giao diện + luồng cập nhật), `installer.cpp` (cài/gỡ registry 2 view), `update.cpp` (WinHTTP + JSON + SHA-256 + helper thay thế), `tls_client.cpp` (HTTPS dự phòng bằng mbedTLS + CA nhúng), `setup_strings.cpp`, `setup.rc`, `setup.manifest`, `resources\cacert.pem`.
+  - `third_party\mbedtls\` — mbedTLS 2.28.8 (giấy phép Apache-2.0/GPL-2.0-or-later, dùng Apache-2.0) cho TLS nội bộ của bộ cài; không liên quan add-in.
   - `common\` — tiện ích dùng chung (`util.cpp`, `ui.cpp`).
   - `tests\tests.cpp` — 40 kiểm thử lõi native.
   - `version.h` — phiên bản dùng chung.

@@ -82,7 +82,7 @@ Giao diện tiếng Anh: trong Word, nút và hộp thoại tự đổi theo ng�
 ## Cập nhật & gỡ cài đặt
 
 - **Tự cập nhật:** mỗi khi mở bộ cài, Gọt Chữ kiểm tra bản mới trên GitHub. Nếu có bản mới, bộ cài thông báo, tải ngầm bộ cài mới vào cùng thư mục, xác minh SHA-256 (nếu bản phát hành có `.sha256`), rồi tự đóng, tự xóa bản cũ và mở bản mới. Bạn cũng có thể bấm **Kiểm tra cập nhật** bất cứ lúc nào.
-  - Trên Windows 7, kiểm tra cập nhật qua GitHub cần TLS 1.2 (thường đã có sau Windows Update).
+  - Bộ cài dùng WinHTTP trước; nếu Windows cũ thiếu TLS 1.2 (lỗi 12175), bộ cài tự động thử lại bằng **TLS nội bộ (mbedTLS + bộ chứng chỉ CA nhúng sẵn)**, nên tự cập nhật vẫn hoạt động trên Windows 7/8 cũ mà không cần cài KB3140245.
 - **Gỡ cài đặt:** mở lại bộ cài và bấm **Gỡ cài đặt**. (Không cần mở Word khi cài/gỡ; nếu Word đang mở, bộ cài sẽ nhắc bạn đóng Word trước.)
 
 ## Giới hạn cần biết

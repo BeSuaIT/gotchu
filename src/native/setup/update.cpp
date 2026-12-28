@@ -1,5 +1,6 @@
 #include "update.h"
 #include "setup_strings.h"
+#include "tls_client.h"
 #include "../version.h"
 #include "../common/util.h"
 #include "../core/text_util.h"
@@ -428,7 +429,7 @@ bool httpOpen(const std::wstring& url, const wchar_t* accept, HttpHandle& sessio
     return true;
 }
 
-bool httpGet(const std::wstring& url, const wchar_t* accept, std::vector<unsigned char>& body, std::wstring& error)
+bool httpGetWinHttp(const std::wstring& url, const wchar_t* accept, std::vector<unsigned char>& body, std::wstring& error)
 {
     body.clear();
     HttpHandle session, connect, request;
@@ -463,7 +464,7 @@ bool httpGet(const std::wstring& url, const wchar_t* accept, std::vector<unsigne
     return true;
 }
 
-bool httpDownload(const std::wstring& url, const std::wstring& targetPath, const std::function<void(int)>& progress, std::wstring& error)
+bool httpDownloadWinHttp(const std::wstring& url, const std::wstring& targetPath, const std::function<void(int)>& progress, std::wstring& error)
 {
     HttpHandle session, connect, request;
     if (!httpOpen(url, nullptr, session, connect, request, error)) return false;
@@ -513,6 +514,62 @@ bool httpDownload(const std::wstring& url, const std::wstring& targetPath, const
     CloseHandle(file);
     if (ok && progress) progress(100);
     return ok;
+}
+
+// HTTPS dùng WinHTTP trước; nếu thất bại ở tầng TLS/kết nối (ví dụ Windows 7 thiếu TLS 1.2),
+// tự động thử lại bằng TLS nội bộ (mbedTLS + CA bundle nhúng) để không phụ thuộc TLS của Windows.
+// Biến môi trường GOTCHU_FORCE_TLS_FALLBACK=1 ép dùng TLS nội bộ (dùng để kiểm thử).
+bool isForceFallback()
+{
+    return util::getEnv(L"GOTCHU_FORCE_TLS_FALLBACK") == L"1";
+}
+
+bool isHttpsUrl(const std::wstring& url)
+{
+    return url.compare(0, 8, L"https://") == 0;
+}
+
+bool httpGet(const std::wstring& url, const wchar_t* accept, std::vector<unsigned char>& body, std::wstring& error)
+{
+    error.clear();
+    bool https = isHttpsUrl(url);
+    bool force = https && isForceFallback();
+    std::wstring winError;
+    if (!force)
+    {
+        if (httpGetWinHttp(url, accept, body, winError)) return true;
+        // Lỗi HTTP có nội dung rõ ràng (403/404/…) thì không cần thử lại bằng TLS nội bộ.
+        if (!https || winError.compare(0, 5, L"HTTP ") == 0)
+        {
+            error = winError;
+            return false;
+        }
+    }
+    std::wstring fbError;
+    if (tlsclient::httpsGet(url, accept, body, fbError)) { error.clear(); return true; }
+    error = force ? fbError : (winError + L" | " + fbError);
+    return false;
+}
+
+bool httpDownload(const std::wstring& url, const std::wstring& targetPath, const std::function<void(int)>& progress, std::wstring& error)
+{
+    error.clear();
+    bool https = isHttpsUrl(url);
+    bool force = https && isForceFallback();
+    std::wstring winError;
+    if (!force)
+    {
+        if (httpDownloadWinHttp(url, targetPath, progress, winError)) return true;
+        if (!https || winError.compare(0, 5, L"HTTP ") == 0)
+        {
+            error = winError;
+            return false;
+        }
+    }
+    std::wstring fbError;
+    if (tlsclient::httpsDownload(url, targetPath, progress, fbError)) { error.clear(); return true; }
+    error = force ? fbError : (winError + L" | " + fbError);
+    return false;
 }
 
 // ---------------------------------------------------------------------------

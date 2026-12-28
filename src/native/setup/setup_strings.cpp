@@ -77,7 +77,8 @@ const Entry kEntries[] = {
     { L"http.scheme", L"Giao thức của URL không được hỗ trợ", L"The URL scheme is not supported" },
     { L"http.login", L"Xác thực với máy chủ thất bại", L"Server authentication failed" },
     { L"http.unknown", L"Lỗi kết nối WinHTTP", L"WinHTTP connection error" },
-    { L"http.unknown_os", L"Lỗi hệ thống Windows", L"Windows system error" }
+    { L"http.unknown_os", L"Lỗi hệ thống Windows", L"Windows system error" },
+    { L"tls.internal", L"Lỗi TLS nội bộ", L"Internal TLS error" }
 };
 
 const Entry* findEntry(const wchar_t* key)

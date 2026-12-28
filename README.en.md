@@ -80,7 +80,7 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 ## Updates & uninstall
 
 - **Self-update:** whenever the installer is opened, it checks GitHub for a newer release. If one exists, it notifies you, downloads the new installer in the background into the same folder, verifies its SHA-256 if the release provides `.sha256`, then closes itself, deletes the old installer and launches the new one. You can also click **Check for updates** at any time.
-  - On Windows 7, checking GitHub for updates requires TLS 1.2 (usually present after Windows Update).
+  - The installer tries WinHTTP first; if an old Windows lacks TLS 1.2 (error 12175), it automatically retries with a **bundled TLS client (mbedTLS + embedded CA bundle)**, so self-update still works on old Windows 7/8 without installing KB3140245.
 - **Uninstall:** open the installer again and click **Uninstall**. (Word does not need to be open to install or uninstall; if Word is running, the installer will ask you to close it first.)
 
 ## Known limitations

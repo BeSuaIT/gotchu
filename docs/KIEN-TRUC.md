@@ -46,6 +46,7 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 - **Ribbon tương thích Word 2007:** dùng namespace `http://schemas.microsoft.com/office/2006/01/customui`, ảnh nút qua `loadImage="LoadImage"` + `image="icon-32.png"` (Word 2007 dùng `loadImage`; Word 2010+ vẫn hỗ trợ). `GetImage` vẫn được cài để tương thích ngược.
 - **Word 2007 và UndoRecord:** `UndoRecord` chỉ có từ Word 2010. `WordAdapter` thử lấy `app.UndoRecord`; nếu Word không hỗ trợ (DISP_E_UNKNOWNNAME/…) thì vẫn tiếp tục ghi bình thường và đánh dấu `UndoGrouped = false` để hộp thoại Kết quả hiển thị ghi chú.
 - **Bộ cài native x86:** chạy được trên Windows 32-bit và 64-bit; dùng `KEY_WOW64_64KEY`/`KEY_WOW64_32KEY` để ghi đúng cả hai view registry. Không phụ thuộc .NET/VC++ Runtime (liên kết static CRT `/MT`).
+- **TLS nội bộ dự phòng:** bộ cài thử HTTPS bằng WinHTTP trước; nếu WinHTTP lỗi ở tầng TLS/kết nối (ví dụ Windows 7 chưa có TLS 1.2 — mã 12175), bộ cài tự thử lại bằng **mbedTLS 2.28.8** (mã nguồn trong `third_party/mbedtls/`) + bộ chứng chỉ CA gốc Mozilla nhúng trong resource (`cacert.pem`). Nhờ vậy tự cập nhật không phụ thuộc TLS của Windows và chạy được trên Windows 7/8 cũ, không cần cài KB3140245.
 - **Phiên bản:** `src/native/version.h` (dùng cho add-in, bộ cài, resource và script build/package/install).
 
 ## 2. Các module
@@ -72,9 +73,12 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 | `src/native/common/ui.h/.cpp` | Màu thương hiệu, font, scale DPI, tạo control, vẽ nền/chữ. |
 | `src/native/setup/setup_ui.cpp` | Giao diện bộ cài + luồng kiểm tra/tải cập nhật nền (PostMessage về UI thread), helper `--apply-update`. |
 | `src/native/setup/installer.h/.cpp` | Cài/gỡ: giải nén payload nhúng, ghi DLL, registry 2 view, dò Word 32/64-bit, kiểm tra Word đang chạy. |
-| `src/native/setup/update.h/.cpp` | JSON parser tối giản, WinHTTP GET/download (TLS 1.2, redirect), SHA-256 (BCrypt), chọn asset `Gotchu-Setup-*.exe`/`.sha256`, helper thay thế. |
-| `src/native/setup/setup_strings.cpp` | Chuỗi giao diện bộ cài vi/en. |
-| `src/native/setup/setup.rc`, `setup.manifest` | Icon, manifest (asInvoker, Common Controls 6, DPI aware, supportedOS Win7–Win11), nhúng payload x86/x64, version info. |
+| `src/native/setup/update.h/.cpp` | JSON parser tối giản, WinHTTP GET/download (TLS 1.2, redirect, mô tả lỗi kèm mã + `message` GitHub), SHA-256 (BCrypt), chọn asset `Gotchu-Setup-*.exe`/`.sha256`, helper thay thế; tự động chuyển sang TLS nội bộ khi HTTPS thất bại ở tầng TLS/kết nối. |
+| `src/native/setup/tls_client.h/.cpp` | HTTPS client dự phòng độc lập với Windows: mbedTLS 2.28.8 + CA bundle nhúng (`IDR_CACERT`), chỉ TLS 1.2, xác minh chuỗi chứng chỉ + hostname, theo redirect (tối đa 5), xử lý `Content-Length`/chunked, tải file có tiến độ. |
+| `src/native/setup/resources/cacert.pem` | Bộ CA gốc Mozilla (nguồn curl.se/docs/caextract.html, MPL 2.0) dùng cho TLS nội bộ. |
+| `third_party/mbedtls/` | Mã nguồn mbedTLS 2.28.8 (Apache-2.0/GPL-2.0-or-later; dùng Apache-2.0) — chỉ dùng khi build bộ cài (static lib `mbedtls.lib`), không đưa vào add-in. |
+| `src/native/setup/setup_strings.cpp` | Chuỗi giao diện bộ cài vi/en (gồm mô tả lỗi WinHTTP/TLS/HTTP kèm mã). |
+| `src/native/setup/setup.rc`, `setup.manifest` | Icon, manifest (asInvoker, Common Controls 6, DPI aware, supportedOS Win7–Win11), nhúng payload x86/x64, CA bundle, version info. |
 | `src/native/tests/tests.cpp` | 40 kiểm thử lõi C++ (port 1-1 từ bộ kiểm thử C# trước đây). |
 | `scripts/build.ps1` | Tìm MSVC qua `vswhere`/`vcvarsall.bat`, dựng tests + add-in x86/x64 (rc + cl). `-CoreOnly` chỉ dựng tests. |
 | `scripts/build-setup.ps1` | Gọi `build.ps1`, dựng `Gotchu-Setup-<version>.exe` + `.sha256`. |
@@ -145,6 +149,7 @@ Mọi lời gọi Word đều qua `disp::getProp/putProp/call` (IDispatch `GetID
 - **Gỡ cài đặt (`install::uninstall`):** xóa CLSID/ProgID/Add-in ở cả hai view, xóa `Software\BeSuaIT\Gotchu`, xóa DLL và thư mục `%LOCALAPPDATA%\Gotchu`.
 - **Kiểm tra cập nhật (`updater::check`):**
   - URL: `GOTCHU_UPDATE_FEED` nếu có, mặc định `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest`; GET bằng WinHTTP với `User-Agent: Gotchu-Setup/2.0.0`, `Accept: application/vnd.github+json`, TLS 1.2 (kèm TLS 1.1/1.0), tự theo redirect. Lỗi kết nối được mô tả kèm mã (ví dụ 12175 → lỗi bảo mật TLS/SSL + hướng dẫn KB3140245 cho Windows 7; 12029 → không kết nối được; HTTP 403 → kèm lý do và trường `message` của GitHub nếu có).
+  - **Fallback TLS nội bộ:** với URL `https://`, nếu WinHTTP lỗi không phải lỗi HTTP (ví dụ 12175 trên Windows 7 chưa có TLS 1.2, lỗi chứng chỉ, kết nối), `httpGet`/`httpDownload` gọi lại `tlsclient` (mbedTLS 2.28.8 + CA bundle nhúng, TLS 1.2, SNI + kiểm tra hostname, redirect). Biến môi trường `GOTCHU_FORCE_TLS_FALLBACK=1` ép dùng TLS nội bộ để kiểm thử. Nếu cả hai đều lỗi, thông báo gộp cả hai nội dung lỗi (`winError | fallbackError`).
   - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 2.0.0) <= 0` → đang dùng bản mới nhất.
   - Chọn asset `.exe` tên `Gotchu-Setup-<version>.exe` (fallback asset `.exe` có `Gotchu-Setup`), tìm asset `<tên>.sha256` đi kèm.
 - **Tải & xác minh (`updater::download`):**
@@ -206,6 +211,7 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
   - **Windows 7/8 & Word 2007–2013:** chưa chạy thử trực tiếp trên máy ảo cũ; đã kiểm tra binary chỉ import API có từ Windows 7, dùng customUI 2006/01 + `loadImage`, và `WordAdapter` xử lý trường hợp không có `UndoRecord`.
 - **Bộ cài native:** chọn ngôn ngữ vi/en đổi toàn bộ giao diện; hiển thị đúng phiên bản + kiến trúc Office ("Microsoft 365 (64-bit)" trên máy kiểm thử; logic map 12/14/15/16 → 2007/2010/2013/2016+ và đọc ProductName/ProductReleaseIds); khi lỗi kiểm tra cập nhật hiển thị cả nội dung lẫn mã lỗi (ví dụ 12029 → "Không kết nối được tới máy chủ (mã lỗi 12029)"); cài đặt ghi đúng DLL + registry cả 2 view (kiểm tra `InprocServer32` view 64 → `.x64.dll`, `WOW6432Node` → `.x86.dll`); gỡ cài đặt xóa đúng; từ chối khi Word đang mở.
 - **Tự cập nhật native** (thử bằng feed local qua `GOTCHU_UPDATE_FEED`): thông báo bản mới → tải bộ cài 2.1.0 vào cùng thư mục → xác minh SHA-256 → bộ cài 2.0.0 tự đóng, tự xóa, mở bộ cài 2.1.0; helper tự xóa; bộ cài mới kiểm tra lại feed và báo đang dùng bản mới nhất.
+- **TLS nội bộ (fallback):** kiểm tra với `GOTCHU_FORCE_TLS_FALLBACK=1` trên máy Windows 11: bộ cài bỏ qua WinHTTP, dùng mbedTLS gọi GitHub API thành công (`Bạn đang dùng phiên bản mới nhất (v2.0.0).`), tải file qua redirect `github.com → codeload.github.com` thành công (369.331 byte, tiến độ 100%) và luồng tự cập nhật tích hợp (feed giả trỏ asset HTTPS của GitHub) tải qua mbedTLS rồi thay thế bộ cài đúng như thật. Trên VM Windows 7 chưa cập nhật TLS 1.2, fallback này sẽ được kích hoạt tự động khi WinHTTP trả 12175.
 - **CI** (`.github/workflows/ci.yml`): job `test-core` dựng tests với `build.ps1 -CoreOnly` rồi chạy 40 test; job `build` dựng add-in x86/x64 + bộ cài + zip và upload artifact (`Gotchu-Setup-<version>.exe`, `.sha256`, `Gotchu-<version>-win.zip`). Không cần Office PIAs trên runner.
 
 ## 7. Bảo mật
@@ -213,7 +219,7 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
 - Không dùng .NET, không obfuscate, mã nguồn mở; đăng ký per-user trong HKCU; không cần Admin.
 - Add-in không có kết nối mạng tự động; chỉ mở trình duyệt theo thao tác người dùng.
 - Bộ cài chỉ kết nối mạng để kiểm tra bản phát hành mới nhất trên GitHub API và tải bộ cài mới cùng `.sha256` (nếu có) từ GitHub Releases hoặc `GOTCHU_UPDATE_FEED`; không gửi dữ liệu người dùng.
-- SHA-256 qua Windows CNG (`bcrypt.dll`), TLS qua WinHTTP (TLS 1.2). Không dùng `eval`/script động; helper cập nhật chỉ là bản sao của bộ cài, chạy ẩn để chờ/xóa tệp cũ/mở tệp mới.
+- SHA-256 qua Windows CNG (`bcrypt.dll`), TLS qua WinHTTP (TLS 1.2) hoặc TLS nội bộ (mbedTLS 2.28.8 + CA gốc Mozilla nhúng sẵn, chỉ TLS 1.2, xác minh chuỗi chứng chỉ và hostname). Không dùng `eval`/script động; helper cập nhật chỉ là bản sao của bộ cài, chạy ẩn để chờ/xóa tệp cũ/mở tệp mới.
 - Không ghi nội dung tài liệu vào log; log chỉ có sự kiện nạp/ngắt và lỗi kỹ thuật.
 - Khi lỗi giữa chừng sau khi đã ghi, add-in cố gắng `Undo(1)` (nếu Word hỗ trợ UndoRecord) để không để tài liệu ở trạng thái dở dang.
 - Bộ cài và DLL chưa được ký số code-signing (trừ khi tự ký); xem `SECURITY.md`.
@@ -223,7 +229,7 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
 1. `src\native\version.h`: đặt phiên bản (ví dụ `2.0.0` / `2,0,0,0`).
 2. `scripts\build.ps1`: tìm `vcvarsall.bat` (qua `vswhere`), dựng `dist\Gotchu.Tests.exe` và `dist\Gotchu.AddIn.x86.dll` / `.x64.dll` (rc + cl, `/MT`, static CRT); `-CoreOnly` chỉ dựng tests.
 3. `scripts\test.ps1`: chạy 40 kiểm thử lõi.
-4. `scripts\build-setup.ps1`: gọi `build.ps1`, dựng `dist\Gotchu-Setup-<version>.exe` (x86, `/SUBSYSTEM:WINDOWS`, `/MANIFEST:NO` vì manifest nhúng qua `.rc`) + `.sha256`.
+4. `scripts\build-setup.ps1`: gọi `build.ps1`, biên dịch `third_party\mbedtls\library\*.c` (x86, `/MT`) thành `mbedtls.lib`, rồi dựng `dist\Gotchu-Setup-<version>.exe` (x86, `/SUBSYSTEM:WINDOWS`, `/MANIFEST:NO` vì manifest nhúng qua `.rc`, nhúng payload x86/x64 + `cacert.pem`) + `.sha256`. Bộ cài hiện ~1,9 MB.
 5. `scripts\package.ps1`: tạo `dist\Gotchu-<version>-win.zip` gồm Setup EXE, `.sha256`, DLL x86/x64, `install.ps1`, `uninstall.ps1`, `HUONG-DAN.txt`, `LICENSE`, `NOTICE.md`.
 6. Tạo GitHub Release tag `v<version>`, đính kèm `Gotchu-Setup-<version>.exe`, `Gotchu-Setup-<version>.exe.sha256` (bắt buộc để bộ cài tự cập nhật) và `Gotchu-<version>-win.zip`.
 7. Cập nhật `CHANGELOG.md`, `src\native\version.h` và chạy lại các bước trên khi phát hành phiên bản mới.

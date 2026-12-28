@@ -32,7 +32,8 @@ Toàn bộ add-in và bộ cài là **native C++ (Win32/COM)**, không dùng .NE
 
 - `src/native/core/` — logic thuần C++ (Normalizer, Diff, Detector, FormatPlanner), không phụ thuộc Word/Win32 COM. Chuỗi là `std::wstring` (UTF-16).
 - `src/native/addin/` — COM Add-in: `addin.cpp` (COM object, ribbon callbacks qua IDispatch), `word_adapter.cpp` (late binding Word), `dialogs.cpp` (Win32 dialog), `localization.cpp` (chuỗi vi/en), `dispatch.cpp`, `log.cpp`, `resources/`.
-- `src/native/setup/` — bộ cài native: `setup_ui.cpp`, `installer.cpp`, `update.cpp`, `setup_strings.cpp`, `setup.rc`, `setup.manifest`.
+- `src/native/setup/` — bộ cài native: `setup_ui.cpp`, `installer.cpp`, `update.cpp`, `tls_client.cpp` (HTTPS dự phòng bằng mbedTLS + CA nhúng), `setup_strings.cpp`, `setup.rc`, `setup.manifest`, `resources/cacert.pem`.
+- `third_party/mbedtls/` — mã nguồn mbedTLS 2.28.8 (Apache-2.0) dùng riêng cho TLS dự phòng của bộ cài; giữ nguyên `LICENSE`, không thêm vào add-in.
 - `src/native/common/` — tiện ích dùng chung (`util`, `ui`).
 - `src/native/tests/tests.cpp` — bộ kiểm thử lõi (40 test).
 - `src/native/version.h` — phiên bản tập trung; không sửa cứng số phiên bản ở nơi khác.
@@ -51,7 +52,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1             # cài 
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1             # đóng gói zip phát hành (gồm bộ cài)
 ```
 
-- **Không thêm dependency runtime** (không .NET, không VC++ redistributable, không thư viện ngoài): mọi thứ dùng Win32 API có từ **Windows 7** và static CRT `/MT`. Tránh API chỉ có trên Windows 8/8.1/10+ (ví dụ `GetSystemTimePreciseAsFileTime`, `GetTempPath2W`, `PathCch*`); nếu cần, kiểm tra bằng `dumpbin /imports`.
+- **Không thêm dependency runtime mới** (không .NET, không VC++ redistributable, không thư viện ngoài): mọi thứ dùng Win32 API có từ **Windows 7** và static CRT `/MT`. Ngoại lệ duy nhất là mbedTLS 2.28.8 (mã nguồn trong `third_party/mbedtls/`) làm TLS dự phòng cho bộ cài để vượt lỗi TLS 1.2 trên Windows 7/8 cũ; nếu nâng cấp mbedTLS, cập nhật cả `LICENSE`, `NOTICE.md` và chạy lại kiểm thử fallback (`GOTCHU_FORCE_TLS_FALLBACK=1`). Tránh API chỉ có trên Windows 8/8.1/10+ (ví dụ `GetSystemTimePreciseAsFileTime`, `GetTempPath2W`, `PathCch*`); nếu cần, kiểm tra bằng `dumpbin /imports`.
 - **Khi sửa quy tắc ký tự/dấu câu:** cập nhật đồng thời `src/native/core/normalizer.cpp`, `src/native/tests/tests.cpp` (ca đúng, ca biên, idempotent), bảng quy tắc trong `skill/SKILL.md`, `docs/QUY-TAC.md` và (nếu là APA) `skill/references/apa-7.md`.
 - **Khi sửa thể thức:** cập nhật `src/native/core/format_planner.cpp`, `src/native/tests/tests.cpp`, `docs/QUY-TAC.md`, và tài liệu tương ứng trong `skill/references/`.
 - **Khi sửa `word_adapter.cpp` hoặc ribbon:** giữ nguyên nguyên tắc an toàn:

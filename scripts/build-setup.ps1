@@ -82,17 +82,36 @@ New-Item -ItemType Directory -Force -Path $objDir | Out-Null
 
 $src = Join-Path $root 'src\native'
 $flags = '/nologo /utf-8 /std:c++17 /EHsc /O2 /MT /W3 /DUNICODE /D_UNICODE /DWIN32_LEAN_AND_MEAN /DNOMINMAX /D_WIN32_WINNT=0x0601'
-$setupSources = @('setup_ui.cpp', 'installer.cpp', 'update.cpp', 'setup_strings.cpp') | ForEach-Object { '"' + (Join-Path $src "setup\$_") + '"' }
+$setupSources = @('setup_ui.cpp', 'installer.cpp', 'update.cpp', 'setup_strings.cpp', 'tls_client.cpp') | ForEach-Object { '"' + (Join-Path $src "setup\$_") + '"' }
 $commonSources = @('util.cpp', 'ui.cpp') | ForEach-Object { '"' + (Join-Path $src "common\$_") + '"' }
+
+# mbedTLS 2.28.8 (third_party/mbedtls) — HTTPS client dự phòng, không phụ thuộc TLS của Windows.
+$mbedDir = Join-Path $root 'third_party\mbedtls'
+$mbedObjDir = Join-Path $buildDir 'obj-mbed'
+New-Item -ItemType Directory -Force -Path $mbedObjDir | Out-Null
+$mbedRsp = Join-Path $buildDir 'mbed-sources.rsp'
+$mbedFiles = Get-ChildItem -LiteralPath (Join-Path $mbedDir 'library') -Filter '*.c' | ForEach-Object { '"' + $_.FullName + '"' }
+[System.IO.File]::WriteAllText($mbedRsp, ($mbedFiles -join "`r`n"), [System.Text.Encoding]::ASCII)
+$mbedLib = Join-Path $buildDir 'mbedtls.lib'
+$mbedInclude = Join-Path $mbedDir 'include'
+$mbedLines = @(
+    "set `"INCLUDE=%INCLUDE%;$mbedInclude`"",
+    "cd /d `"$mbedObjDir`"",
+    ('cl /nologo /c /TC /O2 /MT /W3 /D_CRT_SECURE_NO_WARNINGS /D_WINSOCK_DEPRECATED_NO_WARNINGS @' + $mbedRsp),
+    'if errorlevel 1 exit /b 1',
+    ('lib /nologo /OUT:"' + $mbedLib + '" *.obj'),
+    'if errorlevel 1 exit /b 1'
+)
+
 $res = Join-Path $buildDir 'setup.res'
 $rcLine = 'rc /nologo /fo "' + $res + '" "' + (Join-Path $src 'setup\setup.rc') + '"'
-$clLine = 'cl ' + $flags + ' ' + (($setupSources + $commonSources) -join ' ') + ' "' + $res + '" /Fe:"' + $setupOut + '" /link /MANIFEST:NO /SUBSYSTEM:WINDOWS'
+$clLine = 'cl ' + $flags + ' ' + (($setupSources + $commonSources) -join ' ') + ' "' + $res + '" /Fe:"' + $setupOut + '" /link /MANIFEST:NO /SUBSYSTEM:WINDOWS "' + $mbedLib + '"'
 
 $bat = Join-Path $buildDir 'build-setup.cmd'
-$text = "@echo off`r`ncall `"$vcvars`" x86 >nul`r`nif errorlevel 1 exit /b 1`r`npushd `"$root`"`r`n$rcLine`r`nif errorlevel 1 exit /b 1`r`npopd`r`ncd /d `"$objDir`"`r`n$clLine`r`n"
+$text = "@echo off`r`ncall `"$vcvars`" x86 >nul`r`nif errorlevel 1 exit /b 1`r`n" + ($mbedLines -join "`r`n") + "`r`npushd `"$root`"`r`n$rcLine`r`nif errorlevel 1 exit /b 1`r`npopd`r`ncd /d `"$objDir`"`r`n$clLine`r`n"
 [System.IO.File]::WriteAllText($bat, $text, [System.Text.Encoding]::ASCII)
 
-Write-Host "Đang dựng Gotchu-Setup-$Version.exe..."
+Write-Host "Đang dựng Gotchu-Setup-$Version.exe (kèm TLS nội bộ)..."
 try {
     & cmd.exe /d /c "`"$bat`""
     if ($LASTEXITCODE -ne 0) { throw "Biên dịch bộ cài thất bại (mã $LASTEXITCODE)." }
