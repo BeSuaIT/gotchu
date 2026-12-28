@@ -60,7 +60,7 @@ YÊU CẦU
 - Microsoft Word desktop 2007, 2010, 2013, 2016, 2019, 2021 hoặc Microsoft 365 (32-bit hoặc 64-bit).
 - KHÔNG cần .NET Framework, KHÔNG cần Visual C++ Runtime. Bộ cài và add-in là ứng dụng native.
 - Không hỗ trợ Word trên web hay Word cho Mac.
-- Trên Windows 7, tính năng tự cập nhật qua GitHub cần TLS 1.2 (thường có sẵn sau Windows Update).
+- Trên Windows 7/8 cũ, bộ cài tự chuyển sang TLS nội bộ khi WinHTTP thiếu TLS 1.2 (không cần cài KB3140245).
 
 GỠ CÀI ĐẶT
 - Mở lại bộ cài và bấm "Gỡ cài đặt" (hoặc chạy uninstall.ps1).
@@ -74,6 +74,8 @@ LƯU Ý AN TOÀN
 - Gọt Chữ sửa trực tiếp tài liệu đang mở. Hãy lưu bản sao (Ctrl+S) trước khi Gọt.
 - Mỗi lần Gọt được gom vào một bước hoàn tác: Ctrl+Z trả lại toàn bộ (trên Word 2010 trở lên;
   Word 2007 không có UndoRecord nên cần kiểm tra kỹ trước khi Gọt).
+- Bật nút "Theo dõi thay đổi" trên tab Gọt Chữ để ghi thay đổi thành revision của Word;
+  duyệt Accept/Reject trong thẻ Review trước khi Gọt tiếp.
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 

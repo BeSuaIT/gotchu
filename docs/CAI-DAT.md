@@ -17,8 +17,8 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 
 ### 2.1. Bộ cài `Gotchu-Setup-<version>.exe` (khuyên dùng)
 
-1. Tải `Gotchu-Setup-2.0.0.exe` (và tệp `Gotchu-Setup-2.0.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
-2. Chạy `Gotchu-Setup-2.0.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
+1. Tải `Gotchu-Setup-2.1.0.exe` (và tệp `Gotchu-Setup-2.1.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
+2. Chạy `Gotchu-Setup-2.1.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
    - Bộ cài **chưa được ký số code-signing**, nên Windows SmartScreen có thể hiện cảnh báo. Chọn **More info → Run anyway** nếu bạn tải tệp từ trang Releases chính thức.
    - Có thể đối chiếu mã SHA-256 với nội dung tệp `.sha256` trước khi chạy.
 3. Ở góc trên bên phải bộ cài, chọn ngôn ngữ giao diện **Tiếng Việt** hoặc **English**. Lựa chọn này áp dụng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (lưu trong registry, xem mục 2.4).
@@ -39,13 +39,13 @@ Khi mở, bộ cài tự kiểm tra bản phát hành mới nhất trên GitHub 
 
 ### 2.2. Cài bằng script (dự phòng)
 
-Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.0.0-win.zip` (cũng có trong Releases):
+Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.1.0-win.zip` (cũng có trong Releases):
 
 1. Giải nén vào một thư mục bất kỳ, ví dụ `C:\Gotchu`. Trong thư mục có:
 
    ```text
-   Gotchu-Setup-2.0.0.exe
-   Gotchu-Setup-2.0.0.exe.sha256
+   Gotchu-Setup-2.1.0.exe
+   Gotchu-Setup-2.1.0.exe.sha256
    Gotchu.AddIn.x86.dll
    Gotchu.AddIn.x64.dll
    install.ps1
@@ -116,7 +116,7 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
 
 HKCU\Software\BeSuaIT\Gotchu
     Language         = vi | en          (ngôn ngữ giao diện add-in; thiếu khóa thì theo ngôn ngữ Windows)
-    InstalledVersion = 2.0.0
+    InstalledVersion = 2.1.0
     TrackChanges     = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; mặc định thiếu khóa = tắt)
 ```
 
@@ -132,7 +132,7 @@ Tệp trên đĩa:
 %LOCALAPPDATA%\Gotchu\addin.log             # log chẩn đoán (chỉ sự kiện, không có nội dung tài liệu)
 ```
 
-Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.1.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
+Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.2.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
 
 ### 2.5. Kiểm tra sau khi cài
 
@@ -176,7 +176,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - Nếu không có mạng hoặc GitHub không phản hồi, bộ cài bỏ qua và vẫn dùng bình thường.
 - Nếu cả WinHTTP lẫn TLS nội bộ đều thất bại, thông báo lỗi hiển thị nội dung + mã của cả hai (ví dụ lỗi TLS/SSL 12175 kèm gợi ý KB3140245, hoặc lỗi chứng chỉ/kết nối cụ thể).
 
-> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.1.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
+> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.2.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
 
 ### 3.2. Cập nhật thủ công
 

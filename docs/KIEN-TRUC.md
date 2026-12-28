@@ -2,7 +2,7 @@
 
 ## 1. Tổng quan
 
-Gọt Chữ 2.0 là bộ công cụ **native C++ / Win32** cho Microsoft Word, gồm:
+Gọt Chữ 2.1 là bộ công cụ **native C++ / Win32** cho Microsoft Word, gồm:
 
 - **COM Add-in native** (một DLL cho Word 32-bit, một DLL cho Word 64-bit) — không dùng .NET Framework, không dùng Office PIAs;
 - **bộ cài native một tệp** `Gotchu-Setup-<version>.exe` (Win32 x86, static CRT) nhúng sẵn cả hai DLL, tự cập nhật qua GitHub Releases;
@@ -54,7 +54,7 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 
 | Tệp | Vai trò |
 | --- | --- |
-| `src/native/version.h` | Phiên bản dùng chung (2.0.0) + macro cho RC/C++. |
+| `src/native/version.h` | Phiên bản dùng chung (2.1.0) + macro cho RC/C++. |
 | `src/native/core/text_util.h` | Phân loại ký tự Unicode (chữ, số, khoảng trắng, dấu kết hợp), chuẩn hóa hoa/thường, trim, `formatString`. |
 | `src/native/core/gotchu_core.h` | Kiểu dữ liệu: `StandardId`, `Counts`, `Hunk`, `ParagraphStyle`, `ParagraphInfo`, `LayoutPlan`, `NormalizeResult`, `DetectionResult`, `PageLayoutSpec`. |
 | `src/native/core/normalizer.cpp` | V01–V05 & APA: gạch dài, nháy cong (máy trạng thái), `&` → “và”, bỏ phẩy trước “và”, khoảng số en dash, bảo vệ số điện thoại; `normalizeText`, `normalizeBlock`. |
@@ -157,9 +157,9 @@ Mọi lời gọi Word đều qua `disp::getProp/putProp/call` (IDispatch `GetID
 - **Dò Office (`install::detectOffice`):** đọc `Platform` + `VersionToReport` + `ProductReleaseIds` trong `HKLM\...\ClickToRun\Configuration` (cả 2 view) → dò `InstallRoot` của Word 16/15/14/12 → `App Paths\Winword.exe` (đọc version của WINWORD.EXE) → dò tệp `WINWORD.EXE` trong Program Files / Program Files (x86). Kết quả gồm kiến trúc (32/64-bit) và phiên bản: 12→2007, 14→2010, 15→2013, 16→2016/2019/2021/Microsoft 365 (phân biệt bằng `ProductReleaseIds` hoặc `ProductName` trong khóa Registration; không rõ thì hiển thị "2016 trở lên"). Kết quả chỉ để hiển thị; việc cài luôn ghi cả hai kiến trúc.
 - **Gỡ cài đặt (`install::uninstall`):** xóa CLSID/ProgID/Add-in ở cả hai view, xóa `Software\BeSuaIT\Gotchu`, xóa DLL và thư mục `%LOCALAPPDATA%\Gotchu`.
 - **Kiểm tra cập nhật (`updater::check`):**
-  - URL: `GOTCHU_UPDATE_FEED` nếu có, mặc định `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest`; GET bằng WinHTTP với `User-Agent: Gotchu-Setup/2.0.0`, `Accept: application/vnd.github+json`, TLS 1.2 (kèm TLS 1.1/1.0), tự theo redirect. Lỗi kết nối được mô tả kèm mã (ví dụ 12175 → lỗi bảo mật TLS/SSL + hướng dẫn KB3140245 cho Windows 7; 12029 → không kết nối được; HTTP 403 → kèm lý do và trường `message` của GitHub nếu có).
+  - URL: `GOTCHU_UPDATE_FEED` nếu có, mặc định `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest`; GET bằng WinHTTP với `User-Agent: Gotchu-Setup/2.1.0`, `Accept: application/vnd.github+json`, TLS 1.2 (kèm TLS 1.1/1.0), tự theo redirect. Lỗi kết nối được mô tả kèm mã (ví dụ 12175 → lỗi bảo mật TLS/SSL + hướng dẫn KB3140245 cho Windows 7; 12029 → không kết nối được; HTTP 403 → kèm lý do và trường `message` của GitHub nếu có).
   - **Fallback TLS nội bộ:** với URL `https://`, nếu WinHTTP lỗi không phải lỗi HTTP (ví dụ 12175 trên Windows 7 chưa có TLS 1.2, lỗi chứng chỉ, kết nối), `httpGet`/`httpDownload` gọi lại `tlsclient` (mbedTLS 2.28.8 + CA bundle nhúng, TLS 1.2, SNI + kiểm tra hostname, redirect). Biến môi trường `GOTCHU_FORCE_TLS_FALLBACK=1` ép dùng TLS nội bộ để kiểm thử. Nếu cả hai đều lỗi, thông báo gộp cả hai nội dung lỗi (`winError | fallbackError`).
-  - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 2.0.0) <= 0` → đang dùng bản mới nhất.
+  - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 2.1.0) <= 0` → đang dùng bản mới nhất.
   - Chọn asset `.exe` tên `Gotchu-Setup-<version>.exe` (fallback asset `.exe` có `Gotchu-Setup`), tìm asset `<tên>.sha256` đi kèm.
 - **Tải & xác minh (`updater::download`):**
   - đích: cùng thư mục với bộ cài hiện tại (`Gotchu-Setup-<version-mới>.exe`), nếu không ghi được thì `%TEMP%\Gotchu\Updates`;
@@ -211,7 +211,7 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
 ## 6. Kiểm thử
 
 - **40 kiểm thử lõi native** (`scripts\test.ps1` → `dist\Gotchu.Tests.exe`, C++ thuần, không cần Word): V01–V05, APA, idempotent, nhận diện, Myers diff (250 cặp ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị — port 1-1 từ bộ kiểm thử C# trước đây, tất cả đạt.
-- **Kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows 11)** với bản native 2.0.0:
+- **Kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows 11)** với bản native 2.0.0 (và các bản 2.1.0 sau đó):
   - Ribbon tiếng Việt & tiếng Anh: nhóm **Gọt Chữ** trên Home + tab **Gọt Chữ** hiển thị; icon PNG qua `LoadImage` → `IPictureDisp` hiển thị đúng; `GetPressed` / `OnToggle` đồng bộ thanh trạng thái.
   - **Tùy chọn & Xem trước**: dialog native hiển thị đủ nhãn, icon; Xem trước tính đúng thống kê và văn bản sau Gọt; Áp dụng đóng dialog và chạy `WordAdapter`.
   - **Quy định chung** (từ dialog Áp dụng) trên đoạn mẫu: sửa 5 vị trí (gạch dài, 2 nháy, `&`, phẩy trước “và”), hộp thoại Kết quả hiển thị đúng; `Ctrl+Z` một lần hoàn tác toàn bộ.
@@ -244,7 +244,7 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
 
 ## 8. Build & phát hành
 
-1. `src\native\version.h`: đặt phiên bản (ví dụ `2.0.0` / `2,0,0,0`).
+1. `src\native\version.h`: đặt phiên bản (ví dụ `2.1.0` / `2,1,0,0`). Quy ước: **tính năng mới → tăng minor** (2.1.0 → 2.2.0…), **sửa lỗi → tăng patch** (2.1.1…); luôn cập nhật `setup.manifest` (version 4 số) và tên tệp trong README/`docs/CAI-DAT.md`.
 2. `scripts\build.ps1`: tìm `vcvarsall.bat` (qua `vswhere`), dựng `dist\Gotchu.Tests.exe` và `dist\Gotchu.AddIn.x86.dll` / `.x64.dll` (rc + cl, `/MT`, static CRT); `-CoreOnly` chỉ dựng tests.
 3. `scripts\test.ps1`: chạy 40 kiểm thử lõi.
 4. `scripts\build-setup.ps1`: gọi `build.ps1`, biên dịch `third_party\mbedtls\library\*.c` (x86, `/MT`) thành `mbedtls.lib`, rồi dựng `dist\Gotchu-Setup-<version>.exe` (x86, `/SUBSYSTEM:WINDOWS`, `/MANIFEST:NO` vì manifest nhúng qua `.rc`, nhúng payload x86/x64 + `cacert.pem`) + `.sha256`. Bộ cài hiện ~1,9 MB.

@@ -68,8 +68,8 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 - **No .NET Framework, no Visual C++ Runtime, no Administrator rights needed.** Both the installer and the add-in are native.
 - Word on the web and Word for Mac are not supported.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.0.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-2.0.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.1.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-2.1.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word.
 4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go.
 

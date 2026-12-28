@@ -68,8 +68,8 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 - **Không cần .NET Framework, không cần Visual C++ Runtime, không cần quyền Administrator.** Bộ cài và add-in đều là ứng dụng native.
 - Không hỗ trợ Word trên web hay Word cho Mac.
 
-1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-2.0.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
-2. Chạy `Gotchu-Setup-2.0.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
+1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-2.1.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
+2. Chạy `Gotchu-Setup-2.1.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
 3. Ở góc trên bên phải bộ cài, chọn **Tiếng Việt** hoặc **English** — ngôn ngữ này dùng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word.
 4. Bấm **Cài đặt**. Bộ cài tự nhận biết Word 32-bit hay 64-bit và cài đúng phiên bản add-in (thực chất cài sẵn cả hai để dùng được với mọi bản Office). Xong! Mở Microsoft Word là dùng được ngay.
 

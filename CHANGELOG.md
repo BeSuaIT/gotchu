@@ -2,7 +2,7 @@
 
 Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); dự án dùng phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
-## [Chưa phát hành]
+## [2.1.0] — 2026-12-28
 
 ### Thêm mới
 
