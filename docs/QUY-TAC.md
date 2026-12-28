@@ -194,3 +194,37 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 - [ ] Với tài liệu có nhiều tên riêng tiếng Anh, trích dẫn lồng hoặc mã số dạng `số-số`: đã xem trước các chỗ đổi.
 - [ ] Đã biết header/footer hiện có sẽ được giữ nguyên (không tự thêm số trang).
 - [ ] Sau khi Gọt: kiểm tra lại trang bìa, tiêu đề mục, bảng/hình, danh mục tài liệu tham khảo và các khối thể thức chưa được tự động hóa.
+- [ ] Nếu đã bật **Theo dõi thay đổi**: duyệt các revision trong thẻ **Review** (Accept/Reject) trước khi Gọt tiếp hoặc lưu bản cuối.
+
+## 8. Theo dõi thay đổi (Track Changes)
+
+Gọt Chữ có thể ghi mọi thay đổi của mình thành **revision của Word** để bạn duyệt như bình thường thay vì sửa trực tiếp.
+
+### 8.1. Bật/tắt
+
+- Nút **Theo dõi thay đổi** trên tab **Gọt Chữ** (toggle) hoặc ô **Theo dõi thay đổi (Track Changes)** trong **Tùy chọn & Xem trước** — hai nơi đồng bộ với nhau.
+- Lựa chọn được ghi nhớ trong `HKCU\Software\BeSuaIT\Gotchu\TrackChanges` (`1` = bật, `0` = tắt; mặc định tắt). Khi bật, thanh trạng thái Word hiển thị thêm “Theo dõi thay đổi: bật”.
+- Nút này **độc lập** với nút Track Changes của Word: nếu Word đang bật Track Changes sẵn thì mọi sửa đổi vẫn được Word ghi revision dù nút của Gọt Chữ đang tắt.
+
+### 8.2. Khi bật, Gọt Chữ làm gì?
+
+1. Ghi nhớ trạng thái hiện tại của Word: `Document.TrackRevisions`, `Document.TrackFormatting` (và không đụng tới nếu tài liệu đang được bảo vệ).
+2. Bật `TrackRevisions = true` và `TrackFormatting = true` trong lúc ghi.
+3. Sửa ký tự/dấu câu, định dạng đoạn, khổ giấy/lề và số trang như bình thường — mọi thay đổi thành revision (chèn/xoá ký tự, định dạng đoạn, thuộc tính section/header…).
+4. Khôi phục **đúng trạng thái ban đầu** của `TrackRevisions`/`TrackFormatting` sau khi ghi xong, kể cả khi có lỗi giữa chừng (Word đang bật sẵn thì vẫn bật; đang tắt thì trở về tắt).
+5. Toàn bộ lần Gọt vẫn nằm trong một `UndoRecord` trên Word 2010+: nhấn `Ctrl+Z` một lần sẽ hoàn tác cả lần Gọt (và xoá các revision vừa tạo).
+
+### 8.3. Sau khi Gọt
+
+- Hộp thoại **Kết quả** có mục **THEO DÕI THAY ĐỔI (TRACK CHANGES)** ghi số revision đã tạo (ví dụ “Đã ghi 9 thay đổi thành revision của Word…”) và nhắc duyệt trong thẻ **Review**.
+- Nếu Word đang bật Track Changes sẵn nhưng nút của Gọt Chữ đang tắt, mục này ghi “Word đang bật Track Changes nên … thay đổi được ghi thành revision”.
+- Nút **Theo dõi thay đổi** chỉ điều khiển cách Gọt Chữ ghi; nó không tự bật/tắt Track Changes của Word sau khi Gọt xong (Word được khôi phục như trước).
+- Các revision được tạo theo đúng tác giả Word hiện tại của bạn; Gọt Chữ không đổi màu hiển thị markup (theo thiết lập Word).
+
+### 8.4. Giới hạn
+
+- **Tài liệu đang có revision chưa duyệt:** Gọt Chữ dừng trước khi sửa và báo “Tài liệu đang có thay đổi chưa được duyệt (Track Changes)…”. Hãy **Accept/Reject** hết trong thẻ **Review** rồi Gọt lại. Điều này áp dụng cả khi revision đến từ lần Gọt trước hoặc từ Word.
+- **Tài liệu đang được bảo vệ** (Protect Document): Gọt Chữ không bật `TrackRevisions`/`TrackFormatting` để tránh để lại trạng thái dư (Word không cho tắt lại TrackRevisions khi đã bảo vệ); thao tác ghi báo lỗi như trước và tài liệu không đổi thiết lập Track Changes.
+- **Word 2007:** `TrackRevisions`, `TrackFormatting`, `Revisions` đều có trong Word Object Model từ Word 2007; tuy nhiên Word 2007 không có `UndoRecord` nên không gom được một bước hoàn tác (các revision vẫn được ghi và duyệt bình thường).
+- Nếu lần Gọt chỉ đổi thiết lập trang/định dạng mà Word không ghi nhận revision nào, hộp thoại Kết quả ghi chú rõ điều đó.
+- Theo dõi thay đổi định dạng làm tăng số revision (mỗi đoạn/khối có thể có một revision định dạng) — đây là hành vi của Word, không phải lỗi.

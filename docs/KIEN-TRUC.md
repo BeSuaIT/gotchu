@@ -18,7 +18,7 @@ Add-in chạy trên **Word 2007–365** (32-bit & 64-bit) và **Windows 7 SP1 tr
 │     │ LoadImage, GetImage, OnAction, OnToggle                                                         │
 │  ┌──┴──────────────────── Gotchu.AddIn.x64.dll / .x86.dll (COM in-proc, HKCU) ────────────────────┐  │
 │  │ GotchuAddIn (IDTExtensibility2 + IRibbonExtensibility + IDispatch)                            │  │
-│  │   ├─ trạng thái dùng chung: Application, IRibbonUI, UseSelection (biến toàn cục trong DLL)    │  │
+│  │   ├─ trạng thái dùng chung: Application, IRibbonUI, UseSelection, TrackChanges               │  │
 │  │   ├─ WordAdapter (IDispatch late binding) ──► Word Object Model                               │  │
 │  │   ├─ Dialogs: Tùy chọn & Xem trước, Kết quả (Win32 dialog, GDI, DPI-aware)                    │  │
 │  │   ├─ Localization (chuỗi vi/en), Log (addin.log), icon PNG → IPictureDisp qua GDI+            │  │
@@ -45,6 +45,7 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
   Nhờ vậy Word 64-bit nạp DLL x64, Word 32-bit trên Windows 64-bit nạp DLL x86; trên Windows 32-bit chỉ có view mặc định dùng DLL x86.
 - **Ribbon tương thích Word 2007:** dùng namespace `http://schemas.microsoft.com/office/2006/01/customui`, ảnh nút qua `loadImage="LoadImage"` + `image="icon-32.png"` (Word 2007 dùng `loadImage`; Word 2010+ vẫn hỗ trợ). `GetImage` vẫn được cài để tương thích ngược.
 - **Word 2007 và UndoRecord:** `UndoRecord` chỉ có từ Word 2010. `WordAdapter` thử lấy `app.UndoRecord`; nếu Word không hỗ trợ (DISP_E_UNKNOWNNAME/…) thì vẫn tiếp tục ghi bình thường và đánh dấu `UndoGrouped = false` để hộp thoại Kết quả hiển thị ghi chú.
+- **Theo dõi thay đổi (Track Changes):** nút `btnToggleTrack` (và checkbox trong Tùy chọn) bật chế độ ghi revision. `WordAdapter::apply` đọc trước `Document.TrackRevisions`/`TrackFormatting`, bật chúng trong lúc ghi (chỉ khi tài liệu không bị bảo vệ) và khôi phục đúng trạng thái cũ bằng `TrackGuard` (RAII, kể cả khi lỗi giữa chừng). Tài liệu đang có revision chưa duyệt (`Document.Revisions.Count > 0`) bị chặn ngay ở `readSnapshot` với thông báo yêu cầu Accept/Reject trước. `TrackRevisions`, `TrackFormatting`, `Revisions` đều có trong Word Object Model từ Word 2007.
 - **Bộ cài native x86:** chạy được trên Windows 32-bit và 64-bit; dùng `KEY_WOW64_64KEY`/`KEY_WOW64_32KEY` để ghi đúng cả hai view registry. Không phụ thuộc .NET/VC++ Runtime (liên kết static CRT `/MT`).
 - **TLS nội bộ dự phòng:** bộ cài thử HTTPS bằng WinHTTP trước; nếu WinHTTP lỗi ở tầng TLS/kết nối (ví dụ Windows 7 chưa có TLS 1.2 — mã 12175), bộ cài tự thử lại bằng **mbedTLS 2.28.8** (mã nguồn trong `third_party/mbedtls/`) + bộ chứng chỉ CA gốc Mozilla nhúng trong resource (`cacert.pem`). Nhờ vậy tự cập nhật không phụ thuộc TLS của Windows và chạy được trên Windows 7/8 cũ, không cần cài KB3140245.
 - **Phiên bản:** `src/native/version.h` (dùng cho add-in, bộ cài, resource và script build/package/install).
@@ -62,9 +63,9 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 | `src/native/core/format_planner.cpp` | `cleanText`, `matchKey`, `planAdmin`, `planApa`, `PageLayoutSpec::forStandard`, nhãn tiếng Việt. |
 | `src/native/addin/com_interfaces.h` | Định nghĩa `IDTExtensibility2` (dual, IID B65AD801…), `IRibbonExtensibility` (dual, IID 000C0396…), `IPictureDisp` IID, hằng enum. |
 | `src/native/addin/dispatch.h/.cpp` | Helper late binding: `Var` (RAII VARIANT), `getProp`, `putProp`, `call`, `invokeDirect`; xử lý `DISPID_PROPERTYPUT`, `EXCEPINFO`, chuyển kiểu. |
-| `src/native/addin/addin.cpp` | COM object `GotchuAddIn` (IUnknown, IDispatch callbacks, IDTExtensibility2, IRibbonExtensibility), class factory, `DllGetClassObject`, `DllCanUnloadNow`, nạp PNG → `IPictureDisp` bằng GDI+, điều phối hành động ribbon. |
-| `src/native/addin/word_adapter.h/.cpp` | Đọc snapshot tài liệu, lập kế hoạch, kiểm tra toạ độ (fail-closed), ghi trong `UndoRecord`, định dạng đoạn/trang/header số trang; hỗ trợ Word 2007 không có UndoRecord. |
-| `src/native/addin/dialogs.h/.cpp` | Dialog **Kết quả** và **Tùy chọn & Xem trước** (Win32 dialog tạo động, tự scale DPI, icon Gọt Chữ). |
+| `src/native/addin/addin.cpp` | COM object `GotchuAddIn` (IUnknown, IDispatch callbacks, IDTExtensibility2, IRibbonExtensibility), class factory, `DllGetClassObject`, `DllCanUnloadNow`, nạp PNG → `IPictureDisp` bằng GDI+, điều phối hành động ribbon; đọc/ghi thiết lập `TrackChanges` trong `HKCU\Software\BeSuaIT\Gotchu`, đồng bộ nút ribbon ↔ Tùy chọn ↔ thanh trạng thái. |
+| `src/native/addin/word_adapter.h/.cpp` | Đọc snapshot tài liệu (chặn nếu đang có revision chưa duyệt), lập kế hoạch, kiểm tra toạ độ (fail-closed), ghi trong `UndoRecord`, định dạng đoạn/trang/header số trang; hỗ trợ Word 2007 không có UndoRecord; `TrackGuard` bật/khôi phục `TrackRevisions` + `TrackFormatting` khi ghi revision và đếm revision sau khi ghi. |
+| `src/native/addin/dialogs.h/.cpp` | Dialog **Kết quả** (tóm tắt, khối Track Changes + footer theo trạng thái revision/undo) và **Tùy chọn & Xem trước** (checkbox Theo dõi thay đổi, gợi ý, dòng cảnh báo trong phần xem trước). |
 | `src/native/addin/localization.h/.cpp` | Bảng chuỗi vi/en cho add-in, `applyFromRegistry` (`GOTCHU_LANG` → registry → ngôn ngữ Windows), dịch ghi chú/lý do nhận diện. |
 | `src/native/addin/log.cpp` | Ghi `%LOCALAPPDATA%\Gotchu\addin.log` (tối đa 128 KB, không ghi nội dung tài liệu). |
 | `src/native/addin/resources/` | `ribbon.xml`, `ribbon.en.xml` (namespace 2006/01, `loadImage`), `icon-16/32/64.png`, `icon.ico`. |
@@ -102,6 +103,11 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 - Cùng một ngôn ngữ được dùng cho ribbon XML và toàn bộ chuỗi trong hộp thoại Kết quả, Tùy chọn, thông báo lỗi/trạng thái. Ghi chú thể thức từ core được dịch sang tiếng Anh khi UI là tiếng Anh.
 - Bộ cài chọn ngôn ngữ trước khi cài và ghi vào registry; khi chạy lại bộ cài, ngôn ngữ đã lưu được chọn sẵn.
 
+### 3.2b. Thiết lập `TrackChanges`
+
+- Khóa `HKCU\Software\BeSuaIT\Gotchu\TrackChanges` (`"1"` = bật, thiếu/`"0"` = tắt). Add-in đọc khóa này trong `OnConnection` và `GetCustomUI` (mỗi lần nạp Word).
+- Bật/tắt bằng nút `btnToggleTrack` trên tab **Gọt Chữ** (`OnToggle` → `setTrackChanges`) hoặc checkbox trong **Tùy chọn & Xem trước** khi bấm **Áp dụng**; cả hai ghi registry, gọi `IRibbonUI.Invalidate` và cập nhật `Application.StatusBar` (thêm “Theo dõi thay đổi: bật”).
+
 ### 3.3. Các nút ribbon
 
 | Nút | Callback | Hành vi |
@@ -109,7 +115,8 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 | `btnQuick`, `btnHomeQuick` | `OnAction` | Đọc snapshot → `detect` → `wd::apply` (text=true, layout nếu không phải General) → hộp thoại Kết quả. |
 | `btnGeneral` / `btnAdmin` / `btnApa` | `OnAction` | `wd::apply` với chuẩn cố định; layout=true cho Admin/Apa, false cho General → Kết quả. |
 | `btnToggleSelection`, `btnHomeSelection` | `OnToggle(control, pressed)` | Gán `g_useSelection`; gọi `IRibbonUI.Invalidate` (qua IDispatch) để đồng bộ hai nút; cập nhật `Application.StatusBar`. |
-| `btnOptions`, `btnHomeOptions` | `OnAction` | Mở dialog Tùy chọn (chỉ đọc Word). Nếu người dùng bấm Áp dụng: đồng bộ `g_useSelection`, gọi `wd::apply` → Kết quả. |
+| `btnToggleTrack` | `OnToggle(control, pressed)` | Gán `g_trackChanges`, ghi `TrackChanges` vào registry, `Invalidate` ribbon, cập nhật thanh trạng thái. `GetPressed` trả trạng thái nút. |
+| `btnOptions`, `btnHomeOptions` | `OnAction` | Mở dialog Tùy chọn (chỉ đọc Word; checkbox Theo dõi thay đổi lấy trạng thái ban đầu từ `g_trackChanges`). Nếu người dùng bấm Áp dụng: đồng bộ `g_useSelection` + `g_trackChanges` (ghi registry), gọi `wd::apply(..., trackChanges)` → Kết quả. |
 | `btnRules`, `btnGuide`, `btnIssues` | `OnAction` | `ShellExecuteW` mở URL GitHub. |
 
 ### 3.4. `WordAdapter` — đọc trước, kiểm tra, ghi sau (IDispatch late binding)
@@ -118,6 +125,7 @@ Mọi lời gọi Word đều qua `disp::getProp/putProp/call` (IDispatch `GetID
 
 1. `readSnapshot(app, useSelection, includeLayoutInfo)`:
    - Lấy `ActiveDocument` (báo lỗi nếu chưa có tài liệu).
+   - Kiểm tra `doc.Revisions.Count`: nếu > 0 → ném `err.pending_revisions` (yêu cầu Accept/Reject trong thẻ Review trước), áp dụng cho cả Gọt nhanh, Gọt theo chuẩn, Xem trước và Áp dụng.
    - Nếu dùng vùng chọn: kiểm tra `Selection.StoryType` = `wdMainTextStory` (1), `Selection.Type` ≠ `wdSelectionIP` (1) và văn bản không rỗng; đọc `Selection.Paragraphs`; ngược lại đọc `doc.Paragraphs`.
    - Mỗi đoạn: `range.Text` (bỏ `\r\n\a` cuối), `range.Start`; nếu cần layout: `range.Information(12)` (trong bảng), `paragraph.Format.Alignment`, `range.Font.Bold`.
 2. Lập kế hoạch văn bản: `normalizeText` + `hunkDiff`; cộng `Counts`; tạo `ParagraphInfo` cho `planAdmin`/`planApa`.
@@ -125,18 +133,19 @@ Mọi lời gọi Word đều qua `disp::getProp/putProp/call` (IDispatch `GetID
 4. Quyết định trang/header trước khi ghi: chỉ khi phạm vi toàn tài liệu + chuẩn Admin/APA; đếm section; nếu 1 section và muốn số trang thì kiểm tra `Headers(1..2).Range.Text` + `Footers(1..2).Range.Text` đều trắng; có nội dung → ghi chú giữ nguyên; nhiều section → ghi chú.
 5. **Ghi trong một `UndoRecord` (nếu Word hỗ trợ):**
    - tắt `ScreenUpdating`; thử `app.UndoRecord.StartCustomRecord("Gọt Chữ")` (Word 2007: không có → bỏ qua, vẫn ghi);
-   - văn bản: duyệt đoạn và hunk từ cuối về đầu; `Range.Text = newText` hoặc `Range.Delete()`;
-   - thể thức: đặt phông nền `Content.Font`/`Selection.Range.Font`; duyệt `Paragraphs.Item(i)` áp `Format.*` và `Font.*` theo `ParagraphStyle` (bỏ qua đoạn trong bảng);
+   - **Theo dõi thay đổi:** nếu `trackChanges` và tài liệu không bị bảo vệ (`doc.ProtectionType == -1`), `TrackGuard::enable` đọc `TrackFormatting`, rồi đặt `TrackRevisions = true`, `TrackFormatting = true`; tài liệu bảo vệ thì bỏ qua bước này (tránh Word không cho tắt lại `TrackRevisions` sau khi bảo vệ, gây trạng thái dư);
+   - văn bản: duyệt đoạn và hunk từ cuối về đầu; `Range.Text = newText` hoặc `Range.Delete()` (khi bật theo dõi, Word tạo cặp revision Insert/Delete tương ứng);
+   - thể thức: đặt phông nền `Content.Font`/`Selection.Range.Font`; duyệt `Paragraphs.Item(i)` áp `Format.*` và `Font.*` theo `ParagraphStyle` (bỏ qua đoạn trong bảng) — với `TrackFormatting = true`, Word ghi revision định dạng;
    - trang: `Section.PageSetup` (PageWidth/Height, 4 lề, Header/FooterDistance) cho mọi section;
    - header: `DifferentFirstPageHeaderFooter`; `Header.Range.Fields.Add(range, wdFieldPage=33, "", false)`; định dạng đoạn header;
-   - kết thúc record; khôi phục `ScreenUpdating`; nếu lỗi giữa chừng: đóng record và `app.Undo(1)` (khi đã ghi).
-6. `ApplySummary` trả về: counts, replacements, changed/processed paragraphs, layout counts, notes, `UndoGrouped`.
+   - kết thúc record; `TrackGuard::restore()` khôi phục `TrackFormatting`/`TrackRevisions` về đúng giá trị trước khi Gọt; khôi phục `ScreenUpdating`; nếu lỗi giữa chừng: đóng record, khôi phục Track (kể cả qua destructor RAII khi throw), rồi `app.Undo(1)` (khi đã ghi).
+6. `ApplySummary` trả về: counts, replacements, changed/processed paragraphs, layout counts, notes, `UndoGrouped`, `wroteChanges`, `trackRequested`, `wordTrackWasOn`, `revisionCount` (đọc `doc.Revisions.Count` sau khi ghi; -1 nếu lỗi). Nếu bật theo dõi nhưng Word không ghi revision nào → thêm ghi chú `note.track_no_revisions`.
 
 ### 3.5. Dialog Tùy chọn & Xem trước / Kết quả
 
 - Tạo động bằng Win32 API trên dialog template rỗng; font/màu theo bảng màu Gọt Chữ; kích thước scale theo DPI; dùng chung icon `IDI_GOTCHU`.
-- **Tùy chọn:** chuẩn (Tự động / Quy định chung / Admin / APA), phạm vi (toàn bộ / vùng chọn), sửa ký tự, áp thể thức; panel mô tả chuẩn; **Xem trước** gọi `readSnapshot` + `normalizeBlock` + planner để hiển thị tóm tắt và văn bản sau Gọt (tối đa 30.000 ký tự); **Áp dụng** kiểm tra lại phạm vi rồi trả lựa chọn về `addin.cpp`.
-- **Kết quả:** tiêu đề + chuẩn đã dùng, nội dung tóm tắt (auto-detect/reasons, ký tự & dấu câu, thể thức, ghi chú), footer nhắc `Ctrl+Z` (hoặc ghi chú chưa gom undo).
+- **Tùy chọn:** chuẩn (Tự động / Quy định chung / Admin / APA), phạm vi (toàn bộ / vùng chọn), sửa ký tự, áp thể thức, **Theo dõi thay đổi (Track Changes)** + dòng gợi ý; panel mô tả chuẩn; **Xem trước** gọi `readSnapshot` + `normalizeBlock` + planner để hiển thị tóm tắt (thêm dòng “Theo dõi thay đổi: BẬT” nếu đang chọn) và văn bản sau Gọt (tối đa 30.000 ký tự); **Áp dụng** kiểm tra lại phạm vi rồi trả lựa chọn về `addin.cpp`.
+- **Kết quả:** tiêu đề + chuẩn đã dùng, nội dung tóm tắt (auto-detect/reasons, ký tự & dấu câu, thể thức, **THEO DÕI THAY ĐỔI** + số revision, ghi chú), footer theo trạng thái: `Ctrl+Z` (đã gom undo), nhắc revision + `Ctrl+Z` (có revision), ghi chú Word 2007 không gom undo, hoặc “Không có thay đổi nào được ghi vào tài liệu.”
 
 ### 3.6. Bộ cài & tự cập nhật
 
@@ -184,7 +193,7 @@ struct ParagraphInfo { std::wstring text; bool inTable, isCentered, isBold; };
 struct LayoutPlan { std::vector<std::shared_ptr<ParagraphStyle>> styles; std::map<std::wstring,int> counts; std::vector<std::wstring> notes; };
 struct NormalizeResult { std::wstring text; Counts counts; };
 struct DetectionResult { StandardId standard; std::wstring confidence; double adminScore, academicScore; std::vector<std::wstring> adminReasons, academicReasons; };
-struct ApplySummary { Counts counts; int processedParagraphs, replacements, changedParagraphs; bool textApplied, layoutApplied, hasLayoutStandard; StandardId layoutStandard; std::map<std::wstring,int> layoutCounts; std::vector<std::wstring> notes; bool undoGrouped; };
+struct ApplySummary { Counts counts; int processedParagraphs, replacements, changedParagraphs; bool textApplied, layoutApplied, hasLayoutStandard; StandardId layoutStandard; std::map<std::wstring,int> layoutCounts; std::vector<std::wstring> notes; bool undoGrouped, wroteChanges, trackRequested, wordTrackWasOn; int revisionCount; };
 ```
 
 - Chuỗi dùng `std::wstring` (UTF-16) khớp trực tiếp với BSTR của Word; `Counts`/`Hunk`/`ParagraphStyle` giữ ngữ nghĩa như bản C# (optional field = cờ `has*`).
@@ -193,8 +202,9 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
 ## 5. Tương thích
 
 - **Word:** 2007, 2010, 2013, 2016, 2019, 2021, Microsoft 365 — 32-bit và 64-bit.
-  - Word 2007: ribbon customUI 2006/01 + `loadImage`; không có `UndoRecord`. Các API Word Object Model dùng trong `word_adapter.cpp` (Paragraphs, Range, Font, ParagraphFormat, PageSetup, Sections, Headers/Footers, Fields.Add wdFieldPage, Information, Undo) đều có từ Word 2007.
+  - Word 2007: ribbon customUI 2006/01 + `loadImage`; không có `UndoRecord`. Các API Word Object Model dùng trong `word_adapter.cpp` (Paragraphs, Range, Font, ParagraphFormat, PageSetup, Sections, Headers/Footers, Fields.Add wdFieldPage, Information, Undo, **TrackRevisions, TrackFormatting, Revisions, ProtectionType**) đều có từ Word 2007.
   - Word 2010+: thêm `UndoRecord` → hoàn tác một bước.
+  - Theo dõi thay đổi: `TrackRevisions` + `TrackFormatting` + `Revisions.Count` có từ Word 2007; khi bật, mọi sửa ký tự/định dạng thành revision và trạng thái Track của Word được khôi phục sau khi Gọt (không phụ thuộc `UndoRecord`).
 - **Windows:** Windows 7 SP1 (x86/x64), 8/8.1, 10, 11. Binary dùng static CRT (`/MT`), chỉ import API có từ Windows 7 (kiểm tra bằng `dumpbin /imports`). TLS 1.2 của WinHTTP trên Windows 7 cần bản cập nhật hệ thống (KB3140245); Windows 8.1 trở lên có sẵn.
 - **Không phụ thuộc .NET Framework/VC++ Runtime/Office PIAs** — cả lúc build lẫn lúc chạy.
 
@@ -209,6 +219,14 @@ struct ApplySummary { Counts counts; int processedParagraphs, replacements, chan
   - **APA 7** với giao diện tiếng Anh: tự nhận diện APA, sửa nháy + khoảng số, áp thể thức (reference heading/entry, body, tiêu đề), tiêu đề Kết quả tiếng Anh, ghi chú thể thức được dịch sang tiếng Anh.
   - **Word 32-bit/Office 32-bit:** chưa có Word 32-bit trên máy kiểm thử; đã xác nhận DLL x86 nạp và khởi tạo COM thành công từ tiến trình 32-bit (`SysWOW64\WindowsPowerShell` → `New-Object -ComObject Gotchu.WordAddIn` qua đăng ký view 32-bit/WOW6432Node), và bộ cài ghi đúng đường dẫn DLL x86 vào view 32-bit.
   - **Windows 7/8 & Word 2007–2013:** chưa chạy thử trực tiếp trên máy ảo cũ; đã kiểm tra binary chỉ import API có từ Windows 7, dùng customUI 2006/01 + `loadImage`, và `WordAdapter` xử lý trường hợp không có `UndoRecord`.
+- **Theo dõi thay đổi (Track Changes)** — kiểm chứng bằng automation (UIA bấm nút ribbon + Win32 đọc hộp thoại + Word COM kiểm tra tài liệu) trên Word 365 64-bit:
+  - Quy định chung (bật nút Theo dõi thay đổi, chạy **Gọt nhanh**): 9 revision (5 cặp Insert/Delete) được ghi, văn bản hiển thị đúng, `TrackRevisions` trở về `false` và `TrackFormatting` giữ nguyên như trước; hộp thoại Kết quả có mục THEO DÕI THAY ĐỔI + footer nhắc revision.
+  - Hành chính NĐ 30 (theo dõi bật): 32 revision gồm revision ký tự và revision định dạng (Property/ParagraphProperty/TableProperty), layout + số trang header vẫn áp dụng đúng; chạy lại khi còn revision → báo lỗi “Tài liệu đang có thay đổi chưa được duyệt…”, không sửa gì.
+  - `Ctrl+Z` một lần (`Document.Undo(1)`) sau lần Gọt có theo dõi: xoá toàn bộ 9 revision và trả văn bản về nguyên trạng, `TrackRevisions` vẫn `false`.
+  - Word đang bật TrackRevisions sẵn + nút Gọt Chữ tắt: thay đổi vẫn được ghi revision, Kết quả ghi “Word đang bật Track Changes…”, `TrackRevisions` giữ `true`.
+  - Tài liệu đã chuẩn hoá (không có gì để sửa) + bật theo dõi: không tạo revision, footer “Không có thay đổi nào được ghi vào tài liệu.”, TrackRevisions `false`.
+  - Tài liệu bị bảo vệ (Protect → chỉ cho comment) + bật theo dõi: lỗi ghi được báo như cũ, không đổi `TrackRevisions`/`TrackFormatting` (đã sửa lỗi Word âm thầm không cho tắt lại TrackRevisions khi đang bảo vệ).
+  - UI: bấm nút **Theo dõi thay đổi** bằng UIA → `HKCU\...\TrackChanges = 1`, thanh trạng thái cập nhật; mở **Tùy chọn & Xem trước** thấy checkbox được tích sẵn, dòng xem trước “Theo dõi thay đổi: BẬT”; bấm **Áp dụng** → revision được ghi; tắt nút → registry `0`, checkbox trong Tùy chọn tắt theo. Giao diện tiếng Anh hiển thị đúng chuỗi (đã chạy thử kịch bản tiếng Anh).
 - **Bộ cài native:** chọn ngôn ngữ vi/en đổi toàn bộ giao diện; hiển thị đúng phiên bản + kiến trúc Office ("Microsoft 365 (64-bit)" trên máy kiểm thử; logic map 12/14/15/16 → 2007/2010/2013/2016+ và đọc ProductName/ProductReleaseIds); khi lỗi kiểm tra cập nhật hiển thị cả nội dung lẫn mã lỗi (ví dụ 12029 → "Không kết nối được tới máy chủ (mã lỗi 12029)"); cài đặt ghi đúng DLL + registry cả 2 view (kiểm tra `InprocServer32` view 64 → `.x64.dll`, `WOW6432Node` → `.x86.dll`); gỡ cài đặt xóa đúng; từ chối khi Word đang mở.
 - **Tự cập nhật native** (thử bằng feed local qua `GOTCHU_UPDATE_FEED`): thông báo bản mới → tải bộ cài 2.1.0 vào cùng thư mục → xác minh SHA-256 → bộ cài 2.0.0 tự đóng, tự xóa, mở bộ cài 2.1.0; helper tự xóa; bộ cài mới kiểm tra lại feed và báo đang dùng bản mới nhất.
 - **TLS nội bộ (fallback):** kiểm tra với `GOTCHU_FORCE_TLS_FALLBACK=1` trên máy Windows 11: bộ cài bỏ qua WinHTTP, dùng mbedTLS gọi GitHub API thành công (`Bạn đang dùng phiên bản mới nhất (v2.0.0).`), tải file qua redirect `github.com → codeload.github.com` thành công (369.331 byte, tiến độ 100%) và luồng tự cập nhật tích hợp (feed giả trỏ asset HTTPS của GitHub) tải qua mbedTLS rồi thay thế bộ cài đúng như thật. Trên VM Windows 7 chưa cập nhật TLS 1.2, fallback này sẽ được kích hoạt tự động khi WinHTTP trả 12175.

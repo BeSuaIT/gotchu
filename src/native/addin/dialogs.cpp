@@ -154,6 +154,17 @@ std::wstring buildResultSummary(const ResultDialogData& d)
         line(L"");
     }
 
+    if (s.wroteChanges && s.revisionCount > 0 && (s.trackRequested || s.wordTrackWasOn))
+    {
+        line(loc::t(L"result.section_track"));
+        std::wstring countText = std::to_wstring(s.revisionCount);
+        if (s.trackRequested)
+            line(loc::f(L"result.track_recorded", { countText }));
+        else
+            line(loc::f(L"result.track_word_was_on", { countText }));
+        line(L"");
+    }
+
     if (!s.notes.empty())
     {
         line(loc::t(L"result.section_notes"));
@@ -233,7 +244,9 @@ INT_PTR CALLBACK ResultDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
 
         state->footerTop = 620 - 96;
         state->gfx.init(state->hInst, 16.5, 44);
-        state->undoColor = d.summary->undoGrouped ? ui::Green : ui::Amber;
+        const bool tracked = d.summary->wroteChanges && d.summary->revisionCount > 0 &&
+                             (d.summary->trackRequested || d.summary->wordTrackWasOn);
+        state->undoColor = (d.summary->undoGrouped || !d.summary->wroteChanges) ? ui::Green : ui::Amber;
 
         ui::label(hwnd, IDC_HEADER_TITLE, loc::t(L"result.title"), 76, 12, 580, 34, state->gfx.title, SS_NOPREFIX);
         std::wstring subtitle = loc::f(L"result.standard_line",
@@ -243,7 +256,11 @@ INT_PTR CALLBACK ResultDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
         HWND body = createEdit(hwnd, IDC_RESULT_BODY, 0, 16, 98, 648, 416, state->gfx.body);
         SetWindowTextW(body, buildResultSummary(d).c_str());
 
-        std::wstring undoText = loc::t(d.summary->undoGrouped ? L"result.undo_grouped" : L"result.undo_not_grouped");
+        const wchar_t* undoKey;
+        if (tracked) undoKey = d.summary->undoGrouped ? L"result.undo_grouped_tracked" : L"result.undo_not_grouped_tracked";
+        else if (!d.summary->wroteChanges) undoKey = L"result.nothing_written";
+        else undoKey = d.summary->undoGrouped ? L"result.undo_grouped" : L"result.undo_not_grouped";
+        std::wstring undoText = loc::t(undoKey);
         ui::label(hwnd, IDC_FOOTER_UNDO, undoText, 18, state->footerTop + 16, 524, 64, state->gfx.undo, SS_NOPREFIX);
 
         HWND close = ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.btn_close")).c_str(),
@@ -402,6 +419,7 @@ void runPreview(HWND dlg, OptionsState* state)
         bool textOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_TEXT), BM_GETCHECK, 0, 0) == BST_CHECKED;
         bool layoutOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_LAYOUT), BM_GETCHECK, 0, 0) == BST_CHECKED;
         bool selection = SendMessageW(GetDlgItem(dlg, IDC_RAD_SEL), BM_GETCHECK, 0, 0) == BST_CHECKED;
+        bool trackOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_TRACK), BM_GETCHECK, 0, 0) == BST_CHECKED;
 
         wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, true);
         if (snapshot.paragraphs.empty())
@@ -445,6 +463,7 @@ void runPreview(HWND dlg, OptionsState* state)
 
         line(loc::f(autoDetected ? L"preview.standard_auto" : L"preview.standard_manual", { loc::standard(resolved) }));
         line(loc::f(L"preview.scope", { loc::t(selection ? L"scope.selection" : L"scope.document"), std::to_wstring(snapshot.paragraphs.size()) }));
+        if (trackOn) line(loc::t(L"preview.track_on"));
         if (autoDetected)
         {
             std::vector<std::wstring> reasons = loc::reasons(detection);
@@ -540,6 +559,7 @@ void requestApply(HWND dlg, OptionsState* state)
         bool selection = SendMessageW(GetDlgItem(dlg, IDC_RAD_SEL), BM_GETCHECK, 0, 0) == BST_CHECKED;
         bool textOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_TEXT), BM_GETCHECK, 0, 0) == BST_CHECKED;
         bool layoutOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_LAYOUT), BM_GETCHECK, 0, 0) == BST_CHECKED;
+        bool trackOn = SendMessageW(GetDlgItem(dlg, IDC_CHK_TRACK), BM_GETCHECK, 0, 0) == BST_CHECKED;
 
         // Luôn đọc thử phạm vi để báo lỗi (chưa chọn vùng, tài liệu trống…) trước khi đóng hộp thoại.
         wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, false);
@@ -564,6 +584,7 @@ void requestApply(HWND dlg, OptionsState* state)
         data->useSelection = selection;
         data->applyTextRules = textOn;
         data->applyLayoutRules = wantsLayout;
+        data->trackChanges = trackOn;
         data->applyRequested = true;
         EndDialog(dlg, IDOK);
     }
@@ -640,16 +661,20 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_layout")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_LAYOUT,
                     30, 288, 276, 22, g.body);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_track")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_TRACK,
+                    30, 313, 276, 22, g.body);
+        ui::label(hwnd, IDC_TRACK_HINT, loc::t(L"options.track_hint"), 30, 338, 276, 46, g.smallFont, SS_NOPREFIX);
 
-        ui::label(hwnd, IDC_INFO_LABEL, loc::t(L"options.info_label"), 30, 326, 276, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 346, 276, 360, g.smallFont);
+        ui::label(hwnd, IDC_INFO_LABEL, loc::t(L"options.info_label"), 30, 390, 276, 18, g.smallBold, SS_NOPREFIX);
+        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 410, 276, 296, g.smallFont);
 
         // Cột phải.
         ui::label(hwnd, IDC_PREVIEW_LABEL, loc::t(L"options.preview_label"), 342, 102, 608, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_SUMMARY_EDIT, 0, 342, 122, 608, 114, g.body);
+        createEdit(hwnd, IDC_SUMMARY_EDIT, 0, 342, 122, 608, 142, g.body);
 
-        ui::label(hwnd, IDC_PREVIEW_TEXT_LABEL, loc::t(L"options.preview_text_label"), 342, 250, 608, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_PREVIEW_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 342, 270, 608, 436, g.mono);
+        ui::label(hwnd, IDC_PREVIEW_TEXT_LABEL, loc::t(L"options.preview_text_label"), 342, 274, 608, 18, g.smallBold, SS_NOPREFIX);
+        createEdit(hwnd, IDC_PREVIEW_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 342, 294, 608, 412, g.mono);
 
         // Footer.
         ui::label(hwnd, IDC_FOOTER_HINT, loc::t(L"options.caution"), 18, state->footerTop + 12, 560, 72, g.smallFont, SS_NOPREFIX);
@@ -668,6 +693,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         SendMessageW(GetDlgItem(hwnd, IDC_RAD_SEL), BM_SETCHECK, d.initialSelection ? BST_CHECKED : BST_UNCHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_TEXT), BM_SETCHECK, BST_CHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_LAYOUT), BM_SETCHECK, BST_CHECKED, 0);
+        SendMessageW(GetDlgItem(hwnd, IDC_CHK_TRACK), BM_SETCHECK, d.initialTrackChanges ? BST_CHECKED : BST_UNCHECKED, 0);
         updateStandardInfo(hwnd, state);
         setEditText(hwnd, IDC_SUMMARY_EDIT, loc::t(L"options.preview_placeholder"));
         setEditText(hwnd, IDC_PREVIEW_EDIT, L"");
@@ -693,6 +719,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case IDC_STD_LABEL:
         case IDC_SCOPE_LABEL:
         case IDC_WHAT_LABEL:
+        case IDC_TRACK_HINT:
         case IDC_INFO_LABEL:
         case IDC_PREVIEW_LABEL:
         case IDC_PREVIEW_TEXT_LABEL:
@@ -701,6 +728,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case IDC_RAD_SEL:
         case IDC_CHK_TEXT:
         case IDC_CHK_LAYOUT:
+        case IDC_CHK_TRACK:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::White); return (LRESULT)g.brWhite;
         case IDC_PANEL_LEFT:
         case IDC_PANEL_RIGHT:
@@ -754,7 +782,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             updateStandardInfo(hwnd, state);
             return TRUE;
         }
-        if ((id == IDC_RAD_DOC || id == IDC_RAD_SEL || id == IDC_CHK_TEXT || id == IDC_CHK_LAYOUT) && code == BN_CLICKED)
+        if ((id == IDC_RAD_DOC || id == IDC_RAD_SEL || id == IDC_CHK_TEXT || id == IDC_CHK_LAYOUT || id == IDC_CHK_TRACK) && code == BN_CLICKED)
         {
             invalidatePreview(hwnd);
             return TRUE;

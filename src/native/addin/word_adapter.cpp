@@ -23,6 +23,72 @@ static bool isBlank(const std::wstring& text)
     return text.empty() || trim(text).empty();
 }
 
+// Số revision (Track Changes) trong tài liệu; -1 nếu không đọc được.
+static int revisionCount(IDispatch* doc)
+{
+    try
+    {
+        Var revsVar = disp::getProp(doc, L"Revisions");
+        IDispatch* revs = disp::asDispatch(revsVar.v);
+        if (!revs) return 0;
+        long n = disp::toLong(disp::getProp(revs, L"Count"));
+        return n > 0 ? (int)n : 0;
+    }
+    catch (...)
+    {
+        return -1;
+    }
+}
+
+// Bật Track Changes (và TrackFormatting từ Word 2007+) trong lúc ghi rồi khôi phục
+// đúng trạng thái cũ, kể cả khi có lỗi giữa chừng.
+struct TrackGuard
+{
+    IDispatch* doc = nullptr;
+    bool active = false;
+    bool oldTrack = false;
+    bool hasFormatting = false;
+    bool oldFormatting = false;
+
+    void enable(IDispatch* d, bool trackBefore)
+    {
+        doc = d;
+        oldTrack = trackBefore;
+        active = true;
+        try
+        {
+            oldFormatting = disp::toBool(disp::getProp(doc, L"TrackFormatting"));
+            hasFormatting = true;
+        }
+        catch (...)
+        {
+            hasFormatting = false;
+        }
+        disp::putProp(doc, L"TrackRevisions", Var::fromBool(true));
+        if (hasFormatting)
+        {
+            try { disp::putProp(doc, L"TrackFormatting", Var::fromBool(true)); }
+            catch (const std::exception& ex) { logx::info(L"Không đặt được TrackFormatting: " + util::utf8ToWide(ex.what())); }
+        }
+    }
+
+    void restore()
+    {
+        if (!active) return;
+        active = false;
+        if (!doc) return;
+        if (hasFormatting)
+        {
+            try { disp::putProp(doc, L"TrackFormatting", Var::fromBool(oldFormatting)); }
+            catch (const std::exception& ex) { logx::error(L"Không khôi phục được TrackFormatting", util::utf8ToWide(ex.what())); }
+        }
+        try { disp::putProp(doc, L"TrackRevisions", Var::fromBool(oldTrack)); }
+        catch (const std::exception& ex) { logx::error(L"Không khôi phục được TrackRevisions", util::utf8ToWide(ex.what())); }
+    }
+
+    ~TrackGuard() { restore(); }
+};
+
 std::wstring cleanParagraphText(const std::wstring& raw)
 {
     size_t n = raw.size();
@@ -79,6 +145,7 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
     if (!app) throw AppError(loc::t(L"err.not_connected"));
     Var docVar = activeDocument(app);
     IDispatch* doc = requireObj(docVar);
+    if (revisionCount(doc) > 0) throw AppError(loc::t(L"err.pending_revisions"));
 
     WordSnapshot snapshot;
     snapshot.isSelection = useSelection;
@@ -188,7 +255,7 @@ static bool headerFooterBlank(IDispatch* section, const wchar_t* collectionName)
     return true;
 }
 
-ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout)
+ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout, bool trackChanges)
 {
     if (!app) throw AppError(loc::t(L"err.not_connected"));
     bool wantsLayout = applyLayout && (standard == StandardId::Admin || standard == StandardId::Apa);
@@ -207,6 +274,15 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
     summary.hasLayoutStandard = wantsLayout;
     summary.layoutStandard = standard;
     summary.processedParagraphs = (int)snapshot.paragraphs.size();
+    summary.trackRequested = trackChanges;
+    bool wordTrackBefore = false;
+    try { wordTrackBefore = disp::toBool(disp::getProp(doc, L"TrackRevisions")); } catch (...) {}
+    summary.wordTrackWasOn = wordTrackBefore;
+    // Tài liệu đang được bảo vệ: không đụng TrackRevisions/TrackFormatting (Word không cho tắt lại
+    // TrackRevisions khi đã bảo vệ, nên tránh để lại trạng thái dư; thao tác ghi sẽ tự báo lỗi).
+    long protectionType = -1;
+    try { protectionType = disp::toLong(disp::getProp(doc, L"ProtectionType")); } catch (...) {}
+    bool allowTrackToggle = protectionType == -1;
 
     // 1) Lập kế hoạch văn bản (chưa ghi).
     std::vector<std::vector<Hunk>> hunksByParagraph(snapshot.paragraphs.size());
@@ -313,6 +389,7 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
     Var undoRecordVar;
     IDispatch* undoRecord = nullptr;
     std::wstring phase = L"screen";
+    TrackGuard trackGuard;
 
     try
     {
@@ -324,6 +401,14 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
         catch (...)
         {
             oldScreenUpdating = true;
+        }
+
+        // Chế độ Theo dõi thay đổi: bật TrackRevisions (+ TrackFormatting) trước khi ghi,
+        // để mọi sửa đổi ký tự lẫn định dạng thành revision; sẽ khôi phục ở cuối.
+        if (trackChanges && allowTrackToggle)
+        {
+            phase = L"track";
+            trackGuard.enable(doc, wordTrackBefore);
         }
 
         phase = L"undorecord";
@@ -485,6 +570,7 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
         {
             try { disp::call(undoRecord, L"EndCustomRecord"); } catch (...) {}
             undoStarted = false;
+            trackGuard.restore();
             if (wrote)
             {
                 try { disp::call(app, L"Undo", { Var::fromLong(1) }); } catch (...) {}
@@ -507,9 +593,15 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
             logx::error(L"Lỗi EndCustomRecord", util::utf8ToWide(ex.what()));
         }
     }
+    trackGuard.restore();
     try { disp::putProp(app, L"ScreenUpdating", Var::fromBool(oldScreenUpdating)); } catch (...) {}
 
     if (!wrote) summary.undoGrouped = false;
+    summary.wroteChanges = wrote;
+    int revs = revisionCount(doc);
+    summary.revisionCount = revs;
+    if (trackChanges && allowTrackToggle && wrote && revs <= 0)
+        summary.notes.push_back(loc::t(L"note.track_no_revisions"));
     return summary;
 }
 

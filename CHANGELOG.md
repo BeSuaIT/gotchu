@@ -2,6 +2,19 @@
 
 Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); dự án dùng phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [Chưa phát hành]
+
+### Thêm mới
+
+- **Chế độ Theo dõi thay đổi (Track Changes):** bật nút **Theo dõi thay đổi** trên tab **Gọt Chữ** (hoặc ô **Theo dõi thay đổi (Track Changes)** trong **Tùy chọn & Xem trước** — hai nơi đồng bộ, ghi nhớ lựa chọn trong `HKCU\Software\BeSuaIT\Gotchu\TrackChanges`, mặc định tắt):
+  - Khi bật, mọi thay đổi của Gọt Chữ (ký tự lẫn định dạng đoạn/trang/header) được Word ghi thành revision để bạn duyệt **Accept/Reject** trong thẻ **Review** như bình thường.
+  - Add-in ghi nhớ trạng thái `TrackRevisions`/`TrackFormatting` của Word, bật trong lúc ghi rồi **khôi phục đúng trạng thái cũ** sau khi Gọt (kể cả khi Word đã bật sẵn hoặc có lỗi giữa chừng); tài liệu đang được bảo vệ thì không đụng thiết lập Track Changes.
+  - Nếu Word đang bật Track Changes sẵn (nút của Gọt Chữ tắt), add-in vẫn ghi nhận và báo rõ trong hộp thoại Kết quả.
+  - Hộp thoại **Kết quả** có mục **THEO DÕI THAY ĐỔI** ghi số revision đã tạo; footer nhắc duyệt trong thẻ Review và `Ctrl+Z` hoàn tác cả lần Gọt (Word 2010+; Word 2007 không gom `UndoRecord`). Khi không có thay đổi nào, footer báo “Không có thay đổi nào được ghi vào tài liệu.”
+  - Tài liệu đang có revision chưa duyệt: Gọt Chữ dừng với thông báo yêu cầu **Accept/Reject** hết trong thẻ Review trước khi Gọt tiếp (không chồng revision / sửa dở dang).
+  - Thanh trạng thái Word hiển thị thêm “Theo dõi thay đổi: bật” khi bật; giao diện tiếng Anh có đầy đủ chuỗi tương ứng.
+  - Tài liệu: cập nhật README (VN/EN), `docs/QUY-TAC.md` (mục 8), `docs/CAI-DAT.md`, `docs/KIEN-TRUC.md`; cập nhật ảnh minh họa (`ribbon-tab.png`, `options-preview.png`, thêm `word-track.png`, `result-track.png`).
+
 ## [2.0.0] — 2026-12-27
 
 ### Thay đổi lớn

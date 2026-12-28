@@ -23,6 +23,9 @@
           <toggleButton id="btnToggleSelection" label="Selection only" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Apply to the selection only"
                         supertip="On: normalize only the selected paragraphs. Off: normalize the whole document."/>
+          <toggleButton id="btnToggleTrack" label="Track changes" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
+                        screentip="Record changes as Word revisions (Track Changes)"
+                        supertip="On: every Gọt Chữ change (text and formatting) is recorded as a revision for you to Accept/Reject on the Review tab; Word's Track Changes state is restored afterwards. Off (default): edit directly as usual."/>
           <button id="btnOptions" label="Options &amp; Preview…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Options &amp; Preview"
                   supertip="Choose standard, scope and rules; preview the normalized text and the formatting blocks that will be applied."/>

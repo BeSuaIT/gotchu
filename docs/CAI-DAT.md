@@ -117,7 +117,10 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
 HKCU\Software\BeSuaIT\Gotchu
     Language         = vi | en          (ngôn ngữ giao diện add-in; thiếu khóa thì theo ngôn ngữ Windows)
     InstalledVersion = 2.0.0
+    TrackChanges     = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; mặc định thiếu khóa = tắt)
 ```
+
+Các giá trị do add-in tự ghi trong `HKCU\Software\BeSuaIT\Gotchu`: `TrackChanges` (chế độ Theo dõi thay đổi, xem [QUY-TAC.md](QUY-TAC.md) mục 8). Gỡ cài đặt sẽ xóa cả khóa này.
 
 Khi cài đè lên bản cũ (kể cả bản .NET 1.x từng dùng `mscoree.dll`/`Assembly`/`CodeBase`), bộ cài xóa khóa CLSID/ProgID/Add-in cũ trước rồi ghi lại giá trị native.
 
@@ -134,7 +137,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 ### 2.5. Kiểm tra sau khi cài
 
 1. Mở Word. Trên tab **Home** phải có nhóm **Gọt Chữ** gồm 3 nút: **Gọt nhanh**, **Chỉ vùng chọn**, **Tùy chọn…**.
-2. Cạnh tab Home (sau tab Home) có thêm tab ribbon **Gọt Chữ** với 3 nhóm: **Gọt nhanh**, **Gọt theo chuẩn**, **Thông tin**.
+2. Cạnh tab Home (sau tab Home) có thêm tab ribbon **Gọt Chữ** với 3 nhóm: **Gọt nhanh** (gồm **Gọt nhanh**, **Chỉ vùng chọn**, **Theo dõi thay đổi**, **Tùy chọn & Xem trước…**), **Gọt theo chuẩn**, **Thông tin**.
 3. Vào **File → Options → Add-ins**. Ở mục **Active Application Add-ins** phải thấy **Gọt Chữ** (Location: `…\AppData\Local\Gotchu\Gotchu.AddIn.x64.dll` với Word 64-bit, hoặc `…\Gotchu.AddIn.x86.dll` với Word 32-bit; Type: **COM Add-in**). Chọn **Manage: COM Add-ins → Go…** sẽ thấy **Gọt Chữ** đã được tích.
 4. Thử nhanh: dán vào Word đoạn
 
@@ -149,6 +152,8 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
    ```
 
    Hộp thoại **Gọt Chữ — Kết quả** hiện ra với thống kê thay đổi. Nhấn `Ctrl+Z` một lần để hoàn tác (Word 2010 trở lên).
+
+   Thử **Theo dõi thay đổi**: bật nút **Theo dõi thay đổi** trên tab **Gọt Chữ**, chạy Gọt trên một đoạn mới — các thay đổi hiện thành revision trong thẻ **Review** (Accept/Reject), trạng thái Track Changes của Word trở về như trước và nút này tự tắt lại nếu bạn tắt nó. Nhớ **Accept/Reject** hết revision trước khi Gọt tiếp.
 
 ### 2.6. Gỡ cài đặt
 
@@ -194,7 +199,9 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 | Cập nhật tải về nhưng không mở bộ cài mới | Chính sách chặn tiến trình/thư mục tạm | Mở thủ công tệp `Gotchu-Setup-<version-mới>.exe` nằm cạnh bộ cài cũ (hoặc trong `%TEMP%\Gotchu\Updates`). |
 | Word 2007: bấm `Ctrl+Z` không hoàn tác cả lần Gọt trong một bước | Word 2007 không có đối tượng `UndoRecord` (chỉ có từ Word 2010) | Đây là giới hạn của Word 2007. Add-in vẫn hoạt động; hộp thoại Kết quả hiển thị ghi chú “chưa gom được vào một bước hoàn tác”. Nên lưu bản sao trước khi Gọt; có thể hoàn tác thủ công. |
 | Không đổi được khổ giấy/lề hoặc không thấy số trang | Header/footer đang có nội dung; tài liệu nhiều section; hoặc đang ở chế độ chỉ vùng chọn | Đọc mục **GHI CHÚ** trong hộp thoại kết quả. Gọt Chữ cố ý giữ nguyên header/footer có sẵn và không tự thêm số trang khi tài liệu nhiều section. |
-| Báo lỗi “Không xác định được đúng vị trí ký tự cần sửa…” | Đoạn chứa field/content control/theo dõi thay đổi làm lệch vị trí ký tự | Gọt Chữ dừng trước khi ghi để tránh sửa nhầm. Chuyển field/content control liên quan thành văn bản thường hoặc sửa tay, rồi chạy lại. |
+| Báo lỗi “Tài liệu đang có thay đổi chưa được duyệt (Track Changes)…” | Tài liệu đang có revision chưa duyệt — của lần Gọt trước (khi bật **Theo dõi thay đổi**) hoặc của chính Word | Mở thẻ **Review**, dùng **Accept/Reject** cho hết các thay đổi (hoặc **Accept All / Reject All**) rồi chạy Gọt lại. Gọt Chữ dừng trước khi sửa để không chồng revision lên nhau. |
+| Bật **Theo dõi thay đổi** nhưng không thấy revision / không đổi được thiết lập | Tài liệu đang được bảo vệ (Protect Document), hoặc lần Gọt chỉ đổi thiết lập trang/định dạng mà Word không ghi nhận | Gỡ bảo vệ tài liệu (**Review → Restrict Editing → Stop Protection**) rồi thử lại. Tài liệu bảo vệ sẽ báo lỗi như cũ và không bị đổi Track Changes. Đọc mục **GHI CHÚ** trong hộp thoại Kết quả. |
+| Báo lỗi “Không xác định được đúng vị trí ký tự cần sửa…” | Đoạn chứa field/content control làm lệch vị trí ký tự | Gọt Chữ dừng trước khi ghi để tránh sửa nhầm. Chuyển field/content control liên quan thành văn bản thường hoặc sửa tay, rồi chạy lại. |
 | Câu có `&` tiếng Anh bị đổi thành “và” (hoặc ngược lại) | Quy tắc nhận diện tên riêng tiếng Anh là heuristic | Dùng **Tùy chọn & Xem trước** để kiểm tra; sửa tay trường hợp đặc biệt; báo lỗi kèm câu ví dụ đã ẩn thông tin nhạy cảm. |
 | Dấu nháy bị đóng/mở sai trong đoạn trích lồng phức tạp | Trạng thái nháy là heuristic theo ngữ cảnh | Xem trước đoạn đó; tách câu hoặc sửa tay; báo lỗi. |
 | Bấm **Gọt nhanh** nhưng báo “Chưa có vùng chọn nào…” | Nút **Chỉ vùng chọn** đang bật (pressed) | Bôi đen đoạn cần xử lý, hoặc bấm lại **Chỉ vùng chọn** để tắt (chuyển sang toàn bộ tài liệu). |
@@ -217,7 +224,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - Quy tắc và giới hạn: [QUY-TAC.md](QUY-TAC.md).
 - Mã nguồn native nằm trong `src\native\`:
   - `core\` — logic thuần C++ (không phụ thuộc Word): `normalizer.cpp`, `diff.cpp`, `detector.cpp`, `format_planner.cpp`, `text_util.h`.
-  - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks), `word_adapter.cpp` (late-bound Word Object Model), `dialogs.cpp` (Win32 dialog Kết quả & Tùy chọn), `localization.cpp`, `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc`, `addin.def`.
+  - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks, ghi nhớ `TrackChanges`), `word_adapter.cpp` (late-bound Word Object Model; kiểm tra revision chưa duyệt; bật/khôi phục `TrackRevisions`/`TrackFormatting` khi ghi), `dialogs.cpp` (Win32 dialog Kết quả & Tùy chọn), `localization.cpp`, `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc`, `addin.def`.
   - `setup\` — bộ cài native: `setup_ui.cpp` (giao diện + luồng cập nhật), `installer.cpp` (cài/gỡ registry 2 view), `update.cpp` (WinHTTP + JSON + SHA-256 + helper thay thế), `tls_client.cpp` (HTTPS dự phòng bằng mbedTLS + CA nhúng), `setup_strings.cpp`, `setup.rc`, `setup.manifest`, `resources\cacert.pem`.
   - `third_party\mbedtls\` — mbedTLS 2.28.8 (giấy phép Apache-2.0/GPL-2.0-or-later, dùng Apache-2.0) cho TLS nội bộ của bộ cài; không liên quan add-in.
   - `common\` — tiện ích dùng chung (`util.cpp`, `ui.cpp`).

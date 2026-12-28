@@ -29,6 +29,7 @@ Bạn viết xong một văn bản, nhưng vẫn lẫn gạch dài `–`, nháy 
 - **Ba chuẩn có sẵn** — Quy định chung, Hành chính theo Nghị định 30/2020/NĐ-CP, và Học thuật APA 7. Gọt Chữ tự nhận diện chuẩn phù hợp, hoặc bạn chọn thủ công.
 - **Chỉ sửa đúng chỗ cần sửa** — giữ nguyên in đậm, nghiêng, phông chữ, màu sắc và nội dung của bạn.
 - **Xem trước trước khi áp dụng** — biết chính xác chuẩn nào sẽ dùng và văn bản trông ra sao.
+- **Theo dõi thay đổi khi cần** — bật **Theo dõi thay đổi** để mọi sửa đổi (ký tự lẫn định dạng) được ghi thành revision của Word; bạn duyệt **Accept/Reject** như bình thường, còn trạng thái Track Changes của Word tự trở về như cũ sau khi Gọt.
 - **Một lần `Ctrl+Z` là xong** — mỗi lần Gọt được gom vào một bước hoàn tác duy nhất (trên Word 2010 trở lên; Word 2007 không có tính năng này của Word).
 - **Chạy nhẹ, không cần cài thêm gì** — viết native C++, không cần .NET Framework hay Visual C++ Runtime; chạy trên Word 2007–365 (cả 32-bit và 64-bit) và Windows 7 trở lên.
 - **Riêng tư tuyệt đối** — mọi xử lý diễn ra trên máy bạn; không gửi tài liệu đi đâu, không thu thập dữ liệu.
@@ -50,6 +51,10 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 | Kết quả — Hành chính (NĐ 30) | Kết quả — Quy định chung | Kết quả — APA 7 (giao diện tiếng Anh) |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/result-admin.png" width="260" alt="Hộp thoại Kết quả — Hành chính (NĐ 30)"> | <img src="docs/screenshots/result-general.png" width="260" alt="Hộp thoại Kết quả — Quy định chung"> | <img src="docs/screenshots/result-apa-en.png" width="260" alt="Hộp thoại Kết quả — APA 7 (giao diện tiếng Anh)"> |
+
+| Theo dõi thay đổi — revision trong Word | Kết quả có ghi revision |
+| :---: | :---: |
+| <img src="docs/screenshots/word-track.png" width="520" alt="Word hiển thị các thay đổi của Gọt Chữ dưới dạng revision trong thẻ Review"> | <img src="docs/screenshots/result-track.png" width="260" alt="Hộp thoại Kết quả ghi rõ số revision đã tạo"> |
 
 | Bộ cài (Tiếng Việt) | Bộ cài (English) |
 | :---: | :---: |
@@ -86,13 +91,14 @@ Sau khi cài, Gọt Chữ xuất hiện ở hai nơi trong Word:
 | --- | --- |
 | **Gọt nhanh** | Tự nhận diện chuẩn phù hợp rồi sửa ký tự, dấu câu và thể thức (nếu là Hành chính hoặc APA 7). |
 | **Chỉ vùng chọn** | Bật/tắt. Bật: chỉ xử lý các đoạn giao với phần bạn bôi đen. Tắt: toàn bộ tài liệu. |
+| **Theo dõi thay đổi** | Bật/tắt (chỉ có trên tab **Gọt Chữ**, cũng có trong **Tùy chọn & Xem trước**; ghi nhớ lựa chọn, mặc định tắt). Bật: mọi thay đổi của Gọt Chữ (ký tự lẫn định dạng) được ghi thành revision của Word để duyệt **Accept/Reject** trong thẻ Review; trạng thái Track Changes của Word được khôi phục như cũ sau khi Gọt. |
 | **Tùy chọn & Xem trước…** | Chọn chuẩn, phạm vi, quy tắc; xem trước văn bản sau khi Gọt và số thay đổi trước khi bấm **Áp dụng**. |
 | **Quy định chung** | Áp dụng ngay Quy định chung (ký tự & dấu câu). |
 | **Hành chính (NĐ 30)** | Áp dụng ngay Hành chính theo Nghị định 30. |
 | **APA 7** | Áp dụng ngay Học thuật APA 7. |
 | **Quy tắc & giới hạn**, **Hướng dẫn cài đặt**, **Báo lỗi** | Mở tài liệu hoặc trang báo lỗi trên GitHub. |
 
-Sau mỗi lần Gọt, hộp thoại **Kết quả** tóm tắt chuẩn đã dùng, số thay đổi, các khối thể thức đã định dạng và ghi chú. Không hài lòng? Nhấn **`Ctrl+Z`** một lần để trở về nguyên trạng (Word 2010 trở lên). Với văn bản quan trọng, hãy lưu bản sao trước khi Gọt.
+Sau mỗi lần Gọt, hộp thoại **Kết quả** tóm tắt chuẩn đã dùng, số thay đổi, các khối thể thức đã định dạng và ghi chú. Khi **Theo dõi thay đổi** đang bật (hoặc Word đang bật Track Changes), hộp thoại cũng ghi rõ số revision đã tạo — hãy duyệt **Accept/Reject** trong thẻ **Review** trước khi Gọt tiếp. Không hài lòng? Nhấn **`Ctrl+Z`** một lần để trở về nguyên trạng (Word 2010 trở lên; kể cả khi đang ghi revision). Với văn bản quan trọng, hãy lưu bản sao trước khi Gọt.
 
 Giao diện tiếng Anh: trong Word, nút và hộp thoại tự đổi theo ngôn ngữ bạn chọn lúc cài (hoặc theo ngôn ngữ Windows nếu chưa chọn).
 
@@ -106,6 +112,7 @@ Giao diện tiếng Anh: trong Word, nút và hộp thoại tự đổi theo ng�
 
 - Chỉ dùng cho **Windows + Microsoft Word desktop** (Word 2007–365, 32-bit và 64-bit).
 - **Word 2007** không có `UndoRecord`: các thay đổi vẫn được áp dụng nhưng không gom thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
+- Khi tài liệu đang có thay đổi chưa duyệt (Track Changes), Gọt Chữ dừng và nhắc bạn **Accept/Reject** trong thẻ Review trước khi Gọt tiếp. Tài liệu đang được bảo vệ sẽ báo lỗi như cũ và không bị đổi thiết lập Track Changes.
 - Không xử lý footnote, endnote, hộp văn bản, hình khối, comment, theo dõi thay đổi hay header/footer có sẵn nội dung (trừ việc thêm số trang khi header/footer còn trống); đoạn trong bảng chỉ được sửa ký tự, không áp bố cục.
 - Việc nhận diện chuẩn, tên riêng tiếng Anh và khối thể thức là tự động theo dấu hiệu; với văn bản nhiều tên riêng hoặc trích dẫn phức tạp, hãy dùng **Tùy chọn & Xem trước**.
 - Không tự dựng trang bìa, không vẽ đường kẻ/khung, không dàn lại bảng, không sửa nội dung danh mục tài liệu tham khảo.

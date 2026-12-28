@@ -18,6 +18,7 @@ struct OptionsDialogData
 {
     IDispatch* app = nullptr;
     bool initialSelection = false;
+    bool initialTrackChanges = false;
     bool applyRequested = false;
     StandardId resolvedStandard = StandardId::General;
     bool autoDetected = false;
@@ -26,6 +27,7 @@ struct OptionsDialogData
     bool useSelection = false;
     bool applyTextRules = true;
     bool applyLayoutRules = true;
+    bool trackChanges = false;
 };
 
 void showResultDialog(HINSTANCE hInst, HWND owner, const ResultDialogData& data);

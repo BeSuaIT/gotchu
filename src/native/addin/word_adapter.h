@@ -39,11 +39,15 @@ struct ApplySummary
     std::map<std::wstring, int> layoutCounts;
     std::vector<std::wstring> notes;
     bool undoGrouped = false;
+    bool wroteChanges = false;
+    bool trackRequested = false;
+    bool wordTrackWasOn = false;
+    int revisionCount = 0;
 };
 
 HWND ownerWindow(IDispatch* app);
 std::wstring cleanParagraphText(const std::wstring& raw);
 WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo);
-ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout);
+ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout, bool trackChanges = false);
 
 } // namespace wd

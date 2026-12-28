@@ -23,6 +23,9 @@
           <toggleButton id="btnToggleSelection" label="Chỉ vùng chọn" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Chỉ áp dụng cho vùng chọn"
                         supertip="Bật: các nút Gọt chỉ xử lý vùng đang bôi đen. Tắt: xử lý toàn bộ tài liệu."/>
+          <toggleButton id="btnToggleTrack" label="Theo dõi thay đổi" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
+                        screentip="Ghi thay đổi thành revision của Word (Track Changes)"
+                        supertip="Bật: mọi thay đổi của Gọt Chữ (ký tự và định dạng) được ghi thành revision để bạn duyệt Accept/Reject trong thẻ Review; trạng thái Track Changes của Word được khôi phục như cũ sau khi Gọt. Tắt (mặc định): sửa trực tiếp như bình thường."/>
           <button id="btnOptions" label="Tùy chọn &amp; Xem trước…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Tùy chọn &amp; Xem trước"
                   supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được."/>

@@ -29,6 +29,7 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 - **Three built-in standards** — General rules, Administrative documents under Decree 30/2020/NĐ-CP, and Academic APA 7. Gọt Chữ detects the right standard automatically, or you can pick one yourself.
 - **Changes only what needs changing** — bold, italic, fonts, colours and your content are preserved.
 - **Preview before applying** — see exactly which standard will be used and how the text will look.
+- **Track changes when you need it** — turn on **Track changes** to record every edit (text and formatting) as Word revisions; accept or reject them as usual, and Word's Track Changes state is restored afterwards.
 - **One `Ctrl+Z` to undo** — each run is grouped into a single undo step (Word 2010 and later; Word 2007 does not have Word's UndoRecord feature).
 - **Lightweight, nothing else to install** — native C++, no .NET Framework or Visual C++ Runtime; runs on Word 2007–365 (both 32-bit and 64-bit) and Windows 7 or later.
 - **Completely private** — everything runs on your PC; no document is sent anywhere, no data collection.
@@ -50,6 +51,10 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 | Result — Administrative (Decree 30) | Result — General rules | Result — APA 7 (English UI) |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/result-admin.png" width="260" alt="Result dialog — Administrative (Decree 30)"> | <img src="docs/screenshots/result-general.png" width="260" alt="Result dialog — General rules"> | <img src="docs/screenshots/result-apa-en.png" width="260" alt="Result dialog — APA 7"> |
+
+| Track changes — revisions in Word | Result with tracked revisions |
+| :---: | :---: |
+| <img src="docs/screenshots/word-track.png" width="520" alt="Word showing Gọt Chữ changes as revisions on the Review tab"> | <img src="docs/screenshots/result-track.png" width="260" alt="Result dialog showing the number of recorded revisions"> |
 
 | Installer (Vietnamese) | Installer (English) |
 | :---: | :---: |
@@ -86,13 +91,14 @@ After installation, Gọt Chữ appears in two places in Word:
 | --- | --- |
 | **Quick normalize** | Detects the right standard, then fixes characters, punctuation and layout (for Administrative or APA 7). |
 | **Selection only** | Toggle. On: only paragraphs touched by your selection are processed. Off: the whole document. |
+| **Track changes** | Toggle (on the **Gọt Chữ** tab only; also available in **Options & Preview**; remembered, off by default). On: every Gọt Chữ change (text and formatting) is recorded as Word revisions to accept/reject on the Review tab; Word's Track Changes state is restored afterwards. |
 | **Options & Preview…** | Choose standard, scope and rules; preview the result and the number of changes before clicking **Apply**. |
 | **General rules** | Immediately applies the General rules (characters & punctuation). |
 | **Administrative (Decree 30)** | Immediately applies Decree 30 administrative layout. |
 | **APA 7** | Immediately applies APA 7 academic layout. |
 | **Rules & limits**, **Install guide**, **Report an issue** | Open the documentation or the GitHub issues page. |
 
-After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted and any notes. Not happy with it? Press **`Ctrl+Z`** once to restore everything (Word 2010 and later). For important documents, save a copy before running Gọt Chữ.
+After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted and any notes. When **Track changes** is on (or Word's own Track Changes is on), the dialog also states how many revisions were recorded — review them with **Accept/Reject** on the **Review** tab before running Gọt Chữ again. Not happy with the result? Press **`Ctrl+Z`** once to restore everything (Word 2010 and later; this also works when changes were recorded as revisions). For important documents, save a copy before running Gọt Chữ.
 
 ## Updates & uninstall
 
@@ -104,6 +110,7 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 
 - Only for **Windows + desktop Microsoft Word** (Word 2007–365, 32-bit and 64-bit).
 - **Word 2007** has no `UndoRecord`: changes are still applied, but the run is not grouped into a single undo step — the Result dialog notes this.
+- When the document already contains unaccepted tracked changes, Gọt Chữ stops and asks you to **Accept/Reject** them on the Review tab before running again. Protected documents fail as before without changing their Track Changes setting.
 - Does not process footnotes, endnotes, text boxes, shapes, comments, tracked changes or headers/footers that already have content (except adding a page number when the header/footer is empty); paragraphs inside tables only get character fixes, not layout formatting.
 - Standard detection, English proper-noun detection and layout block detection are heuristic; for documents with many proper nouns or complex quotations, use **Options & Preview**.
 - Does not create cover pages, draw decorative borders, reformat tables or rewrite reference-list content.

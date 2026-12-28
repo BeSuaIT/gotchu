@@ -36,8 +36,24 @@ HINSTANCE g_hInst = nullptr;
 IDispatch* g_app = nullptr;
 IDispatch* g_ribbon = nullptr;
 bool g_useSelection = false;
+bool g_trackChanges = false;
 LONG g_objectCount = 0;
 LONG g_factoryCount = 0;
+
+const wchar_t* kSettingsPath = L"Software\\BeSuaIT\\Gotchu";
+
+bool readBoolSetting(const wchar_t* name)
+{
+    bool found = false;
+    std::wstring value = util::getRegString(HKEY_CURRENT_USER, kSettingsPath, name, 0, &found);
+    if (!found) return false;
+    return value == L"1" || value == L"true" || value == L"TRUE";
+}
+
+void writeBoolSetting(const wchar_t* name, bool value)
+{
+    util::setRegString(HKEY_CURRENT_USER, kSettingsPath, name, value ? L"1" : L"0");
+}
 
 const wchar_t* kRulesUrl = L"https://github.com/BeSuaIT/gotchu/blob/main/docs/QUY-TAC.md";
 const wchar_t* kGuideUrl = L"https://github.com/BeSuaIT/gotchu/blob/main/docs/CAI-DAT.md";
@@ -56,7 +72,7 @@ bool isLargeControl(const std::wstring& id)
 {
     static const wchar_t* const ids[] = {
         L"btnHomeQuick", L"btnHomeSelection", L"btnHomeOptions",
-        L"btnQuick", L"btnToggleSelection", L"btnOptions",
+        L"btnQuick", L"btnToggleSelection", L"btnToggleTrack", L"btnOptions",
         L"btnGeneral", L"btnAdmin", L"btnApa", L"btnRules", L"btnGuide", L"btnIssues"
     };
     for (const wchar_t* x : ids) if (id == x) return true;
@@ -182,7 +198,10 @@ void updateScopeStatus()
     if (!g_app) return;
     try
     {
-        disp::putProp(g_app, L"StatusBar", disp::Var::fromBstr(loc::t(g_useSelection ? L"status.selection" : L"status.document")));
+        const wchar_t* key;
+        if (g_useSelection) key = g_trackChanges ? L"status.selection_track" : L"status.selection";
+        else key = g_trackChanges ? L"status.document_track" : L"status.document";
+        disp::putProp(g_app, L"StatusBar", disp::Var::fromBstr(loc::t(key)));
     }
     catch (...)
     {
@@ -193,6 +212,15 @@ void updateScopeStatus()
 void toggleSelection()
 {
     g_useSelection = !g_useSelection;
+    invalidateRibbon();
+    updateScopeStatus();
+}
+
+void setTrackChanges(bool on)
+{
+    if (g_trackChanges == on) return;
+    g_trackChanges = on;
+    writeBoolSetting(L"TrackChanges", on);
     invalidateRibbon();
     updateScopeStatus();
 }
@@ -220,7 +248,7 @@ void runQuick()
         DetectionResult detection = detect(snapshot.text);
         StandardId resolved = detection.standard;
         bool layout = resolved != StandardId::General;
-        wd::ApplySummary summary = wd::apply(g_app, useSelection, resolved, true, layout);
+        wd::ApplySummary summary = wd::apply(g_app, useSelection, resolved, true, layout, g_trackChanges);
         showResult(owner, resolved, true, &detection, summary, useSelection);
     }
     catch (const AppError& ex) { showErrorBox(owner, ex.wideMessage); }
@@ -235,7 +263,7 @@ void runPreset(StandardId standard)
     {
         bool useSelection = g_useSelection;
         bool layout = standard != StandardId::General;
-        wd::ApplySummary summary = wd::apply(g_app, useSelection, standard, true, layout);
+        wd::ApplySummary summary = wd::apply(g_app, useSelection, standard, true, layout, g_trackChanges);
         showResult(owner, standard, false, nullptr, summary, useSelection);
     }
     catch (const AppError& ex) { showErrorBox(owner, ex.wideMessage); }
@@ -254,20 +282,29 @@ void showOptions()
     OptionsDialogData data;
     data.app = g_app;
     data.initialSelection = g_useSelection;
+    data.initialTrackChanges = g_trackChanges;
     if (!showOptionsDialog(g_hInst, owner, data)) return;
     if (!data.applyRequested) return;
 
-    // Đồng bộ nút “Chỉ vùng chọn” trên ribbon với phạm vi vừa chọn trong hộp thoại.
+    // Đồng bộ nút “Chỉ vùng chọn” và “Theo dõi thay đổi” trên ribbon với lựa chọn trong hộp thoại.
     if (g_useSelection != data.useSelection)
     {
         g_useSelection = data.useSelection;
         invalidateRibbon();
+        updateScopeStatus();
+    }
+    if (g_trackChanges != data.trackChanges)
+    {
+        g_trackChanges = data.trackChanges;
+        writeBoolSetting(L"TrackChanges", g_trackChanges);
+        invalidateRibbon();
+        updateScopeStatus();
     }
     g_useSelection = data.useSelection;
     HWND applyOwner = wd::ownerWindow(g_app);
     try
     {
-        wd::ApplySummary summary = wd::apply(g_app, data.useSelection, data.resolvedStandard, data.applyTextRules, data.applyLayoutRules);
+        wd::ApplySummary summary = wd::apply(g_app, data.useSelection, data.resolvedStandard, data.applyTextRules, data.applyLayoutRules, data.trackChanges);
         showResult(applyOwner, data.resolvedStandard, data.autoDetected, data.hasDetection ? &data.detection : nullptr, summary, data.useSelection);
     }
     catch (const AppError& ex) { showErrorBox(applyOwner, ex.wideMessage); }
@@ -388,7 +425,9 @@ public:
             case 2: // GetPressed(IRibbonControl) -> bool
             {
                 std::wstring id = (params && params->cArgs >= 1) ? controlId(disp::asDispatch(params->rgvarg[0])) : L"";
-                bool pressed = (id == L"btnToggleSelection" || id == L"btnHomeSelection") ? g_useSelection : false;
+                bool pressed = false;
+                if (id == L"btnToggleSelection" || id == L"btnHomeSelection") pressed = g_useSelection;
+                else if (id == L"btnToggleTrack") pressed = g_trackChanges;
                 if (result) { result->vt = VT_BOOL; result->boolVal = pressed ? VARIANT_TRUE : VARIANT_FALSE; }
                 return S_OK;
             }
@@ -435,6 +474,10 @@ public:
                         invalidateRibbon();
                         updateScopeStatus();
                     }
+                    else if (id == L"btnToggleTrack")
+                    {
+                        setTrackChanges(pressed);
+                    }
                 }
                 return S_OK;
             }
@@ -459,6 +502,7 @@ public:
         (void)AddInInst;
         (void)custom;
         loc::applyFromRegistry();
+        g_trackChanges = readBoolSetting(L"TrackChanges");
         if (Application) Application->AddRef();
         if (g_app) g_app->Release();
         g_app = Application;
@@ -491,6 +535,7 @@ public:
         try
         {
             loc::applyFromRegistry();
+            g_trackChanges = readBoolSetting(L"TrackChanges");
             std::wstring xml = loadRibbonXml(loc::isEn() ? 1 : 0);
             *ribbonXml = SysAllocStringLen(xml.c_str(), (UINT)xml.size());
             return S_OK;

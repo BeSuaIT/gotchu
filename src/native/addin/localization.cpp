@@ -27,6 +27,8 @@ const Entry kEntries[] = {
     { L"scope.selection", L"vùng chọn", L"selection" },
     { L"status.selection", L"Gọt Chữ: chỉ áp dụng cho vùng chọn", L"Gọt Chữ: selection only" },
     { L"status.document", L"Gọt Chữ: áp dụng cho toàn bộ tài liệu", L"Gọt Chữ: whole document" },
+    { L"status.selection_track", L"Gọt Chữ: chỉ áp dụng cho vùng chọn · Theo dõi thay đổi: bật", L"Gọt Chữ: selection only · Track changes: on" },
+    { L"status.document_track", L"Gọt Chữ: áp dụng cho toàn bộ tài liệu · Theo dõi thay đổi: bật", L"Gọt Chữ: whole document · Track changes: on" },
 
     // --- lỗi ---
     { L"err.browser_open", L"Không mở được trình duyệt: {0}", L"Could not open the browser: {0}" },
@@ -40,11 +42,13 @@ const Entry kEntries[] = {
     { L"err.position", L"Không xác định được vị trí ký tự cần sửa trong Word. Gọt Chữ chưa thay đổi tài liệu của bạn.", L"Could not locate the exact characters to edit in Word. Gọt Chữ has not changed your document." },
     { L"err.position_mismatch", L"Không xác định được đúng vị trí ký tự cần sửa trong đoạn văn (có thể do field, content control hoặc theo dõi thay đổi). Gọt Chữ chưa thay đổi tài liệu của bạn.", L"Could not verify the exact character positions in a paragraph (possibly due to fields, content controls or tracked changes). Gọt Chữ has not changed your document." },
     { L"err.apply_generic", L"Không thể áp dụng thay đổi vào tài liệu. Tài liệu có thể đang được bảo vệ, chỉ đọc hoặc có nội dung đặc biệt. Chi tiết: {0}", L"Could not apply the changes to the document. The document may be protected, read-only or contain special content. Details: {0}" },
+    { L"err.pending_revisions", L"Tài liệu đang có thay đổi chưa được duyệt (Track Changes). Hãy duyệt (Accept) hoặc từ chối (Reject) các thay đổi đó trong thẻ Review trước khi Gọt tiếp.", L"This document has unaccepted tracked changes. Accept or reject them on the Review tab before running Gọt Chữ again." },
 
     // --- ghi chú của WordAdapter ---
     { L"note.header_footer_present", L"Header/footer đang có nội dung nên Gọt Chữ giữ nguyên, không tự thêm số trang để tránh trùng hoặc ghi đè.", L"The document already has header/footer content, so Gọt Chữ leaves it unchanged and does not add a page number to avoid duplicates or overwriting." },
     { L"note.multi_section", L"Tài liệu có nhiều section: Gọt Chữ áp dụng khổ giấy/lề cho mọi section nhưng giữ nguyên header/footer hiện có và không tự thêm số trang.", L"This document has multiple sections: Gọt Chữ applies page size/margins to every section but keeps existing headers/footers and does not add page numbers." },
     { L"note.selection_layout", L"Bạn đang áp dụng cho vùng chọn: khổ giấy, lề và số trang không bị thay đổi; chỉ đoạn được chọn được định dạng.", L"You are applying to the selection: page size, margins and page numbers are unchanged; only the selected paragraphs are formatted." },
+    { L"note.track_no_revisions", L"Đã bật Theo dõi thay đổi nhưng Word không ghi nhận revision nào (có thể lần Gọt chỉ đổi thiết lập trang hoặc định dạng mà Word không theo dõi).", L"Track Changes was enabled but Word recorded no revisions (the run may only have changed page setup or formatting that Word does not track)." },
 
     // --- nhãn đếm ---
     { L"count.dash", L"gạch dài → gạch ngắn", L"long dash → short hyphen" },
@@ -71,6 +75,12 @@ const Entry kEntries[] = {
     { L"result.section_notes", L"GHI CHÚ", L"NOTES" },
     { L"result.general_note", L"Ghi chú chung: chỉ ký tự đích được thay đổi; định dạng xung quanh (in đậm/nghiêng/cỡ chữ/màu) được giữ nguyên. Không xử lý footnote, endnote, hộp văn bản, shape, comment hay tracked changes.", L"Note: only the target characters are changed; surrounding formatting (bold/italic/size/colour) is preserved. Footnotes, endnotes, text boxes, shapes, comments and tracked changes are not processed." },
     { L"result.one_note", L"  • {0}", L"  • {0}" },
+    { L"result.section_track", L"THEO DÕI THAY ĐỔI (TRACK CHANGES)", L"TRACK CHANGES" },
+    { L"result.track_recorded", L"  → Đã ghi {0} thay đổi thành revision của Word. Duyệt trong thẻ Review (Accept/Reject từng chỗ); trạng thái Track Changes đã được khôi phục như trước khi Gọt.", L"  → Recorded {0} changes as Word revisions. Review them on the Review tab (Accept/Reject); Track Changes has been restored to its previous state." },
+    { L"result.track_word_was_on", L"  → Word đang bật Track Changes nên {0} thay đổi được ghi thành revision; duyệt trong thẻ Review.", L"  → Word's Track Changes was on, so {0} changes were recorded as revisions; review them on the Review tab." },
+    { L"result.undo_grouped_tracked", L"Đã ghi thay đổi thành revision — duyệt trong thẻ Review. Ctrl+Z hoàn tác toàn bộ lần Gọt này.", L"Changes were recorded as revisions — review them on the Review tab. Press Ctrl+Z to undo this entire run." },
+    { L"result.undo_not_grouped_tracked", L"Đã ghi thay đổi thành revision — duyệt trong thẻ Review. Lưu ý: lần Gọt này chưa gom được vào một bước hoàn tác.", L"Changes were recorded as revisions — review them on the Review tab. Note: this run could not be grouped into a single undo step." },
+    { L"result.nothing_written", L"Không có thay đổi nào được ghi vào tài liệu.", L"No changes were written to the document." },
 
     // --- hộp thoại tùy chọn ---
     { L"options.window_title", L"Gọt Chữ — Tùy chọn & Xem trước", L"Gọt Chữ — Options & Preview" },
@@ -87,6 +97,8 @@ const Entry kEntries[] = {
     { L"options.what_label", L"LÀM GÌ?", L"WHAT TO DO" },
     { L"options.check_text", L"Sửa ký tự & dấu câu", L"Fix characters & punctuation" },
     { L"options.check_layout", L"Áp dụng thể thức trình bày (NĐ 30 / APA 7)", L"Apply layout formatting (Decree 30 / APA 7)" },
+    { L"options.check_track", L"Theo dõi thay đổi (Track Changes)", L"Track changes (record as revisions)" },
+    { L"options.track_hint", L"Bật: ghi thay đổi thành revision của Word để duyệt Accept/Reject trong thẻ Review; trạng thái Track Changes được khôi phục sau khi Gọt.", L"On: record changes as Word revisions to accept/reject on the Review tab; Track Changes is restored afterwards." },
     { L"options.info_label", L"CHUẨN NÀY LÀM GÌ?", L"WHAT THIS STANDARD DOES" },
     { L"options.auto.line1", L"Tự động nhận diện theo dấu hiệu trong văn bản (có thể chọn tay nếu muốn):", L"Auto-detects from signals in the text (you can also pick a standard manually):" },
     { L"options.auto.admin", L"• Hành chính / hồ sơ dự án: Quốc hiệu, “Số:”, “Kính gửi:”, “Nơi nhận:”, tên loại văn bản…", L"• Administrative / project documents: national header, “Số:”, “Kính gửi:”, “Nơi nhận:”, document type…" },
@@ -107,6 +119,7 @@ const Entry kEntries[] = {
     { L"preview.standard_auto", L"Chuẩn áp dụng: {0} (tự động nhận diện)", L"Standard: {0} (auto-detected)" },
     { L"preview.standard_manual", L"Chuẩn áp dụng: {0} (chọn tay)", L"Standard: {0} (manual)" },
     { L"preview.scope", L"Phạm vi: {0} · {1} đoạn.", L"Scope: {0} · {1} paragraphs." },
+    { L"preview.track_on", L"Theo dõi thay đổi: BẬT — các thay đổi sẽ được ghi thành revision của Word để duyệt Accept/Reject.", L"Track changes: ON — changes will be recorded as Word revisions for Accept/Reject review." },
     { L"preview.signals", L"Dấu hiệu: {0}.", L"Signals: {0}." },
     { L"preview.no_signals", L"Dấu hiệu: không có dấu hiệu hành chính/học thuật rõ ràng — dùng Quy định chung.", L"Signals: no clear administrative or academic signals — using General rules." },
     { L"preview.text_prefix", L"Ký tự & dấu câu: ", L"Characters & punctuation: " },
@@ -306,7 +319,8 @@ std::wstring noteText(const std::wstring& vietnameseNote)
         { L"Các khối không nhận diện được (ví dụ trích yếu không bắt đầu bằng “Về việc”) giữ kiểu thân bài.", nullptr, L"Unrecognised blocks (for example a summary not starting with “Về việc”) keep body formatting." },
         { L"Trang bìa, phân cấp tiêu đề, bảng, hình và nội dung danh mục tài liệu tham khảo không được tự động dàn trang.", nullptr, L"Title pages, heading levels, tables, figures and reference-list content are not reformatted automatically." },
         { L"Đoạn đã canh giữa hoặc in đậm được coi là tiêu đề và giữ nguyên canh lề/thụt dòng hiện có.", nullptr, L"Centred or bold paragraphs are treated as headings and keep their existing alignment/indentation." },
-        { L"Mục “Tài liệu tham khảo” / “References” được nhận diện theo đúng tên mục; các mục sau đó được thụt treo đến khi gặp “Phụ lục” / “Appendix”.", nullptr, L"The “Tài liệu tham khảo” / “References” heading is matched by name; following entries get a hanging indent until “Phụ lục” / “Appendix”." }
+        { L"Mục “Tài liệu tham khảo” / “References” được nhận diện theo đúng tên mục; các mục sau đó được thụt treo đến khi gặp “Phụ lục” / “Appendix”.", nullptr, L"The “Tài liệu tham khảo” / “References” heading is matched by name; following entries get a hanging indent until “Phụ lục” / “Appendix”." },
+        { L"Đã bật Theo dõi thay đổi nhưng Word không ghi nhận revision nào (có thể lần Gọt chỉ đổi thiết lập trang hoặc định dạng mà Word không theo dõi).", nullptr, L"Track Changes was enabled but Word recorded no revisions (the run may only have changed page setup or formatting that Word does not track)." }
     };
     for (size_t i = 0; i < _countof(map); i++)
         if (vietnameseNote == map[i].key) return map[i].en;
