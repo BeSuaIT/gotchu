@@ -394,14 +394,15 @@ void runProfile(const Profile& profile, bool updateRuntime)
         DetectionResult detection;
         if (!profileStandardId(p, resolved))
         {
-            wd::WordSnapshot snapshot = wd::readSnapshot(g_app, useSelection, false, skip);
+            wd::WordSnapshot snapshot = wd::readSnapshot(g_app, useSelection, false, skip, p.fixHeadersFooters);
             detection = detect(snapshot.processableText);
             resolved = detection.standard;
             autoDetect = true;
         }
         bool layout = p.applyLayout && (resolved == StandardId::Admin || resolved == StandardId::Apa);
         if (!p.fixText && !layout) throw AppError(loc::t(L"err.no_action"));
-        wd::ApplySummary summary = wd::apply(g_app, useSelection, resolved, p.fixText, layout, g_trackChanges, skip, g_protectedTerms, p.rules);
+        wd::ApplySummary summary = wd::apply(g_app, useSelection, resolved, p.fixText, layout, g_trackChanges, skip, g_protectedTerms,
+                                             p.rules, p.fixHeadersFooters);
         showResult(owner, resolved, autoDetect, autoDetect ? &detection : nullptr, summary, useSelection);
     }
     catch (const AppError& ex) { showErrorBox(owner, ex.wideMessage); }
@@ -423,7 +424,7 @@ void runPreset(StandardId standard)
         bool useSelection = g_useSelection;
         bool layout = standard != StandardId::General;
         wd::ApplySummary summary = wd::apply(g_app, useSelection, standard, true, layout, g_trackChanges, currentSkipOptions(), g_protectedTerms,
-                                             g_currentProfile.rules);
+                                             g_currentProfile.rules, g_currentProfile.fixHeadersFooters);
         showResult(owner, standard, false, nullptr, summary, useSelection);
     }
     catch (const AppError& ex) { showErrorBox(owner, ex.wideMessage); }
@@ -444,6 +445,7 @@ void showOptions()
     data.initialStandardChoice = (int)g_currentProfile.standard;
     data.initialFixText = g_currentProfile.fixText;
     data.initialApplyLayout = g_currentProfile.applyLayout;
+    data.initialFixHeadersFooters = g_currentProfile.fixHeadersFooters;
     data.initialRules = g_currentProfile.rules;
     data.initialSelection = g_useSelection;
     data.initialTrackChanges = g_trackChanges;
@@ -508,6 +510,7 @@ void showOptions()
     applied.applyLayout = data.applyLayoutRules;
     applied.skipYellow = data.skipYellow;
     applied.skipBookmark = data.skipBookmark;
+    applied.fixHeadersFooters = data.fixHeadersFooters;
     applied.rules = data.rules;
     applyRuntimeProfile(applied);
     if (g_trackChanges != data.trackChanges)
@@ -521,7 +524,7 @@ void showOptions()
     try
     {
         wd::ApplySummary summary = wd::apply(g_app, data.useSelection, data.resolvedStandard, data.applyTextRules, data.applyLayoutRules,
-                                             data.trackChanges, currentSkipOptions(), g_protectedTerms, data.rules);
+                                             data.trackChanges, currentSkipOptions(), g_protectedTerms, data.rules, data.fixHeadersFooters);
         showResult(applyOwner, data.resolvedStandard, data.autoDetected, data.hasDetection ? &data.detection : nullptr, summary, data.useSelection);
     }
     catch (const AppError& ex) { showErrorBox(applyOwner, ex.wideMessage); }

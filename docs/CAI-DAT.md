@@ -17,8 +17,8 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 
 ### 2.1. Bộ cài `Gotchu-Setup-<version>.exe` (khuyên dùng)
 
-1. Tải `Gotchu-Setup-2.5.0.exe` (và tệp `Gotchu-Setup-2.5.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
-2. Chạy `Gotchu-Setup-2.5.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
+1. Tải `Gotchu-Setup-2.6.0.exe` (và tệp `Gotchu-Setup-2.6.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
+2. Chạy `Gotchu-Setup-2.6.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
    - Bộ cài **chưa được ký số code-signing**, nên Windows SmartScreen có thể hiện cảnh báo. Chọn **More info → Run anyway** nếu bạn tải tệp từ trang Releases chính thức.
    - Có thể đối chiếu mã SHA-256 với nội dung tệp `.sha256` trước khi chạy.
 3. Ở góc trên bên phải bộ cài, chọn ngôn ngữ giao diện **Tiếng Việt** hoặc **English**. Lựa chọn này áp dụng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (lưu trong registry, xem mục 2.4).
@@ -39,13 +39,13 @@ Khi mở, bộ cài tự kiểm tra bản phát hành mới nhất trên GitHub 
 
 ### 2.2. Cài bằng script (dự phòng)
 
-Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.5.0-win.zip` (cũng có trong Releases):
+Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.6.0-win.zip` (cũng có trong Releases):
 
 1. Giải nén vào một thư mục bất kỳ, ví dụ `C:\Gotchu`. Trong thư mục có:
 
    ```text
-   Gotchu-Setup-2.5.0.exe
-   Gotchu-Setup-2.5.0.exe.sha256
+   Gotchu-Setup-2.6.0.exe
+   Gotchu-Setup-2.6.0.exe.sha256
    Gotchu.AddIn.x86.dll
    Gotchu.AddIn.x64.dll
    install.ps1
@@ -87,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
   - `src\native\core` (logique thuần C++: Normalizer, Diff, Detector, FormatPlanner),
   - `src\native\addin` + `src\native\common` → `dist\Gotchu.AddIn.x86.dll` (32-bit) và `dist\Gotchu.AddIn.x64.dll` (64-bit),
   - `src\native\tests` → `dist\Gotchu.Tests.exe`.
-- `test.ps1` chạy 47 kiểm thử lõi native (không cần Word).
+- `test.ps1` chạy 55 kiểm thử lõi native (không cần Word).
 - `install.ps1` sao chép DLL vào `%LOCALAPPDATA%\Gotchu\` và đăng ký COM cho cả hai view registry.
 - Muốn tạo bộ cài: `powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1` → `dist\Gotchu-Setup-<version>.exe` + `.sha256`.
 - Muốn đóng gói đầy đủ: `powershell -ExecutionPolicy Bypass -File scripts\package.ps1` → `dist\Gotchu-Setup-<version>.exe`, `.sha256` và `dist\Gotchu-<version>-win.zip`.
@@ -116,7 +116,7 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
 
 HKCU\Software\BeSuaIT\Gotchu
     Language            = vi | en          (ngôn ngữ giao diện add-in; thiếu khóa thì theo ngôn ngữ Windows)
-    InstalledVersion    = 2.5.0
+    InstalledVersion    = 2.6.0
     TrackChanges        = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; thiếu khóa = tắt)
     SkipYellowHighlight = 0 | 1             (tùy chọn “Bỏ qua đoạn tô nền vàng” của thiết lập hiện tại — đồng bộ từ presets.txt; thiếu khóa = bật)
     SkipBookmark        = 0 | 1             (tùy chọn “Bỏ qua đoạn có bookmark gotchu_skip” của thiết lập hiện tại; thiếu khóa = bật)
@@ -136,7 +136,7 @@ Tệp trên đĩa:
 %LOCALAPPDATA%\Gotchu\presets.txt             # Thiết lập mặc định [default] và các preset [preset] (UTF-8; chỉ lưu trên máy)
 ```
 
-Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.5.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
+Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.6.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
 
 ### 2.5. Kiểm tra sau khi cài
 
@@ -184,7 +184,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - Nếu không có mạng hoặc GitHub không phản hồi, bộ cài bỏ qua và vẫn dùng bình thường.
 - Nếu cả WinHTTP lẫn TLS nội bộ đều thất bại, thông báo lỗi hiển thị nội dung + mã của cả hai (ví dụ lỗi TLS/SSL 12175 kèm gợi ý KB3140245, hoặc lỗi chứng chỉ/kết nối cụ thể).
 
-> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.5.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
+> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.6.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
 
 ### 3.2. Cập nhật thủ công
 
@@ -206,7 +206,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 | Bộ cài báo “Không kiểm tra được cập nhật…” | Không có mạng, GitHub API bị chặn/giới hạn tần suất, proxy, đồng hồ hệ thống sai, hoặc cả WinHTTP lẫn TLS nội bộ đều lỗi | Bộ cài đã tự thử lại bằng TLS nội bộ (mbedTLS + CA nhúng) khi WinHTTP lỗi TLS, nên lỗi 12175 trên Windows 7 cũ **không còn chặn tự cập nhật**. Nếu vẫn lỗi, thông báo hiển thị rõ nội dung + mã của cả hai lần thử (ví dụ “Không kết nối được tới máy chủ (mã lỗi 12029)”, “Chứng chỉ bảo mật của máy chủ không hợp lệ…”, “HTTP 403… — thông báo từ GitHub”). Kiểm tra mạng/proxy và đồng hồ hệ thống; có thể tải bộ cài mới thủ công từ Releases. Có thể trỏ tới nguồn cập nhật khác bằng biến môi trường `GOTCHU_UPDATE_FEED` (URL trả JSON cùng định dạng GitHub Releases API). |
 | Cập nhật tải về nhưng không mở bộ cài mới | Chính sách chặn tiến trình/thư mục tạm | Mở thủ công tệp `Gotchu-Setup-<version-mới>.exe` nằm cạnh bộ cài cũ (hoặc trong `%TEMP%\Gotchu\Updates`). |
 | Word 2007: bấm `Ctrl+Z` không hoàn tác cả lần Gọt trong một bước | Word 2007 không có đối tượng `UndoRecord` (chỉ có từ Word 2010) | Đây là giới hạn của Word 2007. Add-in vẫn hoạt động; hộp thoại Kết quả hiển thị ghi chú “chưa gom được vào một bước hoàn tác”. Nên lưu bản sao trước khi Gọt; có thể hoàn tác thủ công. |
-| Không đổi được khổ giấy/lề hoặc không thấy số trang | Header/footer đang có nội dung; tài liệu nhiều section; hoặc đang ở chế độ chỉ vùng chọn | Đọc mục **GHI CHÚ** trong hộp thoại kết quả. Gọt Chữ cố ý giữ nguyên header/footer có sẵn và không tự thêm số trang khi tài liệu nhiều section. |
+| Không đổi được khổ giấy/lề hoặc không thấy số trang | Header/footer đang có nội dung; tài liệu nhiều section; hoặc đang ở chế độ chỉ vùng chọn | Đọc mục **GHI CHÚ** trong hộp thoại kết quả. Gọt Chữ cố ý giữ nguyên bố cục header/footer có sẵn và không tự thêm số trang khi tài liệu nhiều section (chỉ sửa ký tự trong header/footer nếu bật tùy chọn “Sửa chữ trong đầu/chân trang có sẵn”). |
 | Báo lỗi “Tài liệu đang có thay đổi chưa được duyệt (Track Changes)…” | Tài liệu đang có revision chưa duyệt — của lần Gọt trước (khi bật **Theo dõi thay đổi**) hoặc của chính Word | Mở thẻ **Review**, dùng **Accept/Reject** cho hết các thay đổi (hoặc **Accept All / Reject All**) rồi chạy Gọt lại. Gọt Chữ dừng trước khi sửa để không chồng revision lên nhau. |
 | Bật **Theo dõi thay đổi** nhưng không thấy revision / không đổi được thiết lập | Tài liệu đang được bảo vệ (Protect Document), hoặc lần Gọt chỉ đổi thiết lập trang/định dạng mà Word không ghi nhận | Gỡ bảo vệ tài liệu (**Review → Restrict Editing → Stop Protection**) rồi thử lại. Tài liệu bảo vệ sẽ báo lỗi như cũ và không bị đổi Track Changes. Đọc mục **GHI CHÚ** trong hộp thoại Kết quả. |
 | Word báo “Bad bookmark name” khi đặt bookmark `gotchu-skip` | Word không cho phép dấu gạch nối `-` trong tên bookmark (chỉ chữ, số, dấu gạch dưới) | Đặt tên bookmark là **`gotchu_skip`** (gạch dưới). Gọt Chữ cũng nhận `gotchu-skip` nếu tài liệu đã có sẵn bookmark đó. |
@@ -247,7 +247,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
   - `setup\` — bộ cài native: `setup_ui.cpp` (giao diện + luồng cập nhật), `installer.cpp` (cài/gỡ registry 2 view), `update.cpp` (WinHTTP + JSON + SHA-256 + helper thay thế), `tls_client.cpp` (HTTPS dự phòng bằng mbedTLS + CA nhúng), `setup_strings.cpp`, `setup.rc`, `setup.manifest`, `resources\cacert.pem`.
   - `third_party\mbedtls\` — mbedTLS 2.28.8 (giấy phép Apache-2.0/GPL-2.0-or-later, dùng Apache-2.0) cho TLS nội bộ của bộ cài; không liên quan add-in.
   - `common\` — tiện ích dùng chung (`util.cpp`, `ui.cpp`).
-  - `tests\tests.cpp` — 47 kiểm thử lõi native.
+  - `tests\tests.cpp` — 55 kiểm thử lõi native.
   - `version.h` — phiên bản dùng chung.
 - Khi thêm tệp `.cpp` mới trong `core\`, `addin\` hoặc `setup\`, cập nhật danh sách nguồn trong `scripts\build.ps1` / `scripts\build-setup.ps1`.
 - Khi sửa `ribbon.xml` / `ribbon.en.xml` (đặt trong `src\native\addin\resources\`), giữ namespace `http://schemas.microsoft.com/office/2006/01/customui` và cơ chế `loadImage="LoadImage"` + `image="icon-32.png"` để tương thích **cả Word 2007 lẫn 2010–365**; giữ đúng tên callback trong `addin.cpp` (`OnRibbonLoaded`, `GetPressed`, `LoadImage`, `OnAction`, `OnToggle`) và giữ nguyên `id` giữa hai ngôn ngữ.

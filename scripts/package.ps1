@@ -88,6 +88,10 @@ LƯU Ý AN TOÀN
   (...) → …, V08 thống nhất gạch đầu dòng •, ▪, + thành -, V09 vị trí dấu thanh kiểu cũ (hoà, thuỷ, khoẻ)
   / kiểu mới (hòa, thủy, khỏe), V10 ngày tháng NĐ 30 (ngày 5 tháng 1 năm 2026 → ngày 05 tháng 01 năm 2026).
   Chỉ bật khi bạn thực sự muốn; quy tắc đang bật được lưu cùng preset/mặc định.
+- Vùng mở rộng: khi "Sửa ký tự & dấu câu" bật, Gọt Chữ sửa cả ký tự/dấu câu trong footnote, endnote và
+  hộp chữ/hình khối (kể cả text box trong nhóm) — chỉ sửa ký tự, không áp thể thức. Với header/footer đã có
+  nội dung, bật ô "Sửa chữ trong đầu/chân trang có sẵn" (mặc định tắt) để chỉ sửa chữ, giữ nguyên bố cục.
+  Khi chọn "Chỉ vùng chọn" thì chỉ xử lý đoạn được chọn trong bài chính.
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 

@@ -353,6 +353,19 @@ std::wstring classifyHunkRules(const std::wstring& oldText, const std::wstring& 
     return out;
 }
 
+// Ký hiệu ẩn (footnote/endnote ref, neo hình) do word_adapter chèn để giữ toạ độ 1:1 với Word:
+// chỉ dùng cho tính toán/diff, khi hiển thị (preview/details/báo cáo) thì bỏ đi.
+const wchar_t kHiddenMarkerChar = 0xFFFC;
+
+std::wstring stripHiddenMarkers(const std::wstring& s)
+{
+    if (s.find(kHiddenMarkerChar) == std::wstring::npos) return s;
+    std::wstring out;
+    out.reserve(s.size());
+    for (wchar_t c : s) if (c != kHiddenMarkerChar) out.push_back(c);
+    return out;
+}
+
 // Trong Chi tiết thay đổi: chuỗi chỉ gồm space/tab được hiển thị trực quan
 // (space → '·', tab → '→') để người dùng thấy rõ khoảng trắng bị bỏ/thêm.
 std::wstring visualizeWhitespace(const std::wstring& s)
@@ -543,6 +556,25 @@ void showInfo(HWND owner, const std::wstring& message)
     MessageBoxW(owner, message.c_str(), L"Gọt Chữ", MB_OK | MB_ICONINFORMATION);
 }
 
+std::wstring originLabel(const wd::ParagraphSnapshot& p)
+{
+    std::wstring idx = std::to_wstring(p.originIndex);
+    switch (p.origin)
+    {
+    case wd::ParagraphOrigin::Footnote: return loc::f(L"origin.footnote", { idx });
+    case wd::ParagraphOrigin::Endnote: return loc::f(L"origin.endnote", { idx });
+    case wd::ParagraphOrigin::TextBox: return loc::f(L"origin.textbox", { idx });
+    case wd::ParagraphOrigin::Header:
+        return loc::f(p.originSlot == 2 ? L"origin.header.first" : (p.originSlot == 3 ? L"origin.header.even" : L"origin.header"),
+                      { idx });
+    case wd::ParagraphOrigin::Footer:
+        return loc::f(p.originSlot == 2 ? L"origin.footer.first" : (p.originSlot == 3 ? L"origin.footer.even" : L"origin.footer"),
+                      { idx });
+    default:
+        return idx;
+    }
+}
+
 // ======================================================================
 // Result dialog
 // ======================================================================
@@ -588,6 +620,21 @@ std::wstring buildResultSummary(const ResultDialogData& d)
             line(loc::f(L"result.replaced", { std::to_wstring(s.replacements), std::to_wstring(s.changedParagraphs), std::to_wstring(s.processedParagraphs) }));
     }
     line(L"");
+
+    if (s.footnoteParagraphs > 0 || s.endnoteParagraphs > 0 || s.textBoxParagraphs > 0 ||
+        s.headerFooterParagraphs > 0 || s.extraSkippedParagraphs > 0)
+    {
+        line(loc::t(L"result.section_extras"));
+        auto appendExtra = [&line](int value, const wchar_t* key) {
+            if (value > 0) line(L"  • " + loc::f(key, { std::to_wstring(value) }));
+        };
+        appendExtra(s.footnoteParagraphs, L"extras.part.footnote");
+        appendExtra(s.endnoteParagraphs, L"extras.part.endnote");
+        appendExtra(s.textBoxParagraphs, L"extras.part.textbox");
+        appendExtra(s.headerFooterParagraphs, L"extras.part.headerfooter");
+        appendExtra(s.extraSkippedParagraphs, L"extras.part.skipped");
+        line(L"");
+    }
 
     if (s.layoutApplied && s.hasLayoutStandard)
     {
@@ -997,6 +1044,7 @@ Profile readProfileFromControls(HWND dlg)
     p.applyLayout = (p.standard == StandardChoice::General) ? true : isChecked(dlg, IDC_CHK_LAYOUT);
     p.skipYellow = isChecked(dlg, IDC_CHK_SKIP_YELLOW);
     p.skipBookmark = isChecked(dlg, IDC_CHK_SKIP_BOOKMARK);
+    p.fixHeadersFooters = isChecked(dlg, IDC_CHK_HEADERS_FOOTERS);
     p.rules = readRulesFromControls(dlg);
     return p;
 }
@@ -1016,6 +1064,7 @@ void loadProfileIntoControls(HWND dlg, OptionsState* state, const Profile& profi
     SendMessageW(GetDlgItem(dlg, IDC_CHK_LAYOUT), BM_SETCHECK, layoutChecked ? BST_CHECKED : BST_UNCHECKED, 0);
     SendMessageW(GetDlgItem(dlg, IDC_CHK_SKIP_YELLOW), BM_SETCHECK, profile.skipYellow ? BST_CHECKED : BST_UNCHECKED, 0);
     SendMessageW(GetDlgItem(dlg, IDC_CHK_SKIP_BOOKMARK), BM_SETCHECK, profile.skipBookmark ? BST_CHECKED : BST_UNCHECKED, 0);
+    SendMessageW(GetDlgItem(dlg, IDC_CHK_HEADERS_FOOTERS), BM_SETCHECK, profile.fixHeadersFooters ? BST_CHECKED : BST_UNCHECKED, 0);
     loadRulesIntoControls(dlg, profile.rules);
     state->updatingPreset = prev;
 }
@@ -1191,8 +1240,9 @@ void runPreview(HWND dlg, OptionsState* state)
         skip.bookmark = isChecked(dlg, IDC_CHK_SKIP_BOOKMARK);
         std::vector<std::wstring> terms = parseProtectedTerms(ui::getText(dlg, IDC_PROTECTED_EDIT));
         RuleOptions rules = readRulesFromControls(dlg);
+        bool fixHeaders = isChecked(dlg, IDC_CHK_HEADERS_FOOTERS);
 
-        wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, true, skip);
+        wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, true, skip, fixHeaders);
         if (snapshot.paragraphs.empty())
         {
             showInfo(dlg, loc::t(L"options.err_no_paragraphs"));
@@ -1229,7 +1279,8 @@ void runPreview(HWND dlg, OptionsState* state)
         int detailIndex = 0;
         int totalChanges = 0;
 
-        auto appendStyled = [&richText, &ranges](const std::wstring& s, int kind) {
+        auto appendStyled = [&richText, &ranges](const std::wstring& raw, int kind) {
+            std::wstring s = stripHiddenMarkers(raw);
             if (s.empty()) return;
             if (kind != 0)
             {
@@ -1242,74 +1293,92 @@ void runPreview(HWND dlg, OptionsState* state)
             richText += s;
         };
 
-        // Xem trước từng đoạn: đoạn bị bỏ qua / khi tắt sửa ký tự giữ nguyên;
+        // Xem trước từng đoạn (bài chính + vùng mở rộng): đoạn bị bỏ qua / khi tắt sửa ký tự giữ nguyên;
         // đoạn khác áp dụng từ điển bảo vệ, tô đỏ phần bỏ (gạch ngang) và xanh phần thêm.
-        for (size_t pi = 0; pi < snapshot.paragraphs.size(); pi++)
+        bool firstParagraph = true;
+        auto processOne = [&](const wd::ParagraphSnapshot& p, const std::wstring& headingLabel, bool storeParaNorm, size_t bodyIndex)
         {
-            const wd::ParagraphSnapshot& p = snapshot.paragraphs[pi];
-            if (pi > 0)
+            if (!firstParagraph)
             {
                 richText.push_back(L'\r');
                 finalText.push_back(L'\n');
             }
+            firstParagraph = false;
+
+            std::wstring normText;
             if (!textOn || p.skipped)
             {
-                paraNorm[pi] = p.text;
+                normText = p.text;
                 appendStyled(p.text, 0);
-                finalText += p.text;
-                continue;
+                finalText += stripHiddenMarkers(p.text);
             }
-
-            NormalizeResult nr = normalizeText(p.text, resolved, terms, rules);
-            paraNorm[pi] = nr.text;
-            finalText += nr.text;
-            std::vector<Hunk> hunks = hunkDiff(p.text, nr.text);
-            if (hunks.empty())
+            else
             {
-                appendStyled(p.text, 0);
-                continue;
-            }
-            normalized.counts.add(nr.counts);
-
-            // RichEdit preview: tô màu theo hunk ký tự (đỏ gạch ngang phần bỏ, xanh phần thêm).
-            size_t pos = 0;
-            for (const Hunk& h : hunks)
-            {
-                if (h.start > (int)pos)
-                    appendStyled(p.text.substr(pos, (size_t)(h.start - (int)pos)), 0);
-                std::wstring oldSeg = h.end > h.start
-                    ? p.text.substr((size_t)h.start, (size_t)(h.end - h.start)) : L"";
-                if (!oldSeg.empty()) appendStyled(oldSeg, 2); // đỏ + gạch ngang
-                if (!h.text.empty()) appendStyled(h.text, 1); // xanh
-                pos = (size_t)h.end;
-            }
-            if (pos < p.text.size()) appendStyled(p.text.substr(pos), 0);
-
-            // Chi tiết: diff theo token để dòng "Trước → Sau" dễ đọc (hoà → hòa, 5 → 05, ...).
-            std::wstring groupLines;
-            int groupCount = 0;
-            std::vector<DetailChange> changes = detailHunks(p.text, nr.text);
-            for (const DetailChange& ch : changes)
-            {
-                totalChanges++;
-                if (detailIndex < kMaxDetails)
+                NormalizeResult nr = normalizeText(p.text, resolved, terms, rules);
+                normText = nr.text;
+                finalText += stripHiddenMarkers(nr.text);
+                std::vector<Hunk> hunks = hunkDiff(p.text, nr.text);
+                if (hunks.empty())
                 {
-                    std::wstring rule = classifyHunkRules(ch.before, ch.after, resolved);
-                    std::wstring before = ch.before.empty() ? loc::t(L"options.details_empty_cell") : visualizeWhitespace(ch.before);
-                    std::wstring after = ch.after.empty() ? loc::t(L"options.details_empty_cell") : visualizeWhitespace(ch.after);
-                    groupLines += loc::f(L"options.details_line", { rule, before, after });
-                    groupLines += L"\r\n";
-                    groupCount++;
+                    appendStyled(p.text, 0);
                 }
-                detailIndex++;
+                else
+                {
+                    normalized.counts.add(nr.counts);
+
+                    // RichEdit preview: tô màu theo hunk ký tự (đỏ gạch ngang phần bỏ, xanh phần thêm).
+                    size_t pos = 0;
+                    for (const Hunk& h : hunks)
+                    {
+                        if (h.start > (int)pos)
+                            appendStyled(p.text.substr(pos, (size_t)(h.start - (int)pos)), 0);
+                        std::wstring oldSeg = h.end > h.start
+                            ? p.text.substr((size_t)h.start, (size_t)(h.end - h.start)) : L"";
+                        if (!oldSeg.empty()) appendStyled(oldSeg, 2); // đỏ + gạch ngang
+                        if (!h.text.empty()) appendStyled(h.text, 1); // xanh
+                        pos = (size_t)h.end;
+                    }
+                    if (pos < p.text.size()) appendStyled(p.text.substr(pos), 0);
+
+                    // Chi tiết: diff theo token trên văn bản hiển thị (bỏ ký hiệu ẩn) để dòng "Trước → Sau" dễ đọc.
+                    std::wstring visibleOld = stripHiddenMarkers(p.text);
+                    std::wstring visibleNew = stripHiddenMarkers(nr.text);
+                    std::wstring groupLines;
+                    int groupCount = 0;
+                    std::vector<DetailChange> changes = detailHunks(visibleOld, visibleNew);
+                    for (const DetailChange& ch : changes)
+                    {
+                        totalChanges++;
+                        if (detailIndex < kMaxDetails)
+                        {
+                            std::wstring rule = classifyHunkRules(ch.before, ch.after, resolved);
+                            std::wstring before = ch.before.empty() ? loc::t(L"options.details_empty_cell") : visualizeWhitespace(ch.before);
+                            std::wstring after = ch.after.empty() ? loc::t(L"options.details_empty_cell") : visualizeWhitespace(ch.after);
+                            groupLines += loc::f(L"options.details_line", { rule, before, after });
+                            groupLines += L"\r\n";
+                            groupCount++;
+                        }
+                        detailIndex++;
+                    }
+                    if (groupCount > 0)
+                    {
+                        textDetails += loc::f(p.origin == wd::ParagraphOrigin::Body ? L"options.details_para" : L"options.details_extra",
+                                              { headingLabel, std::to_wstring(groupCount) });
+                        textDetails += L"\r\n";
+                        textDetails += groupLines;
+                        textDetails += L"\r\n";
+                    }
+                }
             }
-            if (groupCount > 0)
-            {
-                textDetails += loc::f(L"options.details_para", { std::to_wstring(pi + 1), std::to_wstring(groupCount) });
-                textDetails += L"\r\n";
-                textDetails += groupLines;
-                textDetails += L"\r\n";
-            }
+            if (storeParaNorm && bodyIndex < paraNorm.size()) paraNorm[bodyIndex] = stripHiddenMarkers(normText);
+        };
+
+        for (size_t pi = 0; pi < snapshot.paragraphs.size(); pi++)
+            processOne(snapshot.paragraphs[pi], std::to_wstring(pi + 1), true, pi);
+        if (textOn)
+        {
+            for (size_t ei = 0; ei < snapshot.extraParagraphs.size(); ei++)
+                processOne(snapshot.extraParagraphs[ei], originLabel(snapshot.extraParagraphs[ei]), false, 0);
         }
 
         LayoutPlan plan;
@@ -1380,6 +1449,35 @@ void runPreview(HWND dlg, OptionsState* state)
         line(loc::f(autoDetected ? L"preview.standard_auto" : L"preview.standard_manual", { loc::standard(resolved) }));
         line(loc::f(L"preview.scope", { loc::t(selection ? L"scope.selection" : L"scope.document"), std::to_wstring(snapshot.paragraphs.size()) }));
         if (snapshot.skippedParagraphs > 0) line(loc::f(L"preview.skipped", { std::to_wstring(snapshot.skippedParagraphs) }));
+        if (textOn && !snapshot.extraParagraphs.empty())
+        {
+            int ef = 0, ee = 0, et = 0, eh = 0;
+            for (const wd::ParagraphSnapshot& p : snapshot.extraParagraphs)
+            {
+                if (p.skipped) continue;
+                switch (p.origin)
+                {
+                case wd::ParagraphOrigin::Footnote: ef++; break;
+                case wd::ParagraphOrigin::Endnote: ee++; break;
+                case wd::ParagraphOrigin::TextBox: et++; break;
+                case wd::ParagraphOrigin::Header:
+                case wd::ParagraphOrigin::Footer: eh++; break;
+                default: break;
+                }
+            }
+            std::wstring extraParts;
+            auto addExtraPart = [&extraParts](const std::wstring& s) {
+                if (!extraParts.empty()) extraParts += L", ";
+                extraParts += s;
+            };
+            if (ef > 0) addExtraPart(loc::f(L"extras.part.footnote", { std::to_wstring(ef) }));
+            if (ee > 0) addExtraPart(loc::f(L"extras.part.endnote", { std::to_wstring(ee) }));
+            if (et > 0) addExtraPart(loc::f(L"extras.part.textbox", { std::to_wstring(et) }));
+            if (eh > 0) addExtraPart(loc::f(L"extras.part.headerfooter", { std::to_wstring(eh) }));
+            if (snapshot.extraSkippedParagraphs > 0)
+                addExtraPart(loc::f(L"extras.part.skipped", { std::to_wstring(snapshot.extraSkippedParagraphs) }));
+            if (!extraParts.empty()) line(loc::f(L"preview.extras_line", { extraParts }));
+        }
         if (!terms.empty()) line(loc::f(L"preview.protected", { std::to_wstring(terms.size()) }));
         if (rules.any())
         {
@@ -1536,7 +1634,7 @@ void requestApply(HWND dlg, OptionsState* state)
         skip.bookmark = profile.skipBookmark;
 
         // Luôn đọc thử phạm vi để báo lỗi (chưa chọn vùng, tài liệu trống…) trước khi đóng hộp thoại.
-        wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, false, skip);
+        wd::WordSnapshot snapshot = wd::readSnapshot(state->data->app, selection, false, skip, profile.fixHeadersFooters);
         if (snapshot.skippedParagraphs == (int)snapshot.paragraphs.size())
         {
             showError(dlg, loc::t(L"err.all_skipped"));
@@ -1566,6 +1664,7 @@ void requestApply(HWND dlg, OptionsState* state)
         data->standardChoice = (int)profile.standard;
         data->rawApplyLayout = profile.applyLayout;
         data->rules = profile.rules;
+        data->fixHeadersFooters = profile.fixHeadersFooters;
         data->trackChanges = trackOn;
         collectPreferences(dlg, data);
         data->applyRequested = true;
@@ -1670,8 +1769,13 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_SKIP_BOOKMARK,
                     30, 462, 282, 22, g.body);
 
-        ui::label(hwnd, IDC_INFO_LABEL, loc::t(L"options.info_label"), 30, 488, 276, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 508, 276, 198, g.smallFont);
+        // Tùy chọn sửa ký tự trong header/footer đã có nội dung (chỉ sửa chữ, không đổi bố cục).
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_headers_footers")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_HEADERS_FOOTERS,
+                    30, 488, 286, 22, g.body);
+
+        ui::label(hwnd, IDC_INFO_LABEL, loc::t(L"options.info_label"), 30, 514, 276, 18, g.smallBold, SS_NOPREFIX);
+        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 534, 276, 172, g.smallFont);
 
         // Cột phải.
         ui::label(hwnd, IDC_PREVIEW_LABEL, loc::t(L"options.preview_label"), 342, 142, 608, 18, g.smallBold, SS_NOPREFIX);
@@ -1758,6 +1862,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_TRACK), BM_SETCHECK, d.initialTrackChanges ? BST_CHECKED : BST_UNCHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_SKIP_YELLOW), BM_SETCHECK, d.initialSkipYellow ? BST_CHECKED : BST_UNCHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_SKIP_BOOKMARK), BM_SETCHECK, d.initialSkipBookmark ? BST_CHECKED : BST_UNCHECKED, 0);
+        SendMessageW(GetDlgItem(hwnd, IDC_CHK_HEADERS_FOOTERS), BM_SETCHECK, d.initialFixHeadersFooters ? BST_CHECKED : BST_UNCHECKED, 0);
         updateStandardInfo(hwnd, state);
         bool layoutChecked = initialStd != 1 && d.initialApplyLayout;
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_LAYOUT), BM_SETCHECK, layoutChecked ? BST_CHECKED : BST_UNCHECKED, 0);
@@ -1819,6 +1924,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case IDC_CHK_TRACK:
         case IDC_CHK_SKIP_YELLOW:
         case IDC_CHK_SKIP_BOOKMARK:
+        case IDC_CHK_HEADERS_FOOTERS:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::White); return (LRESULT)g.brWhite;
         case IDC_PANEL_LEFT:
         case IDC_PANEL_RIGHT:
@@ -1902,7 +2008,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             return TRUE;
         }
         if ((id == IDC_RAD_DOC || id == IDC_RAD_SEL || id == IDC_CHK_TEXT || id == IDC_CHK_LAYOUT || id == IDC_CHK_TRACK ||
-             id == IDC_CHK_SKIP_YELLOW || id == IDC_CHK_SKIP_BOOKMARK || id == IDC_CHK_V06 || id == IDC_CHK_V07 ||
+             id == IDC_CHK_SKIP_YELLOW || id == IDC_CHK_SKIP_BOOKMARK || id == IDC_CHK_HEADERS_FOOTERS || id == IDC_CHK_V06 || id == IDC_CHK_V07 ||
              id == IDC_CHK_V08 || id == IDC_CHK_V10) && code == BN_CLICKED)
         {
             invalidatePreview(hwnd, state);

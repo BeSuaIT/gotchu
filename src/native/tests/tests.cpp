@@ -601,10 +601,12 @@ int main()
         store.defaultProfile.applyLayout = true;
         store.defaultProfile.skipYellow = false;
         store.defaultProfile.skipBookmark = true;
+        store.defaultProfile.fixHeadersFooters = true;
         Preset p1;
         p1.name = L"Văn bản cơ quan";
         p1.profile.standard = StandardChoice::Admin;
         p1.profile.useSelection = false;
+        p1.profile.fixHeadersFooters = true;
         Preset p2;
         p2.name = L"Tiểu luận APA";
         p2.profile.standard = StandardChoice::Apa;
@@ -805,10 +807,12 @@ int main()
         store.defaultProfile.rules.v08Bullets = true;
         store.defaultProfile.rules.v09Tone = ToneStyle::Old;
         store.defaultProfile.rules.v10Dates = true;
+        store.defaultProfile.fixHeadersFooters = true;
         Preset p;
         p.name = L"Kiểu mới";
         p.profile.rules.v07Ellipsis = true;
         p.profile.rules.v09Tone = ToneStyle::New;
+        p.profile.fixHeadersFooters = true;
         store.presets.push_back(p);
 
         std::wstring text = serializePresetStore(store);
@@ -816,16 +820,21 @@ int main()
         True(text.find(L"v09Tone=old") != std::wstring::npos, L"serialize v09Tone");
         True(text.find(L"v09Tone=new") != std::wstring::npos, L"serialize preset v09Tone");
         True(text.find(L"v10Dates=1") != std::wstring::npos, L"serialize v10Dates");
+        True(text.find(L"headersFooters=1") != std::wstring::npos, L"serialize headersFooters");
         PresetStore back = parsePresetStore(text);
         True(back.defaultProfile == store.defaultProfile, L"rules default roundtrip");
+        True(back.defaultProfile.fixHeadersFooters, L"headersFooters default roundtrip");
+        True(back.presets[0].profile.fixHeadersFooters, L"headersFooters preset roundtrip");
         EqI((int)back.presets.size(), 1, L"rules preset count");
         True(back.presets[0].profile == p.profile, L"rules preset roundtrip");
 
         PresetStore legacy = parsePresetStore(L"[default]\r\nstandard=admin\r\ntext=1\r\n[preset]\r\nname=Cũ\r\nstandard=general\r\n");
         True(!legacy.defaultProfile.rules.any(), L"legacy default rules off");
+        True(!legacy.defaultProfile.fixHeadersFooters, L"legacy headersFooters off");
         True(legacy.defaultProfile.rules.v09Tone == ToneStyle::Keep, L"legacy tone keep");
         True(!legacy.presets[0].profile.rules.any(), L"legacy preset rules off");
-        PresetStore parsed = parsePresetStore(L"[default]\r\nv06Spaces=yes\r\nv07Ellipsis=on\r\nv08Bullets=1\r\nv09Tone=NEW\r\nv10Dates=true\r\n");
+        PresetStore parsed = parsePresetStore(L"[default]\r\nheadersFooters=yes\r\nv06Spaces=yes\r\nv07Ellipsis=on\r\nv08Bullets=1\r\nv09Tone=NEW\r\nv10Dates=true\r\n");
+        True(parsed.defaultProfile.fixHeadersFooters, L"parse headersFooters");
         True(parsed.defaultProfile.rules.v06Spaces && parsed.defaultProfile.rules.v07Ellipsis &&
              parsed.defaultProfile.rules.v08Bullets && parsed.defaultProfile.rules.v10Dates &&
              parsed.defaultProfile.rules.v09Tone == ToneStyle::New, L"parse bool/tone variants");

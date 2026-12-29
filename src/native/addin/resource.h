@@ -66,6 +66,7 @@
 #define IDC_RULES_HEADING 1036
 #define IDC_RULES_NOTE 1037
 #define IDC_RULES_V09_LABEL 1038
+#define IDC_CHK_HEADERS_FOOTERS 1039
 
 // Thanh preset trong Tùy chọn
 #define IDC_PRESET_LABEL 1101

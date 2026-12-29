@@ -203,7 +203,372 @@ static bool hasYellowHighlight(IDispatch* range)
     return false;
 }
 
-WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo, const SkipOptions& skip)
+static const wchar_t kHiddenMarker = 0xFFFC;
+
+static std::wstring stripHiddenMarkers(const std::wstring& s)
+{
+    if (s.find(kHiddenMarker) == std::wstring::npos) return s;
+    std::wstring out;
+    out.reserve(s.size());
+    for (wchar_t c : s) if (c != kHiddenMarker) out.push_back(c);
+    return out;
+}
+
+// Tìm vị trí tuyệt đối (trong story) của các ký tự ẩn không xuất hiện trong Range.Text
+// (footnote/endnote reference mark, neo hình nội tuyến...). visibleLenTo(k) = số ký tự hiển thị
+// trong [baseStart, baseStart + k).
+template <typename Fn>
+static std::vector<int> findHiddenPositions(int baseStart, int span, int hiddenCount, Fn visibleLenTo)
+{
+    std::vector<int> positions;
+    int found = 0;
+    int searchFrom = 1;
+    while (found < hiddenCount && searchFrom <= span)
+    {
+        int lo = searchFrom, hi = span, ans = span;
+        while (lo <= hi)
+        {
+            int mid = lo + (hi - lo) / 2;
+            int hp = mid - visibleLenTo(mid);
+            if (hp > found) { ans = mid; hi = mid - 1; }
+            else lo = mid + 1;
+        }
+        int k = ans;
+        int hpK = k - visibleLenTo(k);
+        int hpPrev = (k - 1) - visibleLenTo(k - 1);
+        int d = hpK - hpPrev;
+        if (d < 1) d = 1;
+        for (int j = 0; j < d && found < hiddenCount; j++)
+        {
+            positions.push_back(baseStart + k - d + j);
+            found++;
+        }
+        searchFrom = k + 1;
+    }
+    return positions;
+}
+
+// Dựng lại text của story có chèn kHiddenMarker tại các vị trí ký tự ẩn để toạ độ 1:1 với Word.
+template <typename Fn>
+static void buildMappedText(const std::wstring& raw, int baseStart, int span, Fn visibleLenTo,
+                            std::wstring& mapped, std::vector<int>& posMap)
+{
+    mapped.clear();
+    posMap.clear();
+    int hidden = span - (int)raw.size();
+    if (hidden <= 0)
+    {
+        mapped = raw;
+        return;
+    }
+    std::vector<int> hiddenAbs = findHiddenPositions(baseStart, span, hidden, visibleLenTo);
+    if (hiddenAbs.empty())
+    {
+        mapped = raw;
+        return;
+    }
+    mapped.reserve(raw.size() + hiddenAbs.size());
+    posMap.reserve(raw.size() + hiddenAbs.size());
+    size_t hk = 0, ri = 0;
+    for (int pos = baseStart; pos < baseStart + span; pos++)
+    {
+        if (hk < hiddenAbs.size() && hiddenAbs[hk] == pos)
+        {
+            mapped.push_back(kHiddenMarker);
+            posMap.push_back(pos);
+            hk++;
+        }
+        else if (ri < raw.size())
+        {
+            mapped.push_back(raw[ri]);
+            posMap.push_back(pos);
+            ri++;
+        }
+    }
+}
+
+static bool isTrailingParagraphMark(wchar_t c)
+{
+    return c == L'\r' || c == L'\n' || c == L'\a' || c == 0x0007;
+}
+
+// Toạ độ tuyệt đối của ký tự thứ idx trong p.text (hoặc vị trí chèn nếu idx == text.size()).
+static int absPosAt(const ParagraphSnapshot& p, int idx)
+{
+    if (!p.posMap.empty())
+    {
+        if (idx < (int)p.posMap.size()) return p.posMap[(size_t)idx];
+        return p.endPos;
+    }
+    return p.start + idx;
+}
+
+// Đổi hunk (toạ độ trong p.text) sang khoảng tuyệt đối trong story để tạo Range / kiểm tra.
+static void hunkAbsRange(const ParagraphSnapshot& p, const Hunk& h, int& absStart, int& absEnd)
+{
+    absStart = absPosAt(p, h.start);
+    absEnd = h.end > h.start ? absPosAt(p, h.end - 1) + 1 : absStart;
+}
+
+static disp::Var makeRangeFromBase(IDispatch* base, int start, int end)
+{
+    if (!base) throw std::runtime_error("Missing story range");
+    disp::Var dup = disp::call(base, L"Duplicate", {});
+    IDispatch* range = disp::asDispatch(dup.v);
+    if (!range) throw std::runtime_error("Range.Duplicate failed");
+    disp::call(range, L"SetRange", { disp::Var::fromLong(start), disp::Var::fromLong(end) });
+    return dup;
+}
+
+// Tạo Range con trong đúng story của đoạn (bài chính dùng doc.Range; story khác dùng base Range + SetRange).
+static disp::Var makeParagraphRange(IDispatch* doc, const ParagraphSnapshot& p, int start, int end)
+{
+    if (p.origin == ParagraphOrigin::Body)
+        return disp::call(doc, L"Range", { disp::Var::fromLong(start), disp::Var::fromLong(end) });
+    IDispatch* base = disp::asDispatch(p.baseRange.v);
+    if (!base) throw AppError(loc::t(L"err.position_mismatch"));
+    return makeRangeFromBase(base, start, end);
+}
+
+// Tách text của một story thành từng đoạn (theo '\r' và dấu ô bảng '\a'), giữ nguyên '\v'.
+// Mỗi đoạn lưu toạ độ tuyệt đối (hoặc posMap khi có ký tự ẩn) + baseRange để kiểm tra/ghi bằng Range con.
+static void appendStoryParagraphs(std::vector<ParagraphSnapshot>& out, IDispatch* base, ParagraphOrigin origin,
+                                  int originIndex, int originSlot, const SkipOptions& skip, int& skippedExtra)
+{
+    if (!base) return;
+    std::wstring raw = disp::toString(disp::getProp(base, L"Text"));
+    if (raw.empty()) return;
+    int baseStart = (int)disp::toLong(disp::getProp(base, L"Start"));
+    int baseEnd = (int)disp::toLong(disp::getProp(base, L"End"));
+    int span = baseEnd - baseStart;
+    if (span <= 0) return;
+    bool hasHidden = span > (int)raw.size();
+    std::wstring mapped = raw;
+    std::vector<int> mapAll;
+    if (hasHidden)
+    {
+        auto visibleLenTo = [base, baseStart](int k) -> int
+        {
+            disp::Var sub = makeRangeFromBase(base, baseStart, baseStart + k);
+            return (int)disp::toString(disp::getProp(disp::asDispatch(sub.v), L"Text")).size();
+        };
+        buildMappedText(raw, baseStart, span, visibleLenTo, mapped, mapAll);
+        hasHidden = !mapAll.empty() && mapAll.size() == mapped.size();
+    }
+    if (mapped.empty()) return;
+    auto emit = [&](size_t segStart, size_t segEnd)
+    {
+        if (segEnd <= segStart) return;
+        ParagraphSnapshot p;
+        p.text.assign(mapped, segStart, segEnd - segStart);
+        if (hasHidden)
+        {
+            p.posMap.assign(mapAll.begin() + (std::ptrdiff_t)segStart, mapAll.begin() + (std::ptrdiff_t)segEnd);
+            p.start = p.posMap.front();
+            p.endPos = p.posMap.back() + 1;
+        }
+        else
+        {
+            p.start = baseStart + (int)segStart;
+            p.endPos = baseStart + (int)segEnd;
+        }
+        p.rangeEnd = p.endPos;
+        p.origin = origin;
+        p.originIndex = originIndex;
+        p.originSlot = originSlot;
+        p.baseRange = disp::Var::fromDispatch(base);
+        if (skip.yellowHighlight)
+        {
+            try
+            {
+                disp::Var sub = makeRangeFromBase(base, p.start, p.endPos);
+                p.skipped = hasYellowHighlight(disp::asDispatch(sub.v));
+            }
+            catch (...)
+            {
+                p.skipped = false;
+            }
+        }
+        if (p.skipped) skippedExtra++;
+        out.push_back(std::move(p));
+    };
+    size_t segStart = 0;
+    for (size_t i = 0; i < mapped.size(); i++)
+    {
+        if (mapped[i] == L'\r' || mapped[i] == L'\a')
+        {
+            emit(segStart, i);
+            segStart = i + 1;
+        }
+    }
+    emit(segStart, mapped.size());
+}
+
+static void collectFootnotesOrEndnotes(IDispatch* doc, bool footnotes, const SkipOptions& skip, WordSnapshot& snapshot)
+{
+    const wchar_t* collName = footnotes ? L"Footnotes" : L"Endnotes";
+    ParagraphOrigin origin = footnotes ? ParagraphOrigin::Footnote : ParagraphOrigin::Endnote;
+    try
+    {
+        disp::Var collVar = disp::getProp(doc, collName);
+        IDispatch* coll = disp::asDispatch(collVar.v);
+        if (!coll) return;
+        long count = disp::toLong(disp::getProp(coll, L"Count"));
+        for (long i = 1; i <= count; i++)
+        {
+            try
+            {
+                disp::Var itemVar = disp::call(coll, L"Item", { disp::Var::fromLong(i) });
+                IDispatch* item = disp::asDispatch(itemVar.v);
+                if (!item) continue;
+                disp::Var rangeVar = disp::getProp(item, L"Range");
+                IDispatch* range = disp::asDispatch(rangeVar.v);
+                if (!range) continue;
+                appendStoryParagraphs(snapshot.extraParagraphs, range, origin, (int)i, 0, skip, snapshot.extraSkippedParagraphs);
+            }
+            catch (const std::exception& ex)
+            {
+                logx::error(footnotes ? L"Không đọc được footnote" : L"Không đọc được endnote", util::utf8ToWide(ex.what()));
+            }
+        }
+    }
+    catch (const std::exception& ex)
+    {
+        logx::error(footnotes ? L"Không đọc được Footnotes" : L"Không đọc được Endnotes", util::utf8ToWide(ex.what()));
+    }
+}
+
+static void collectShapeText(IDispatch* shape, int depth, int& textBoxOrdinal, const SkipOptions& skip, WordSnapshot& snapshot)
+{
+    if (!shape || depth > 6) return;
+    try
+    {
+        long type = 0;
+        try { type = disp::toLong(disp::getProp(shape, L"Type")); } catch (...) {}
+        if (type == 6) // msoGroup: duyệt các hình con (text box nằm trong nhóm)
+        {
+            disp::Var itemsVar = disp::getProp(shape, L"GroupItems");
+            IDispatch* items = disp::asDispatch(itemsVar.v);
+            if (items)
+            {
+                long count = disp::toLong(disp::getProp(items, L"Count"));
+                for (long i = 1; i <= count; i++)
+                {
+                    try
+                    {
+                        disp::Var itemVar = disp::call(items, L"Item", { disp::Var::fromLong(i) });
+                        collectShapeText(disp::asDispatch(itemVar.v), depth + 1, textBoxOrdinal, skip, snapshot);
+                    }
+                    catch (const std::exception& ex)
+                    {
+                        logx::error(L"Không đọc được group item", util::utf8ToWide(ex.what()));
+                    }
+                }
+            }
+            return;
+        }
+        disp::Var tfVar = disp::getProp(shape, L"TextFrame");
+        IDispatch* tf = disp::asDispatch(tfVar.v);
+        if (!tf) return;
+        bool hasText = false;
+        try { hasText = disp::toBool(disp::getProp(tf, L"HasText")); } catch (...) { hasText = false; }
+        if (!hasText) return;
+        disp::Var trVar = disp::getProp(tf, L"TextRange");
+        IDispatch* tr = disp::asDispatch(trVar.v);
+        if (!tr) return;
+        textBoxOrdinal++;
+        appendStoryParagraphs(snapshot.extraParagraphs, tr, ParagraphOrigin::TextBox, textBoxOrdinal, 0, skip,
+                              snapshot.extraSkippedParagraphs);
+    }
+    catch (const std::exception& ex)
+    {
+        logx::error(L"Không đọc được shape", util::utf8ToWide(ex.what()));
+    }
+}
+
+static void collectTextBoxes(IDispatch* doc, const SkipOptions& skip, WordSnapshot& snapshot)
+{
+    int textBoxOrdinal = 0;
+    try
+    {
+        disp::Var shapesVar = disp::getProp(doc, L"Shapes");
+        IDispatch* shapes = disp::asDispatch(shapesVar.v);
+        if (!shapes) return;
+        long count = disp::toLong(disp::getProp(shapes, L"Count"));
+        for (long i = 1; i <= count; i++)
+        {
+            try
+            {
+                disp::Var shapeVar = disp::call(shapes, L"Item", { disp::Var::fromLong(i) });
+                collectShapeText(disp::asDispatch(shapeVar.v), 0, textBoxOrdinal, skip, snapshot);
+            }
+            catch (const std::exception& ex)
+            {
+                logx::error(L"Không đọc được shape", util::utf8ToWide(ex.what()));
+            }
+        }
+    }
+    catch (const std::exception& ex)
+    {
+        logx::error(L"Không đọc được Shapes", util::utf8ToWide(ex.what()));
+    }
+}
+
+// Header/footer đã có nội dung (tùy chọn): đọc cả 3 loại (primary, first page, even pages) của từng section,
+// bỏ qua header/footer đang LinkToPrevious để không xử lý trùng story với section trước.
+static void collectHeadersFooters(IDispatch* doc, const SkipOptions& skip, WordSnapshot& snapshot)
+{
+    try
+    {
+        disp::Var sectionsVar = disp::getProp(doc, L"Sections");
+        IDispatch* sections = disp::asDispatch(sectionsVar.v);
+        if (!sections) return;
+        long sectionCount = disp::toLong(disp::getProp(sections, L"Count"));
+        for (long s = 1; s <= sectionCount; s++)
+        {
+            disp::Var secVar = disp::call(sections, L"Item", { disp::Var::fromLong(s) });
+            IDispatch* section = disp::asDispatch(secVar.v);
+            if (!section) continue;
+            for (int isFooter = 0; isFooter <= 1; isFooter++)
+            {
+                for (int kind = 1; kind <= 3; kind++)
+                {
+                    try
+                    {
+                        disp::Var collVar = disp::getProp(section, isFooter ? L"Footers" : L"Headers");
+                        IDispatch* coll = disp::asDispatch(collVar.v);
+                        if (!coll) continue;
+                        disp::Var hfVar = disp::call(coll, L"Item", { disp::Var::fromLong(kind) });
+                        IDispatch* hf = disp::asDispatch(hfVar.v);
+                        if (!hf) continue;
+                        if (s > 1)
+                        {
+                            bool linked = false;
+                            try { linked = disp::toBool(disp::getProp(hf, L"LinkToPrevious")); } catch (...) { linked = false; }
+                            if (linked) continue;
+                        }
+                        disp::Var rangeVar = disp::getProp(hf, L"Range");
+                        IDispatch* range = disp::asDispatch(rangeVar.v);
+                        if (!range) continue;
+                        appendStoryParagraphs(snapshot.extraParagraphs, range,
+                                              isFooter ? ParagraphOrigin::Footer : ParagraphOrigin::Header,
+                                              (int)s, kind, skip, snapshot.extraSkippedParagraphs);
+                    }
+                    catch (const std::exception& ex)
+                    {
+                        logx::error(isFooter ? L"Không đọc được footer" : L"Không đọc được header", util::utf8ToWide(ex.what()));
+                    }
+                }
+            }
+        }
+    }
+    catch (const std::exception& ex)
+    {
+        logx::error(L"Không đọc được Sections (header/footer)", util::utf8ToWide(ex.what()));
+    }
+}
+
+WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo, const SkipOptions& skip, bool fixHeadersFooters)
 {
     if (!app) throw AppError(loc::t(L"err.not_connected"));
     Var docVar = activeDocument(app);
@@ -247,9 +612,45 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
         std::wstring raw = disp::toString(disp::getProp(range, L"Text"));
 
         ParagraphSnapshot item;
-        item.text = cleanParagraphText(raw);
-        item.start = (int)disp::toLong(disp::getProp(range, L"Start"));
-        item.rangeEnd = (int)disp::toLong(disp::getProp(range, L"End"));
+        int pStart = (int)disp::toLong(disp::getProp(range, L"Start"));
+        int pEnd = (int)disp::toLong(disp::getProp(range, L"End"));
+        int span = pEnd - pStart;
+        std::wstring mapped = raw;
+        std::vector<int> mapAll;
+        bool hasHidden = span > (int)raw.size();
+        if (hasHidden)
+        {
+            auto visibleLenTo = [doc, pStart](int k) -> int
+            {
+                disp::Var prefix = disp::call(doc, L"Range", { disp::Var::fromLong(pStart), disp::Var::fromLong(pStart + k) });
+                return (int)disp::toString(disp::getProp(disp::asDispatch(prefix.v), L"Text")).size();
+            };
+            buildMappedText(raw, pStart, span, visibleLenTo, mapped, mapAll);
+            hasHidden = !mapAll.empty() && mapAll.size() == mapped.size();
+        }
+        size_t keep = mapped.size();
+        while (keep > 0 && isTrailingParagraphMark(mapped[keep - 1])) keep--;
+        item.text = mapped.substr(0, keep);
+        item.start = pStart;
+        item.rangeEnd = pEnd;
+        if (hasHidden)
+        {
+            item.posMap.assign(mapAll.begin(), mapAll.begin() + (std::ptrdiff_t)keep);
+            if (!item.posMap.empty())
+            {
+                item.start = item.posMap.front();
+                item.endPos = item.posMap.back() + 1;
+            }
+            else
+            {
+                item.endPos = pStart;
+            }
+        }
+        else
+        {
+            item.start = pStart;
+            item.endPos = pStart + (int)keep;
+        }
 
         bool skipped = false;
         if (skip.yellowHighlight && hasYellowHighlight(range)) skipped = true;
@@ -272,9 +673,10 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
         }
 
         snapshot.paragraphs.push_back(item);
+        std::wstring visibleText = stripHiddenMarkers(item.text);
         if (!firstAll) all.push_back(L'\n');
         firstAll = false;
-        all += item.text;
+        all += visibleText;
         if (skipped)
         {
             snapshot.skippedParagraphs++;
@@ -283,12 +685,22 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
         {
             if (!firstProcessable) processable.push_back(L'\n');
             firstProcessable = false;
-            processable += item.text;
+            processable += visibleText;
         }
     }
 
     snapshot.text = all;
     snapshot.processableText = processable;
+
+    // Vùng mở rộng: footnote, endnote, hộp chữ/hình khối; header/footer có sẵn chỉ khi bật tùy chọn.
+    // Khi "Chỉ vùng chọn" bật, chỉ xử lý đoạn được chọn trong bài chính (giữ nguyên hành vi cũ).
+    if (!useSelection)
+    {
+        collectFootnotesOrEndnotes(doc, true, skip, snapshot);
+        collectFootnotesOrEndnotes(doc, false, skip, snapshot);
+        collectTextBoxes(doc, skip, snapshot);
+        if (fixHeadersFooters) collectHeadersFooters(doc, skip, snapshot);
+    }
     return snapshot;
 }
 
@@ -349,7 +761,7 @@ static bool headerFooterBlank(IDispatch* section, const wchar_t* collectionName)
 
 ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout,
                    bool trackChanges, const SkipOptions& skip, const std::vector<std::wstring>& protectedTerms,
-                   const RuleOptions& rules)
+                   const RuleOptions& rules, bool fixHeadersFooters)
 {
     if (!app) throw AppError(loc::t(L"err.not_connected"));
     bool wantsLayout = applyLayout && (standard == StandardId::Admin || standard == StandardId::Apa);
@@ -359,7 +771,7 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
     IDispatch* doc = requireObj(docVar);
     bool isSelection = useSelection;
 
-    WordSnapshot snapshot = readSnapshot(app, isSelection, wantsLayout, skip);
+    WordSnapshot snapshot = readSnapshot(app, isSelection, wantsLayout, skip, fixHeadersFooters);
     if (snapshot.paragraphs.empty()) throw AppError(loc::t(L"err.no_paragraphs"));
     if (snapshot.skippedParagraphs == (int)snapshot.paragraphs.size()) throw AppError(loc::t(L"err.all_skipped"));
 
@@ -368,7 +780,8 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
     summary.layoutApplied = wantsLayout;
     summary.hasLayoutStandard = wantsLayout;
     summary.layoutStandard = standard;
-    summary.skippedParagraphs = snapshot.skippedParagraphs;
+    summary.skippedParagraphs = snapshot.skippedParagraphs + snapshot.extraSkippedParagraphs;
+    summary.extraSkippedParagraphs = snapshot.extraSkippedParagraphs;
     summary.processedParagraphs = (int)snapshot.paragraphs.size() - snapshot.skippedParagraphs;
     summary.trackRequested = trackChanges;
     bool wordTrackBefore = false;
@@ -380,25 +793,29 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
     try { protectionType = disp::toLong(disp::getProp(doc, L"ProtectionType")); } catch (...) {}
     bool allowTrackToggle = protectionType == -1;
 
-    // 1) Lập kế hoạch văn bản (chưa ghi).
-    std::vector<std::vector<Hunk>> hunksByParagraph(snapshot.paragraphs.size());
+    // 1) Lập kế hoạch văn bản (chưa ghi): bài chính + vùng mở rộng (chỉ sửa ký tự, không áp thể thức).
+    const size_t bodyCount = snapshot.paragraphs.size();
+    const size_t extraCount = snapshot.extraParagraphs.size();
+    std::vector<std::vector<Hunk>> hunksByParagraph(bodyCount + extraCount);
     std::vector<ParagraphInfo> infos;
-    infos.reserve(snapshot.paragraphs.size());
+    infos.reserve(bodyCount);
     Counts totalCounts;
 
-    for (size_t i = 0; i < snapshot.paragraphs.size(); i++)
+    for (size_t i = 0; i < bodyCount; i++)
     {
         const ParagraphSnapshot& p = snapshot.paragraphs[i];
-        std::wstring normalizedText = p.text;
+        std::wstring normalizedMarked = p.text;   // có ký hiệu ẩn, dùng cho toạ độ/diff
+        std::wstring normalizedText = stripHiddenMarkers(p.text); // văn bản hiển thị, dùng cho layout
         std::vector<Hunk> hunks;
 
         if (applyText && !p.skipped)
         {
             NormalizeResult nr = normalizeText(p.text, standard, protectedTerms, rules);
-            normalizedText = nr.text;
-            if (normalizedText != p.text)
+            normalizedMarked = nr.text;
+            normalizedText = stripHiddenMarkers(nr.text);
+            if (normalizedMarked != p.text)
             {
-                hunks = hunkDiff(p.text, normalizedText);
+                hunks = hunkDiff(p.text, normalizedMarked);
                 if (!hunks.empty())
                 {
                     totalCounts.add(nr.counts);
@@ -410,25 +827,63 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
         hunksByParagraph[i] = hunks;
         infos.push_back(ParagraphInfo(normalizedText, p.inTable, p.isCentered, p.isBold, p.skipped));
     }
+
+    int extraProcessed = 0;
+    for (size_t ei = 0; applyText && ei < extraCount; ei++)
+    {
+        const ParagraphSnapshot& p = snapshot.extraParagraphs[ei];
+        if (p.skipped) continue;
+        extraProcessed++;
+        switch (p.origin)
+        {
+        case ParagraphOrigin::Footnote: summary.footnoteParagraphs++; break;
+        case ParagraphOrigin::Endnote: summary.endnoteParagraphs++; break;
+        case ParagraphOrigin::TextBox: summary.textBoxParagraphs++; break;
+        case ParagraphOrigin::Header:
+        case ParagraphOrigin::Footer: summary.headerFooterParagraphs++; break;
+        default: break;
+        }
+        NormalizeResult nr = normalizeText(p.text, standard, protectedTerms, rules);
+        if (nr.text != p.text)
+        {
+            std::vector<Hunk> hunks = hunkDiff(p.text, nr.text);
+            if (!hunks.empty())
+            {
+                totalCounts.add(nr.counts);
+                hunksByParagraph[bodyCount + ei] = hunks;
+                summary.extraChangedParagraphs++;
+            }
+        }
+    }
+    summary.changedParagraphs += summary.extraChangedParagraphs;
+    summary.processedParagraphs += extraProcessed;
     summary.counts = totalCounts;
 
-    // 2) Kiểm tra vị trí ký tự trước khi ghi (fail-closed).
+    // 2) Kiểm tra vị trí ký tự trước khi ghi (fail-closed) — cùng cơ chế cho mọi story.
     for (size_t pi = 0; pi < hunksByParagraph.size(); pi++)
     {
         const std::vector<Hunk>& hunks = hunksByParagraph[pi];
         if (hunks.empty()) continue;
-        int pStart = snapshot.paragraphs[pi].start;
-        const std::wstring& pText = snapshot.paragraphs[pi].text;
+        const ParagraphSnapshot& p = pi < bodyCount ? snapshot.paragraphs[pi] : snapshot.extraParagraphs[pi - bodyCount];
+        const std::wstring& pText = p.text;
         for (size_t hi = 0; hi < hunks.size(); hi++)
         {
             const Hunk& h = hunks[hi];
             // Hunk chèn thuần (start == end, text không rỗng) hợp lệ — ví dụ V10 đệm "0" trước "5".
             if (h.end < h.start || (h.end == h.start && h.text.empty())) throw AppError(loc::t(L"err.position"));
             std::wstring expected = pText.substr((size_t)h.start, (size_t)(h.end - h.start));
-            Var rangeVar = disp::call(doc, L"Range", { Var::fromLong(pStart + h.start), Var::fromLong(pStart + h.end) });
+            int absStart = 0, absEnd = 0;
+            hunkAbsRange(p, h, absStart, absEnd);
+            disp::Var rangeVar = makeParagraphRange(doc, p, absStart, absEnd);
             IDispatch* range = requireObj(rangeVar);
             std::wstring actual = disp::toString(disp::getProp(range, L"Text"));
-            if (actual != expected) throw AppError(loc::t(L"err.position_mismatch"));
+            if (actual != expected)
+            {
+                logx::error(L"Lệch toạ độ ký tự khi kiểm tra",
+                            L"origin=" + std::to_wstring((int)p.origin) + L" range=" + std::to_wstring(absStart) + L".." + std::to_wstring(absEnd) +
+                            L" expected=[" + expected + L"] actual=[" + actual + L"]");
+                throw AppError(loc::t(L"err.position_mismatch"));
+            }
         }
     }
 
@@ -522,18 +977,21 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
             logx::info(std::wstring(L"Không dùng được UndoRecord: ") + util::utf8ToWide(ex.what()));
         }
 
-        // 5a) Sửa ký tự / dấu câu: từ cuối tài liệu về đầu để toạ độ không đổi.
+        // 5a) Sửa ký tự / dấu câu: từ cuối về đầu để toạ độ không đổi — gồm bài chính và vùng mở rộng.
         phase = L"text";
-        for (int pi = (int)snapshot.paragraphs.size() - 1; pi >= 0; pi--)
+        for (int pi = (int)hunksByParagraph.size() - 1; pi >= 0; pi--)
         {
             const std::vector<Hunk>& hunks = hunksByParagraph[(size_t)pi];
             if (hunks.empty()) continue;
-            int pStart = snapshot.paragraphs[(size_t)pi].start;
+            const ParagraphSnapshot& p = (size_t)pi < bodyCount ? snapshot.paragraphs[(size_t)pi]
+                                                                 : snapshot.extraParagraphs[(size_t)pi - bodyCount];
             for (int hi = (int)hunks.size() - 1; hi >= 0; hi--)
             {
                 const Hunk& h = hunks[(size_t)hi];
                 phase = L"text-range";
-                Var rangeVar = disp::call(doc, L"Range", { Var::fromLong(pStart + h.start), Var::fromLong(pStart + h.end) });
+                int absStart = 0, absEnd = 0;
+                hunkAbsRange(p, h, absStart, absEnd);
+                disp::Var rangeVar = makeParagraphRange(doc, p, absStart, absEnd);
                 IDispatch* range = requireObj(rangeVar);
                 wrote = true;
                 phase = L"text-delete";
@@ -541,7 +999,7 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
                 {
                     // Xoá sát cuối đoạn (ví dụ V06 cắt khoảng trắng cuối đoạn): Word Range.Delete()
                     // để sót lại một space trước dấu đoạn — gán Text rỗng mới xoá sạch.
-                    if (h.end == (int)snapshot.paragraphs[(size_t)pi].text.size())
+                    if (h.end == (int)p.text.size())
                         disp::putProp(range, L"Text", Var::fromBstr(L""));
                     else
                         disp::call(range, L"Delete");

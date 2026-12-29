@@ -170,13 +170,13 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 
 1. `normalizeText()` (C++ thuần trong `src/native/core/normalizer.cpp`, không gọi Word) tạo văn bản đích cho từng đoạn.
 2. `hunkDiff()` (Myers diff theo ký tự trong `src/native/core/diff.cpp`, cắt tiền tố/hậu tố chung trước) tìm các đoạn ký tự tối thiểu cần thay đổi giữa văn bản cũ và mới, thay vì thay cả đoạn.
-3. `wd::apply()` (`src/native/addin/word_adapter.cpp`) đọc toàn bộ dữ liệu cần thiết trước (đoạn, văn bản, `Range.Start`, canh lề, in đậm, section, header/footer), rồi **kiểm tra từng hunk**: tạo `doc.Range(start + hunk.start, start + hunk.end)` và so `Range.Text` với đúng chuỗi cũ. Nếu lệch (field, content control, tracked changes…), add-in ném lỗi và **dừng trước khi ghi bất cứ thay đổi nào**.
+3. `wd::apply()` (`src/native/addin/word_adapter.cpp`) đọc toàn bộ dữ liệu cần thiết trước (đoạn bài chính, văn bản, `Range.Start`, canh lề, in đậm, section, header/footer; **từ 2.6.0** đọc thêm footnote, endnote, hộp chữ/hình khối và header/footer khi bật tùy chọn; đoạn có ký tự ẩn được dựng lại với `U+FFFC` + `posMap`), rồi **kiểm tra từng hunk**: tạo `Range` con trong đúng story (`doc.Range` cho bài chính; `Range.Duplicate` + `SetRange` cho footnote/endnote/hộp chữ/header/footer) và so `Range.Text` với đúng chuỗi cũ. Nếu lệch (field, content control, tracked changes…), add-in ném lỗi và **dừng trước khi ghi bất cứ thay đổi nào**.
 4. Chỉ sau khi tất cả hunk khớp, add-in mới bắt đầu ghi trong một `UndoRecord` (“Gọt Chữ”) nếu Word hỗ trợ (Word 2010 trở lên):
-   - sửa ký tự từ **cuối tài liệu về đầu** để toạ độ các hunk phía trước không đổi; hunk thay bằng `Range.Text = chuỗiMới` hoặc `Range.Delete()` nếu rỗng;
-   - sau đó mới định dạng đoạn, trang và header (đọc lại collection đoạn sau khi sửa chữ).
-5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu. Trên Word 2010 trở lên, toàn bộ thay đổi (ký tự + định dạng + trang + header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó. **Word 2007 không có `UndoRecord`:** add-in vẫn sửa bình thường nhưng không gom được thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
+   - sửa ký tự từ **cuối tài liệu về đầu** (gồm cả vùng mở rộng) để toạ độ các hunk phía trước không đổi; hunk thay bằng `Range.Text = chuỗiMới` hoặc `Range.Delete()` nếu rỗng (xoá sát cuối đoạn dùng `Range.Text = ""` để Word không để sót space);
+   - sau đó mới định dạng đoạn, trang và header (chỉ bài chính; đọc lại collection đoạn sau khi sửa chữ).
+5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu (kể cả định dạng trong header/footer hay footnote). Trên Word 2010 trở lên, toàn bộ thay đổi (bài chính + vùng mở rộng: ký tự, định dạng, trang, header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó. **Word 2007 không có `UndoRecord`:** add-in vẫn sửa bình thường nhưng không gom được thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
 
-**Kiểm thử:** `src/native/tests/tests.cpp` gồm 55 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách), vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu), preset (ghi/đọc, chịu lỗi, khóa chuẩn) và **8 kiểm thử quy tắc tùy chọn V06–V10** (mặc định tắt; từng quy tắc; kết hợp APA + Từ điển bảo vệ; idempotent; roundtrip preset + tương thích `presets.txt` cũ). `WordAdapter` được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi, vùng bỏ qua/từ điển bảo vệ, preset/mặc định và quy tắc tùy chọn V06–V10; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
+**Kiểm thử:** `src/native/tests/tests.cpp` gồm 55 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách), vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu), preset (ghi/đọc, chịu lỗi, khóa chuẩn, `headersFooters`), và **8 kiểm thử quy tắc tùy chọn V06–V10** (mặc định tắt; từng quy tắc; kết hợp APA + Từ điển bảo vệ; idempotent; roundtrip preset + tương thích `presets.txt` cũ). `WordAdapter` được kiểm chứng thủ công/automation trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi, vùng bỏ qua/từ điển bảo vệ, preset/mặc định, quy tắc tùy chọn V06–V10 và vùng mở rộng footnote/endnote/hộp chữ/header-footer; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
 
 ## 6. Bảo mật & quyền riêng tư
 
@@ -199,6 +199,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 - [ ] Nếu dùng thường xuyên một chuẩn/phạm vi: đã chọn đúng preset hoặc bấm **Lưu làm mặc định** trong Tùy chọn để **Gọt nhanh** dùng đúng thiết lập (xem mục 10).
 - [ ] Đã bấm **Xem trước**, xem chỗ sửa tô đỏ gạch ngang/xanh trong tab **Xem trước** và danh sách Trước → Sau ở tab **Chi tiết thay đổi**; muốn lưu lại thì bấm **Sao chép báo cáo** (xem mục 11).
 - [ ] Nếu muốn chuẩn hóa thêm khoảng trắng, dấu ba chấm, gạch đầu dòng, vị trí dấu thanh hoặc ngày tháng: đã bật đúng quy tắc trong tab **Quy tắc thêm** (mặc định tắt) và kiểm tra lại Xem trước (xem mục 12).
+- [ ] Tài liệu có footnote/endnote/hộp chữ/hình khối hoặc cần sửa chữ trong header/footer có sẵn: đã xem lại Xem trước/Chi tiết (các vùng này chỉ sửa ký tự, không áp thể thức) và bật tùy chọn **Sửa chữ trong đầu/chân trang có sẵn** nếu muốn (xem mục 13).
 
 ## 8. Theo dõi thay đổi (Track Changes)
 
@@ -252,6 +253,7 @@ Hai cơ chế bổ trợ cho các giới hạn heuristic của quy tắc V01–V
 - **Bỏ qua đoạn có bookmark `gotchu_skip`** (mặc định bật): đoạn giao với vùng bookmark tên `gotchu_skip` (không phân biệt hoa/thường) được bỏ qua hoàn toàn như trên.
   - **Lưu ý tên bookmark:** Word không cho phép dấu gạch nối `-` trong tên bookmark (báo “Bad bookmark name”), nên tên thực tế trong Word là **`gotchu_skip`**. Gọt Chữ vẫn nhận thêm `gotchu-skip` nếu tài liệu có sẵn bookmark đó.
   - Bookmark nên bao trùm toàn bộ đoạn (chọn đoạn → Insert → Bookmark → gõ `gotchu_skip` → Add). Nếu bookmark chỉ phủ một phần đoạn, cả đoạn vẫn được bỏ qua.
+  - **Vùng mở rộng (từ 2.6.0):** đoạn trong footnote, endnote, hộp chữ/hình khối hoặc header/footer được bỏ qua khi **tô nền vàng** (kiểm tra trên chính đoạn đó); bookmark `gotchu_skip` chỉ áp dụng cho đoạn trong bài chính (bookmark của Word thuộc story bài chính).
 - **Tắt tùy chọn:** bỏ tích ô tương ứng trong Tùy chọn (lưu trong registry `SkipYellowHighlight`, `SkipBookmark`; mặc định thiếu khóa = bật). Tắt xong đoạn sẽ được Gọt bình thường như mọi đoạn khác.
 - **Tác dụng phụ có chủ đích:**
   - Đoạn bị bỏ qua không được tính vào số đoạn đã kiểm tra và không tham gia nhận diện chuẩn tự động; hộp thoại Kết quả ghi “Đã bỏ qua N đoạn…”.
@@ -262,7 +264,7 @@ Hai cơ chế bổ trợ cho các giới hạn heuristic của quy tắc V01–V
 
 ## 10. Thiết lập mặc định & preset
 
-Mỗi **profile** lưu 6 lựa chọn cơ bản và 5 quy tắc tùy chọn V06–V10 (mặc định tắt):
+Mỗi **profile** lưu 6 lựa chọn cơ bản, 1 tùy chọn đầu/chân trang và 5 quy tắc tùy chọn V06–V10 (mặc định tắt):
 
 | Trường | Ý nghĩa | Giá trị mặc định nhà máy |
 | --- | --- | --- |
@@ -272,6 +274,7 @@ Mỗi **profile** lưu 6 lựa chọn cơ bản và 5 quy tắc tùy chọn V06�
 | `layout` | Bật/tắt **Áp dụng thể thức trình bày (NĐ 30 / APA 7)** | bật |
 | `skipYellow` | Bỏ qua đoạn tô nền vàng | bật |
 | `skipBookmark` | Bỏ qua đoạn có bookmark `gotchu_skip` | bật |
+| `headersFooters` | **Sửa chữ trong đầu/chân trang có sẵn** (chỉ sửa ký tự, không đổi bố cục) | tắt |
 | `v06Spaces` | Bật/tắt **V06 — Khoảng trắng thừa** | tắt |
 | `v07Ellipsis` | Bật/tắt **V07 — Dấu ba chấm** (`...` → `…`) | tắt |
 | `v08Bullets` | Bật/tắt **V08 — Gạch đầu dòng** (`•`, `▪`, `+` → `-`) | tắt |
@@ -285,13 +288,13 @@ Mỗi **profile** lưu 6 lựa chọn cơ bản và 5 quy tắc tùy chọn V06�
 - **Mặc định** là profile lưu trong khối `[default]` của `%LOCALAPPDATA%\Gotchu\presets.txt`. Khi Word nạp add-in, *thiết lập hiện tại* được khởi tạo từ mặc định (gồm cả phạm vi → nút **Chỉ vùng chọn** trên ribbon bật/tắt tương ứng).
 - **Gọt nhanh** dùng *thiết lập hiện tại*: nếu `standard` khác `auto`, Gọt nhanh dùng đúng chuẩn đó (không tự nhận diện — Kết quả không có dòng “Tự động nhận diện”); nếu `text` và `layout` đều tắt (hoặc chuẩn là Quy định chung mà `text` tắt) → báo “Hãy chọn ít nhất một việc…”. Nút **Chỉ vùng chọn** trên ribbon luôn đổi được phạm vi cho phiên hiện tại và cập nhật vào thiết lập hiện tại.
 - **Áp dụng** trong Tùy chọn & Xem trước: áp dụng các lựa chọn trong hộp thoại cho lần Gọt này, đồng thời đặt chúng làm *thiết lập hiện tại* của phiên (và ghi nhớ ô Theo dõi thay đổi / tùy chọn bỏ qua như trước). **Không** tự thay đổi *mặc định* đã lưu hay preset.
-- **Lưu làm mặc định**: lưu toàn bộ profile (6 lựa chọn cơ bản + 5 quy tắc tùy chọn V06–V10) đang chọn trong hộp thoại thành khối `[default]`; thiết lập hiện tại cũng được đặt bằng mặc định mới. Lần mở Word sau, Gọt nhanh dùng mặc định này.
+- **Lưu làm mặc định**: lưu toàn bộ profile (6 lựa chọn cơ bản + tùy chọn `headersFooters` + 5 quy tắc tùy chọn V06–V10) đang chọn trong hộp thoại thành khối `[default]`; thiết lập hiện tại cũng được đặt bằng mặc định mới. Lần mở Word sau, Gọt nhanh dùng mặc định này.
 - **Khôi phục mặc định**: hỏi xác nhận, đặt `[default]` về giá trị nhà máy trong bảng trên, nạp lại vào hộp thoại và áp dụng cho thiết lập hiện tại. **Các preset đã lưu không bị xóa.**
 - Ô **Theo dõi thay đổi** trong hộp thoại vẫn chỉ có hiệu lực khi bấm **Áp dụng** (như trước).
 
 ### 10.2. Preset và chuyển nhanh
 
-- **Thanh PRESET** trên cùng hộp thoại Tùy chọn: `— Tùy chỉnh —`, `Mặc định`, rồi các preset đã lưu. Chọn một mục để nạp profile vào các ô (chuẩn, phạm vi, sửa ký tự, áp thể thức, bỏ qua) **và** 5 quy tắc tùy chọn V06–V10; sửa bất kỳ ô nào sẽ tự chuyển về `— Tùy chỉnh —` (khi giá trị không còn trùng `Mặc định` hay preset nào). Ô Theo dõi thay đổi và Từ điển bảo vệ không đổi khi chọn preset.
+- **Thanh PRESET** trên cùng hộp thoại Tùy chọn: `— Tùy chỉnh —`, `Mặc định`, rồi các preset đã lưu. Chọn một mục để nạp profile vào các ô (chuẩn, phạm vi, sửa ký tự, áp thể thức, bỏ qua), tùy chọn **Sửa chữ trong đầu/chân trang có sẵn** **và** 5 quy tắc tùy chọn V06–V10; sửa bất kỳ ô nào sẽ tự chuyển về `— Tùy chỉnh —` (khi giá trị không còn trùng `Mặc định` hay preset nào). Ô Theo dõi thay đổi và Từ điển bảo vệ không đổi khi chọn preset.
 - **Lưu thành preset…**: mở hộp thoại đặt tên (gợi ý sẵn theo chuẩn đang chọn hoặc tên preset đang chọn); tên tối đa 60 ký tự, không được trùng tên dành riêng (`Mặc định`, `Tùy chỉnh`, `Default`, `Custom`). Nếu tên đã tồn tại → hỏi ghi đè. Tối đa **30 preset**.
 - **Xóa preset**: chỉ xóa được preset đã lưu (không xóa Mặc định/Tùy chỉnh), có hỏi xác nhận.
 - **Menu Áp dụng preset** trên tab **Gọt Chữ** (Word 2007–365): gồm *Áp dụng thiết lập mặc định*, từng preset đã lưu, và *Quản lý preset…* (mở Tùy chọn & Xem trước). Chọn preset → đặt làm thiết lập hiện tại (kể cả phạm vi của preset) rồi **Gọt ngay** trên tài liệu/vùng chọn theo đúng profile đó; Kết quả hiển thị như bình thường. Chọn *Áp dụng thiết lập mặc định* cũng chạy ngay với profile mặc định (không đổi khối `[default]`).
@@ -299,7 +302,7 @@ Mỗi **profile** lưu 6 lựa chọn cơ bản và 5 quy tắc tùy chọn V06�
 
 ### 10.3. Lưu trữ & giới hạn
 
-- Tệp `%LOCALAPPDATA%\Gotchu\presets.txt` (UTF-8 có BOM) gồm khối `[default]` và các khối `[preset]`; mỗi khối có `name=…` (với preset) và các dòng `standard=`, `scope=`, `text=`, `layout=`, `skipYellow=`, `skipBookmark=`, `v06Spaces=`, `v07Ellipsis=`, `v08Bullets=`, `v09Tone=`, `v10Dates=`; dòng bắt đầu bằng `#`/`;` là ghi chú; khóa lạ bị bỏ qua; giá trị boolean chấp nhận `1/0`, `true/false`, `on/off`, `yes/no`; `v09Tone` nhận `keep`/`old`/`new` (hoặc `0`/`1`/`2`); giá trị sai/thiếu dùng mặc định an toàn (`auto`, `document`, bật; quy tắc tùy chọn thiếu khóa = tắt/`keep`). Tên preset trùng (không phân biệt hoa/thường) hoặc rỗng bị bỏ qua khi đọc.
+- Tệp `%LOCALAPPDATA%\Gotchu\presets.txt` (UTF-8 có BOM) gồm khối `[default]` và các khối `[preset]`; mỗi khối có `name=…` (với preset) và các dòng `standard=`, `scope=`, `text=`, `layout=`, `skipYellow=`, `skipBookmark=`, `headersFooters=`, `v06Spaces=`, `v07Ellipsis=`, `v08Bullets=`, `v09Tone=`, `v10Dates=`; dòng bắt đầu bằng `#`/`;` là ghi chú; khóa lạ bị bỏ qua; giá trị boolean chấp nhận `1/0`, `true/false`, `on/off`, `yes/no`; `v09Tone` nhận `keep`/`old`/`new` (hoặc `0`/`1`/`2`); giá trị sai/thiếu dùng mặc định an toàn (`auto`, `document`, bật; quy tắc tùy chọn và `headersFooters` thiếu khóa = tắt/`keep`). Tên preset trùng (không phân biệt hoa/thường) hoặc rỗng bị bỏ qua khi đọc.
 - Tệp được ghi khi đóng hộp thoại Tùy chọn (kể cả **Đóng**/Esc) nếu có thay đổi preset/mặc định. Xóa tệp = quay về mặc định nhà máy kèm 2 preset mẫu (riêng tùy chọn bỏ qua được lấy từ registry `SkipYellowHighlight`/`SkipBookmark` nếu đang có, để nâng cấp mềm từ 2.2.0).
 - Registry `SkipYellowHighlight`/`SkipBookmark` tiếp tục được ghi theo thiết lập hiện tại để tương thích tài liệu; nguồn chính thức từ 2.3.0 là profile trong `presets.txt`.
 - Gỡ cài đặt xóa cả `presets.txt` và `protected-terms.txt` trong `%LOCALAPPDATA%\Gotchu`.
@@ -394,3 +397,47 @@ Thứ tự chạy: V01–V05/APA trước, rồi **V07 → V08 → V09 → V10 �
 - Bật/tắt một quy tắc (hoặc đổi V09) sẽ chuyển thanh PRESET sang `— Tùy chỉnh —`, xóa bản xem trước cũ và tắt nút **Sao chép báo cáo**; cần bấm **Xem trước** lại. Chọn preset sẽ nạp lại đúng trạng thái quy tắc của preset đó (ví dụ preset mẫu → tắt hết).
 - Tóm tắt **Xem trước** thêm dòng `Quy tắc thêm: V06, V07, V08, V09 kiểu mới, V10.` khi có quy tắc bật; dòng `Ký tự & dấu câu: … thay đổi: …` và hộp thoại **Kết quả** liệt kê riêng từng loại (`khoảng trắng thừa`, `dấu ba chấm → …`, `gạch đầu dòng → -`, `vị trí dấu thanh`, `ngày tháng → 05/01`).
 - Các quy tắc này cố ý **không** sửa: nội dung bên trong Từ điển bảo vệ/đoạn bỏ qua, khoảng trắng thụt lề đầu đoạn, `qu` và vần có phụ âm cuối (V09), số điện thoại/biểu thức có `+` (V08), ngày tháng thiếu/sai (V10). Với tài liệu có nhiều ngoại lệ, hãy bật từng quy tắc và kiểm tra kỹ tab **Xem trước** + **Chi tiết thay đổi** trước khi **Áp dụng** (hoặc dùng **Theo dõi thay đổi** để duyệt revision).
+
+## 13. Mở rộng phạm vi xử lý ký tự (footnote, endnote, hộp chữ, đầu/chân trang)
+
+Từ **2.6.0**, khi **Sửa ký tự & dấu câu** bật, Gọt Chữ không chỉ sửa bài chính mà còn sửa ký tự/dấu câu trong các **story mở rộng** — đặc biệt cần cho APA 7 vì trích dẫn và khoảng số thường nằm trong footnote/endnote.
+
+### 13.1. Phạm vi
+
+| Vùng | Xử lý | Ghi chú |
+| --- | --- | --- |
+| **Bài chính** (kể cả bảng) | Ký tự/dấu câu + thể thức (NĐ 30 / APA 7) | Như trước; đoạn có footnote/endnote reference mark hoặc neo hình vẫn được sửa đúng nhờ xử lý ký tự ẩn (mục 13.3) |
+| **Footnote** (`doc.Footnotes`) | Chỉ ký tự/dấu câu | Mọi đoạn trong từng footnote, kể cả footnote nhiều đoạn; không áp thể thức |
+| **Endnote** (`doc.Endnotes`) | Chỉ ký tự/dấu câu | Tương tự footnote; rất hữu ích cho APA 7 (`45-67` → `45–67`, nháy cong, giữ `&`) |
+| **Hộp chữ/hình khối** (`doc.Shapes`) | Chỉ ký tự/dấu câu | Mọi shape có `TextFrame.HasText`, kể cả text box nằm trong **nhóm** (`GroupItems`, đệ quy); mọi đoạn trong hộp; không áp thể thức |
+| **Header/footer đã có nội dung** | Chỉ ký tự/dấu câu — **chỉ khi bật tùy chọn** | Tùy chọn **Sửa chữ trong đầu/chân trang có sẵn** (mặc định **tắt**, khóa `headersFooters` trong profile/preset); cả 3 loại primary / first page / even pages của từng section; bỏ qua header/footer đang `LinkToPrevious`; không đổi bố cục, không chèn/đổi số trang |
+
+- Quy tắc áp dụng cho vùng mở rộng giống hệt bài chính: V01–V05/APA (theo chuẩn đang dùng) và các quy tắc tùy chọn V06–V10 đang bật (mục 12), tôn trọng **Từ điển bảo vệ**.
+- **Không áp thể thức** cho vùng mở rộng: không đổi phông/cỡ/in đậm/nghiêng, không canh lề/thụt dòng/giãn dòng, không đổi PageSetup hay thêm số trang trong footnote/endnote/hộp chữ/header/footer. Header/footer chỉ được sửa đúng những ký tự đích, phần định dạng xung quanh giữ nguyên.
+- Header/footer **đang trống** vẫn để nguyên cho cơ chế thêm số trang tự động của NĐ 30/APA (như trước); header/footer có nội dung mà bật tùy chọn thì phần số trang tự động vẫn không được thêm (đã có nội dung) và thông báo “Header/footer đang có nội dung…” được cập nhật để giải thích.
+
+### 13.2. Phạm vi “Chỉ vùng chọn”, bỏ qua & báo cáo
+
+- **Chỉ vùng chọn** (nút trên ribbon hoặc ô **Vùng chọn** trong Tùy chọn): chỉ xử lý các đoạn được chọn trong **bài chính**; không đụng footnote, endnote, hộp chữ/hình khối hay header/footer (giữ nguyên hành vi cũ).
+- **Vùng bỏ qua:** đoạn trong vùng mở rộng bị **tô nền vàng** (cả đoạn hoặc một phần) sẽ được bỏ qua (không sửa ký tự); bookmark `gotchu_skip` chỉ áp dụng cho đoạn bài chính (bookmark của Word thuộc story bài chính).
+- **Xem trước:** văn bản các vùng mở rộng được nối sau bài chính (cùng kiểu tô màu đỏ/xanh), dòng tóm tắt thêm `Vùng mở rộng: chú thích chân trang: N đoạn, chú thích cuối trang: N đoạn, hộp chữ/hình khối: N, đầu/chân trang: N đoạn.` (kèm `bỏ qua (tô vàng): N đoạn` nếu có).
+- **Chi tiết thay đổi:** mỗi vùng có tiêu đề riêng thay cho `Đoạn N`: `Chú thích chân trang 1 — …`, `Chú thích cuối trang 1 — …`, `Hộp chữ/hình khối 1 — …`, `Đầu trang (mục 1) — …`, `Chân trang (mục 1) — …` (thêm `(trang đầu)` / `(trang chẵn)` cho first-page / even-pages).
+- **Kết quả:** thêm mục **VÙNG MỞ RỘNG (CHÚ THÍCH, HÌNH KHỐI, ĐẦU/CHÂN TRANG)** liệt kê số đoạn đã xử lý từng loại (và số đoạn bỏ qua nếu có); số vị trí đã sửa / số đoạn đã kiểm tra trong mục Ký tự & dấu câu đã gồm cả vùng mở rộng.
+- **Sao chép báo cáo:** phần `VĂN BẢN SAU KHI GỌT` nối tiếp văn bản đã sửa của các vùng mở rộng sau bài chính (mỗi đoạn một dòng).
+
+### 13.3. Ký tự ẩn, kiểm tra toạ độ & hoàn tác
+
+- Trong Word, đoạn có **footnote/endnote reference mark** (hoặc neo hình nội tuyến…) chiếm vị trí ký tự trong `Range` nhưng `Range.Text` không trả về ký tự đó. Gọt Chữ dựng lại văn bản với ký hiệu giữ chỗ `U+FFFC` tại đúng vị trí các ký tự ẩn (tìm bằng tìm kiếm nhị phân độ dài `Range.Text` tiền tố, chỉ chạy khi độ dài `Range` lớn hơn `Range.Text`), nhờ vậy:
+  - hunk không bao giờ cắt ngang ký tự ẩn → **không làm mất dấu tham chiếu footnote/endnote**;
+  - toạ độ hunk ↔ `Range` luôn 1:1 với Word (kể cả đoạn có nhiều footnote/endnote hoặc nội tuyến trong cùng đoạn);
+  - ký hiệu `U+FFFC` được lọc bỏ khi hiển thị Xem trước/Chi tiết/báo cáo và khi tính layout/detection.
+- **Kiểm tra toạ độ (fail-closed):** trước khi ghi, mọi hunk trong mọi story đều được tạo `Range` con đúng story (bài chính dùng `Document.Range`; footnote/endnote/text box/header/footer dùng `Range.Duplicate` + `SetRange` trên story gốc) và so `Range.Text` với văn bản cũ; lệch → dừng ngay, báo “Không xác định được dùng vị trí ký tự cần sửa trong Word…” và **chưa sửa gì**.
+- **Hoàn tác & Track Changes:** toàn bộ thay đổi (bài chính + mọi vùng mở rộng, kể cả header/footer) nằm trong **cùng một `UndoRecord`**, ghi theo thứ tự ngược từ cuối về đầu; `Ctrl+Z` một lần khôi phục tất cả (đã kiểm chứng automation: một `Undo(1)` trả lại nguyên trạng bài chính, footnote nhiều đoạn, endnote, hộp chữ, nhóm hình và header/footer cùng định dạng). Khi bật **Theo dõi thay đổi**, sửa đổi trong vùng mở rộng cũng được Word ghi revision như bình thường.
+
+### 13.4. Giới hạn
+
+- Không xử lý **comment** (chưa có trong phạm vi), **tracked changes có sẵn** (vẫn chặn như trước khi tài liệu còn revision chưa duyệt), **hộp chữ/hình khối nằm trong header/footer** và **hình nội tuyến** (`InlineShapes` không có `TextFrame`).
+- Chỉ xử lý text box/hình khối ở lớp thân tài liệu (`Document.Shapes` + `GroupItems`); text box lồng trong canvas/khung vẽ phức tạp có thể không được nhận diện.
+- **Field** (ví dụ số trang, cross-reference) trong header/footer/hộp chữ: nếu kết quả field chứa ký tự bị quy tắc sửa, Gọt Chữ có thể thay ký tự trong vùng kết quả field; số trang chỉ gồm chữ số nên không bị ảnh hưởng bởi V01–V05/APA (trừ khi bật V06–V10 tác động khoảng trắng/ngày tháng xung quanh).
+- **Chọn một phần chú thích/hộp chữ** không được hỗ trợ: **Chỉ vùng chọn** chỉ áp dụng cho bài chính; muốn giới hạn trong footnote/hộp chữ, hãy tô vàng phần cần giữ nguyên hoặc dùng **Xem trước** kiểm tra trước.
+- Với tài liệu quan trọng, vẫn nên lưu bản sao hoặc bật **Theo dõi thay đổi**; kiểm tra kỹ tab **Chi tiết thay đổi** (các tiêu đề `Chú thích…`, `Hộp chữ/hình khối…`, `Đầu trang…`, `Chân trang…`) trước khi **Áp dụng**.
