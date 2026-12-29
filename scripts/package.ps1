@@ -92,6 +92,10 @@ LƯU Ý AN TOÀN
   hộp chữ/hình khối (kể cả text box trong nhóm) — chỉ sửa ký tự, không áp thể thức. Với header/footer đã có
   nội dung, bật ô "Sửa chữ trong đầu/chân trang có sẵn" (mặc định tắt) để chỉ sửa chữ, giữ nguyên bố cục.
   Khi chọn "Chỉ vùng chọn" thì chỉ xử lý đoạn được chọn trong bài chính.
+- Gọt hàng loạt: nút "Gọt hàng loạt…" trên tab Gọt Chữ cho phép chọn nhiều tệp .docx hoặc cả thư mục
+  (tùy chọn gồm thư mục con), chọn chuẩn/quy tắc rồi Gọt và lưu bản sao cạnh tệp gốc (hậu tố -gotchu) hoặc
+  ghi đè có xác nhận; có báo cáo từng tệp. Tệp không có thay đổi được bỏ qua (không tạo bản sao/không ghi đè).
+  Chỉ xử lý tệp .docx; tệp đang mở trong Word, tệp chỉ đọc (khi ghi đè) hoặc tệp hỏng sẽ báo lỗi riêng.
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 

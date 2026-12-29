@@ -29,6 +29,9 @@
           <button id="btnOptions" label="Options &amp; Preview…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Options &amp; Preview"
                   supertip="Choose standard, scope and rules; preview the normalized text and the formatting blocks that will be applied."/>
+          <button id="btnBatch" label="Batch normalize…" size="large" image="icon-32.png" onAction="OnAction"
+                  screentip="Batch normalize .docx files"
+                  supertip="Pick multiple .docx files or a folder, choose a standard, then normalize and save copies (-gotchu suffix) or overwrite with confirmation; see a per-file report."/>
         </group>
         <group id="grpPresets" label="Presets">
           <dynamicMenu id="mnuPresets" label="Apply preset" size="large" image="icon-32.png" getContent="GetPresetMenu"

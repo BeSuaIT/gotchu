@@ -2,6 +2,19 @@
 
 Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); dự án dùng phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.7.0] — 2026-12-29
+
+### Thêm mới
+
+- **Gọt hàng loạt tệp `.docx` và cả thư mục:**
+  - Nút **Gọt hàng loạt…** trên tab **Gọt Chữ** mở hộp thoại mới (`IDD_BATCH`, `src/native/addin/batch.cpp`): chọn nhiều tệp qua hộp thoại Open đa chọn (**Thêm tệp…**) và/hoặc cả thư mục qua `IFileOpenDialog` (`FOS_PICKFOLDERS`, **Thêm thư mục…**, tùy chọn **Gồm cả thư mục con**); chỉ nhận `.docx`, bỏ qua tệp tạm `~$…`, `.doc`, `.docm`, `.pdf`, chống trùng theo đường dẫn (không phân biệt hoa/thường), tối đa 2000 tệp.
+  - Chọn chuẩn **Tự động nhận diện / Quy định chung / Hành chính NĐ 30 / APA 7**, bật/tắt **Sửa ký tự & dấu câu**, **Áp dụng thể thức**, **Sửa chữ trong đầu/chân trang có sẵn**, 4 quy tắc V06/V07/V08/V10 và V09 (giữ nguyên / kiểu cũ / kiểu mới), điền sẵn từ thiết lập hiện tại (không đổi thiết lập hiện tại hay mặc định/preset).
+  - Hai kiểu lưu: **Lưu bản sao cạnh tệp gốc** (`<tên>-gotchu.docx` cùng thư mục) hoặc **Ghi đè tệp gốc (có xác nhận)** — hộp thoại xác nhận nêu rõ số tệp sẽ bị thay thế; chọn **No** không thay đổi gì. Tệp không có thay đổi được bỏ qua (không tạo bản sao/không ghi đè). Tệp đang mở trong Word, tệp bản sao đang mở, tệp chỉ đọc (khi ghi đè), tệp bị chiếm dụng, tệp không phải gói OOXML `.docx` (hỏng/mật khẩu) được kiểm tra trước và báo lỗi riêng.
+  - Mỗi tệp được xử lý tuần tự qua `Documents.Open` → `wd::readSnapshot`/`wd::apply` (đúng chuẩn/quy tắc, tôn trọng Từ điển bảo vệ và tô vàng/bookmark `gotchu_skip`) → `Save`/`SaveAs` (tương thích Word 2007) → `Close`; tạm tắt `ScreenUpdating`/`DisplayAlerts`, tắt `TrackRevisions` trên tài liệu đang mở để tệp kết quả không kèm revision mới, rồi kích hoạt lại tài liệu gốc của người dùng và khôi phục trạng thái Word.
+  - **Báo cáo từng tệp** trong khung KẾT QUẢ và dòng trạng thái: `✓ <nguồn> → <bản sao> (N vị trí đã sửa[, có áp thể thức])`, `✓ <tệp> (đã ghi đè, …)`, `• <tệp> (không có thay đổi — bỏ qua)`, `✗ <tệp>: <lý do>`, cuối cùng `Xong: N tệp — X thành công, Y lỗi.`; trong lúc chạy, các điều khiển bị khóa và dòng trạng thái hiển thị `Đang xử lý i/N: <tên>`.
+  - Giao diện Việt/Anh đầy đủ (`batch.*` trong `localization.cpp`), ghi chú trong `HUONG-DAN.txt`; nút **Xóa hết**, **Đóng**; khi đang chạy, nút Đóng/Alt+F4 bị chặn để không đóng hộp thoại giữa chừng.
+- **Kiểm thử & tài liệu:** automation Word 365 64-bit cho Gọt hàng loạt: **55/55 mục đạt** (tiếng Việt) và **11/11 mục đạt** (tiếng Anh) — trạng thái ban đầu, thêm nhiều tệp một lần, lọc đuôi, thêm thư mục không/có đệ quy, chống trùng, chạy sao chép với Tự động nhận diện (01-general → Quy định chung, 02-apa → APA 7 + Times New Roman 12 + en dash, 11-admin → Hành chính + Times New Roman 14), tệp không đổi bị bỏ qua, tệp hỏng/đang mở/chỉ đọc báo lỗi đúng, tệp gốc không bị đổi khi sao chép, ghi đè có xác nhận (No không đổi gì; Yes ghi đè + áp quy tắc V06–V10 + bật đầu/chân trang, giữ định dạng header), tài liệu người dùng không bị ảnh hưởng; 55/55 kiểm thử lõi vẫn đạt; ảnh mới `batch.png`, `batch-en.png`; cập nhật README (VN/EN), `docs/QUY-TAC.md` (mục 14), `docs/KIEN-TRUC.md`, `docs/CAI-DAT.md`, `HUONG-DAN.txt`.
+
 ## [2.6.0] — 2026-12-29
 
 ### Thêm mới

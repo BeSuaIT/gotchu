@@ -54,7 +54,7 @@ $commonFlags = '/nologo /utf-8 /std:c++17 /EHsc /O2 /MT /W3 /DUNICODE /D_UNICODE
 $src = Join-Path $root 'src\native'
 $coreSources = @('normalizer.cpp', 'diff.cpp', 'detector.cpp', 'format_planner.cpp', 'presets.cpp') | ForEach-Object { '"' + (Join-Path $src "core\$_") + '"' }
 $commonSources = @('util.cpp', 'ui.cpp') | ForEach-Object { '"' + (Join-Path $src "common\$_") + '"' }
-$addinSources = @('addin.cpp', 'dialogs.cpp', 'dispatch.cpp', 'localization.cpp', 'log.cpp', 'word_adapter.cpp') | ForEach-Object { '"' + (Join-Path $src "addin\$_") + '"' }
+$addinSources = @('addin.cpp', 'batch.cpp', 'dialogs.cpp', 'dispatch.cpp', 'localization.cpp', 'log.cpp', 'word_adapter.cpp') | ForEach-Object { '"' + (Join-Path $src "addin\$_") + '"' }
 
 function Invoke-NativeBatch([string]$arch, [string]$workDir, [string[]]$lines, [string]$title) {
     New-Item -ItemType Directory -Force -Path $workDir | Out-Null

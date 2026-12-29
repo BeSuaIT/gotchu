@@ -200,6 +200,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 - [ ] Đã bấm **Xem trước**, xem chỗ sửa tô đỏ gạch ngang/xanh trong tab **Xem trước** và danh sách Trước → Sau ở tab **Chi tiết thay đổi**; muốn lưu lại thì bấm **Sao chép báo cáo** (xem mục 11).
 - [ ] Nếu muốn chuẩn hóa thêm khoảng trắng, dấu ba chấm, gạch đầu dòng, vị trí dấu thanh hoặc ngày tháng: đã bật đúng quy tắc trong tab **Quy tắc thêm** (mặc định tắt) và kiểm tra lại Xem trước (xem mục 12).
 - [ ] Tài liệu có footnote/endnote/hộp chữ/hình khối hoặc cần sửa chữ trong header/footer có sẵn: đã xem lại Xem trước/Chi tiết (các vùng này chỉ sửa ký tự, không áp thể thức) và bật tùy chọn **Sửa chữ trong đầu/chân trang có sẵn** nếu muốn (xem mục 13).
+- [ ] Nếu Gọt hàng loạt: đã sao lưu thư mục/tệp gốc (nhất là khi chọn **Ghi đè** — không thể hoàn tác bằng `Ctrl+Z`), chọn đúng chuẩn/quy tắc/kiểu lưu và đóng các tệp cần Gọt đang mở trong Word (xem mục 14).
 
 ## 8. Theo dõi thay đổi (Track Changes)
 
@@ -441,3 +442,60 @@ Từ **2.6.0**, khi **Sửa ký tự & dấu câu** bật, Gọt Chữ không ch
 - **Field** (ví dụ số trang, cross-reference) trong header/footer/hộp chữ: nếu kết quả field chứa ký tự bị quy tắc sửa, Gọt Chữ có thể thay ký tự trong vùng kết quả field; số trang chỉ gồm chữ số nên không bị ảnh hưởng bởi V01–V05/APA (trừ khi bật V06–V10 tác động khoảng trắng/ngày tháng xung quanh).
 - **Chọn một phần chú thích/hộp chữ** không được hỗ trợ: **Chỉ vùng chọn** chỉ áp dụng cho bài chính; muốn giới hạn trong footnote/hộp chữ, hãy tô vàng phần cần giữ nguyên hoặc dùng **Xem trước** kiểm tra trước.
 - Với tài liệu quan trọng, vẫn nên lưu bản sao hoặc bật **Theo dõi thay đổi**; kiểm tra kỹ tab **Chi tiết thay đổi** (các tiêu đề `Chú thích…`, `Hộp chữ/hình khối…`, `Đầu trang…`, `Chân trang…`) trước khi **Áp dụng**.
+
+## 14. Gọt hàng loạt (nhiều tệp `.docx` / cả thư mục)
+
+Từ **2.7.0**, nút **Gọt hàng loạt…** trên tab **Gọt Chữ** mở hộp thoại cùng tên (`IDD_BATCH`, `src/native/addin/batch.cpp`) để Gọt lần lượt nhiều tệp mà không cần mở từng tệp.
+
+### 14.1. Thêm tệp & thư mục
+
+- **Thêm tệp…**: hộp thoại Open cho chọn **nhiều tệp** một lúc; chỉ tệp có đuôi `.docx` (không phân biệt hoa/thường) mới được thêm. Tệp có đuôi khác (`.doc`, `.docm`, `.pdf`, `.txt`…) bị bỏ qua.
+- **Thêm thư mục…**: chọn thư mục bằng hộp thoại thư mục chuẩn (`IFileOpenDialog` + `FOS_PICKFOLDERS`); quét các tệp `.docx` trực tiếp trong thư mục theo thứ tự tên (không phân biệt hoa/thường). Bật **Gồm cả thư mục con khi thêm thư mục** để quét cả thư mục con (đệ quy). Tệp tạm của Word (`~$…docx`) luôn bị bỏ qua.
+- Danh sách hiển thị đường dẫn đầy đủ, không thêm trùng (so sánh đường dẫn không phân biệt hoa/thường), tối đa **2000 tệp**. **Xóa hết** làm trống danh sách. Thư mục không có `.docx` nào sẽ báo “Không tìm thấy tệp .docx nào trong thư mục đã chọn.”.
+- Khi thêm thư mục không bật đệ quy, chỉ tệp ở lớp ngoài cùng được thêm; muốn lấy thêm thư mục con, bật ô đệ quy rồi thêm lại (tệp đã có không bị trùng). Thao tác thêm chỉ thay đổi danh sách chờ, **chưa sửa tệp nào**.
+
+### 14.2. Thiết lập trong hộp thoại
+
+Các ô được điền sẵn theo **thiết lập hiện tại** (giống **Gọt nhanh**/lần Gọt gần nhất) nhưng thay đổi trong đây **không** ghi đè thiết lập hiện tại, preset hay mặc định đã lưu:
+
+- **Chuẩn áp dụng**: `Tự động nhận diện (khuyên dùng)` — mỗi tệp được nhận diện riêng bằng cùng bộ dấu hiệu như Gọt nhanh; hoặc ép `Quy định chung — V01 đến V05`, `Hành chính & hồ sơ dự án — NĐ 30/2020/NĐ-CP`, `Học thuật — APA 7`.
+- **Sửa ký tự & dấu câu** (mặc định bật), **Áp dụng thể thức trình bày (NĐ 30 / APA 7)** (mặc định bật; chỉ có tác dụng khi chuẩn áp dụng là Hành chính hoặc APA — ví dụ ép Hành chính cho tệp vốn là văn bản thường vẫn áp thể thức), **Sửa chữ trong đầu/chân trang có sẵn** (mặc định tắt) — cùng ý nghĩa như trong **Tùy chọn & Xem trước**.
+- **Quy tắc thêm**: V06 khoảng trắng thừa, V07 dấu ba chấm, V08 gạch đầu dòng, V10 ngày tháng NĐ 30 (đều mặc định tắt) và V09 vị trí dấu thanh (`Giữ nguyên (mặc định)` / kiểu cũ / kiểu mới).
+- Nếu tắt cả **Sửa ký tự & dấu câu** lẫn **Áp dụng thể thức** (hoặc chuẩn không có thể thức) thì mỗi tệp báo lỗi “Không có việc để làm với chuẩn đã nhận diện…”.
+- **Từ điển bảo vệ** đang dùng và tùy chọn bỏ qua mặc định (tô vàng + bookmark `gotchu_skip`) luôn được áp dụng cho từng tệp.
+- Hộp thoại không có nút Gọt nhanh riêng: muốn dùng đúng thiết lập đã lưu, hãy chọn chuẩn/quy tắc tương ứng trong hộp thoại.
+
+### 14.3. Kiểu lưu
+
+- **Lưu bản sao cạnh tệp gốc (hậu tố `-gotchu`)** (mặc định): tệp kết quả là `<tên>-gotchu.docx` trong **cùng thư mục** với tệp gốc (`01-general.docx` → `01-general-gotchu.docx`). Nếu tệp bản sao đã tồn tại, nó bị ghi đè; tệp gốc không bị sửa. Tệp gốc chỉ đọc vẫn sao chép được (bản sao có thuộc tính bình thường).
+- **Ghi đè tệp gốc (có xác nhận)**: trước khi chạy, hộp thoại hỏi `Ghi đè sẽ thay thế trực tiếp N tệp gốc và không thể hoàn tác nếu chưa sao lưu. Tiếp tục ghi đè?`; chọn **No** thì không làm gì (danh sách, tệp giữ nguyên), chọn **Yes** mới ghi đè. Tệp chỉ đọc bị từ chối với thông báo riêng; tệp gốc được ghi đè không thể khôi phục bằng `Ctrl+Z` — hãy sao lưu trước.
+- **Tệp không có thay đổi** (không có hunk ký tự nào và không áp thể thức mới): báo `• … (không có thay đổi — bỏ qua)`, **không** tạo bản sao và **không** ghi đè. Vì vậy ở chế độ ghi đè, tệp đã chuẩn được giữ nguyên tuyệt đối.
+- **Tệp đang mở trong Word** (cùng phiên Word đang chạy lệnh) hoặc **đang bị khóa bởi chương trình khác**: báo lỗi riêng và bỏ qua tệp đó, các tệp khác vẫn tiếp tục. Tệp bản sao `-gotchu.docx` đang mở trong Word cũng được kiểm tra tương tự.
+
+### 14.4. Cách xử lý từng tệp
+
+1. Kiểm tra tệp: tồn tại, không phải thư mục, đọc được; ở chế độ ghi đè thì không chỉ đọc; đọc 4 byte đầu phải là chữ ký ZIP (`PK`) của gói OOXML — tệp hỏng hoặc đã đặt mật khẩu/mã hóa (thực chất là tệp OLE, không phải ZIP) bị từ chối ngay với thông báo rõ ràng, tránh để Word treo ở hộp thoại mật khẩu/sửa lỗi.
+2. Mở tệp bằng `Documents.Open` (Word đang chạy ẩn cảnh báo, tắt `ScreenUpdating`), kích hoạt tài liệu, tạm đặt `TrackRevisions = false` để kết quả không kèm revision mới bất kể tệp gốc có bật Track Changes. (Tài liệu có tracked changes chưa duyệt vẫn bị chặn bởi cơ chế fail-closed của `wd::apply` như khi Gọt thường.)
+3. Xác định chuẩn: **Tự động** → `detect(snapshot.processableText)` trên chính tệp đó; hoặc dùng chuẩn ép trong hộp thoại.
+4. Gọi `wd::apply(..., useSelection=false, ...)` — đúng chuẩn, ký tự, thể thức, quy tắc V06–V10, **Từ điển bảo vệ**, bỏ qua tô vàng/`gotchu_skip`; mọi kiểm tra toạ độ `Range.Text` và một `UndoRecord` vẫn diễn ra như khi Gọt trong tài liệu đang mở (không có “Chỉ vùng chọn” cho hàng loạt).
+5. Nếu có thay đổi: ghi đè bằng `Save`, hoặc lưu bản sao bằng `SaveAs(<tên>-gotchu.docx, 12)` (tương thích cả Word 2007 lẫn 2010+). Nếu không có thay đổi: không lưu. Đóng tài liệu (`Close(0)`) trước khi sang tệp kế tiếp.
+6. Sau khi xong tất cả, kích hoạt lại tài liệu người dùng đang mở trước đó và khôi phục `ScreenUpdating`/`DisplayAlerts` của Word. Lỗi ở một tệp chỉ ảnh hưởng tệp đó; các tệp khác vẫn được xử lý.
+
+### 14.5. Báo cáo & trạng thái
+
+- Trong lúc chạy: dòng trạng thái hiện `Đang xử lý i/N: <tên tệp>`, danh sách/thiết lập và nút **Gọt hàng loạt**/**Đóng** bị khóa (không đóng hộp thoại giữa chừng). Khung **KẾT QUẢ** được cập nhật dần theo từng tệp.
+- Mỗi dòng kết quả:
+  - `✓ <nguồn> → <bản sao> (N vị trí đã sửa)` hoặc thêm `, có áp thể thức` khi có áp thể thức;
+  - `✓ <tệp> (đã ghi đè, N vị trí đã sửa[, có áp thể thức])` ở chế độ ghi đè;
+  - `• <tệp> (không có thay đổi — bỏ qua)`;
+  - `✗ <tệp>: <lý do>` — lý do cụ thể: tệp đang mở trong Word, tệp bản sao đang mở, tệp chỉ đọc, tệp đang được chương trình khác sử dụng, không có quyền đọc, không phải `.docx` hợp lệ (hoặc đặt mật khẩu), không mở/không kích hoạt/lưu được, không có việc để làm với chuẩn đã chọn…
+- Dòng trạng thái cuối: `Xong: N tệp — X thành công, Y lỗi.` (tệp không có thay đổi vẫn tính là “thành công” vì đã xử lý không lỗi). Kết quả được giữ cho đến lần **Gọt hàng loạt** kế tiếp hoặc khi bấm **Xóa hết**.
+
+### 14.6. Giới hạn & lưu ý
+
+- Chỉ xử lý tệp `.docx` thường (không `.doc`, `.docm`, `.dotx`, `.pdf`, tệp mã hóa/mật khẩu). Không xử lý tệp đang mở trong Word.
+- Không có **Chỉ vùng chọn**, không xem trước/chi tiết từng tệp trước khi ghi, không dừng/hủy giữa chừng, không gộp nhiều tệp thành một, không ghi log ra tệp. Muốn xem trước một tệp đặc biệt, hãy mở tệp đó và dùng **Tùy chọn & Xem trước** như bình thường.
+- Ghi đè là thao tác trực tiếp trên đĩa, **không thể hoàn tác bằng `Ctrl+Z`**; hãy sao lưu trước. Bản sao `-gotchu` bị ghi đè nếu đã tồn tại; tệp gốc có tên đã kết thúc bằng `-gotchu` sẽ sinh thêm `-gotchu-gotchu.docx` (không tự nhận biết).
+- Tệp trên ổ đĩa mạng/OneDrive phải có sẵn trên máy (đã đồng bộ) và ghi được; tệp đang đồng bộ/khóa có thể báo lỗi mở hoặc lưu.
+- Hộp thoại chạy trên luồng Word nên giao diện Word tạm không phản hồi trong lúc xử lý nhiều tệp lớn; chờ dòng trạng thái `Xong: …` trước khi tiếp tục.
+- Tệp kết quả dùng đúng cơ chế của Gọt thường: vùng mở rộng (footnote/endnote/hộp chữ/header-footer) chỉ sửa ký tự, header/footer có sẵn chỉ sửa chữ khi bật tùy chọn, bảng chỉ sửa ký tự, không xử lý comment/tracked changes có sẵn… (xem mục 13). Với văn bản quan trọng, hãy thử trên bản sao và kiểm tra kỹ một vài tệp đại diện trước khi chạy cả thư mục.

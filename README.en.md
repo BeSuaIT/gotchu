@@ -34,6 +34,7 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 - **Default settings & presets** — save your preferred standard, scope, character/layout toggles and skip options as the default for **Quick normalize**; create multiple presets (“Office documents”, “APA paper”…) and switch quickly from the **Apply preset** menu on the ribbon.
 - **Optional rules V06–V10 (off by default)** — when you need them, turn them on in the **Extra rules** tab: **V06** removes extra spaces (before punctuation, inside brackets, repeated spaces, at paragraph end), **V07** `...` → `…`, **V08** unifies bullet markers `•`, `▪`, `+` → `-`, **V09** picks old-style (`hoà, thuỷ, khoẻ`) or new-style (`hòa, thủy, khỏe`) tone-mark placement, **V10** zero-pads Decree 30 dates (`ngày 5 tháng 1 năm 2026` → `ngày 05 tháng 01 năm 2026`).
 - **Wider character-fix coverage** — fixes characters/punctuation inside **footnotes, endnotes** and **text boxes/shapes** (including shapes in a group) too; the **Fix text in existing headers/footers** option (off by default) fixes text only inside headers/footers that already have content without changing layout. Everything is still undone by one `Ctrl+Z`.
+- **Batch normalize a whole folder** — the **Batch normalize…** button on the *Gọt Chữ* tab lets you pick many `.docx` files or a folder (optionally including subfolders), choose a standard/rules, then normalize and save copies next to the originals (`-gotchu` suffix) or overwrite with confirmation; get a per-file report of success / unchanged / errors.
 - **One `Ctrl+Z` to undo** — each run is grouped into a single undo step (Word 2010 and later; Word 2007 does not have Word's UndoRecord feature).
 - **Lightweight, nothing else to install** — native C++, no .NET Framework or Visual C++ Runtime; runs on Word 2007–365 (both 32-bit and 64-bit) and Windows 7 or later.
 - **Completely private** — everything runs on your PC; no document is sent anywhere, no data collection.
@@ -64,6 +65,10 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 | :---: | :---: |
 | <img src="docs/screenshots/options-extras-preview.png" width="420" alt="Coloured preview covering footnote, endnote, text box and header/footer content"> | <img src="docs/screenshots/options-extras.png" width="420" alt="Change details with Footnote, Endnote, Text box/shape, Header and Footer headings"> |
 
+| **Batch normalize** — pick files/folders & per-file report | **Batch normalize** — English UI |
+| :---: | :---: |
+| <img src="docs/screenshots/batch.png" width="420" alt="Batch normalize dialog with the .docx file list, standard, extra rules, save mode and per-file report"> | <img src="docs/screenshots/batch-en.png" width="420" alt="Batch normalize dialog with file list, standard, extra rules, save mode and per-file report in English"> |
+
 | Result — Administrative (Decree 30) | Result — General rules | Result — APA 7 (English UI) |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/result-admin.png" width="260" alt="Result dialog — Administrative (Decree 30)"> | <img src="docs/screenshots/result-general.png" width="260" alt="Result dialog — General rules"> | <img src="docs/screenshots/result-apa-en.png" width="260" alt="Result dialog — APA 7"> |
@@ -92,8 +97,8 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 - **No .NET Framework, no Visual C++ Runtime, no Administrator rights needed.** Both the installer and the add-in are native.
 - Word on the web and Word for Mac are not supported.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.6.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-2.6.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.7.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-2.7.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word.
 4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go.
 
@@ -117,6 +122,7 @@ After installation, Gọt Chữ appears in two places in Word:
 | **Selection only** | Toggle. On: only paragraphs touched by your selection are processed. Off: the whole document. |
 | **Track changes** | Toggle (on the **Gọt Chữ** tab only; also available in **Options & Preview**; remembered, off by default). On: every Gọt Chữ change (text and formatting) is recorded as Word revisions to accept/reject on the Review tab; Word's Track Changes state is restored afterwards. |
 | **Options & Preview…** | Choose standard, scope, rules, Track changes, **Protected terms**, **Extra rules (V06–V10)**, the **Fix text in existing headers/footers** option and skip options; click **Preview** to see changes coloured in the text (including footnotes/endnotes/text boxes/headers/footers), open **Change details** for a Before → After list by paragraph & rule, then **Apply** or **Copy report**. |
+| **Batch normalize…** | Opens the **Batch normalize** dialog for many `.docx` files or a folder: choose the standard, character/layout/header-footer toggles and V06–V10 rules, pick copy mode (`-gotchu` suffix) or overwrite with confirmation, then review the per-file report. |
 | **General rules** | Immediately applies the General rules (characters & punctuation). |
 | **Administrative (Decree 30)** | Immediately applies Decree 30 administrative layout. |
 | **APA 7** | Immediately applies APA 7 academic layout. |
@@ -135,6 +141,8 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 
 **Extra areas (footnotes, endnotes, text boxes, headers/footers):** when **Fixes characters & punctuation** is on, Gọt Chữ also fixes characters/punctuation inside **footnotes**, **endnotes** and **text boxes/shapes** (including text boxes in a group) — characters only, no layout formatting. For headers/footers that already have content, turn on **Fix text in existing headers/footers** (off by default; stored with presets/defaults) to fix text only while keeping font/size/alignment/layout unchanged. With **Selection only**, only the selected paragraphs in the main body are processed. See [QUY-TAC.md](docs/QUY-TAC.md) section 13 (Vietnamese) for details.
 
+**Batch normalize (.docx):** click **Batch normalize…** on the **Gọt Chữ** tab to pick many `.docx` files (**Add files…**) or a folder (**Add folder…**; tick **Include subfolders when adding a folder** to include nested folders). Choose the standard (Auto-detect / General rules / Administrative Decree 30 / APA 7), the character, layout, header/footer and V06–V10 options just like in Options, then choose **Save a copy next to the original (-gotchu suffix)** (writes `<name>-gotchu.docx` in the same folder) or **Overwrite the original file (with confirmation)**. Each file is opened in Word, normalized, saved and closed one after another; your own open document is left untouched. The report lists every file: ✓ changed (with replacement count and “layout applied” when relevant), • no changes (skipped — no copy, no overwrite), ✗ error (with reason: file open in Word, read-only file in overwrite mode, not a valid `.docx` or password-protected, file locked by another program…). Only `.docx` files are accepted (`~$…`, `.doc`, `.docm`, `.pdf` are ignored); overwritten files are saved clean without revisions even if the original had Track Changes on. In overwrite mode, keep a backup first — overwriting cannot be undone with `Ctrl+Z`. See [QUY-TAC.md](docs/QUY-TAC.md) section 14 (Vietnamese) for details.
+
 ## Updates & uninstall
 
 - **Self-update:** whenever the installer is opened, it checks GitHub for a newer release. If one exists, it notifies you, downloads the new installer in the background into the same folder, verifies its SHA-256 if the release provides `.sha256`, then closes itself, deletes the old installer and launches the new one. You can also click **Check for updates** at any time.
@@ -151,6 +159,7 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 - Optional rules **V06–V10 are off by default** and have their own limits: V09 does not touch `qu` (`quý`, `quỳ`) or closed syllables (`hoàn`, `hoàng`); V10 only recognises `ngày D tháng M năm YYYY` with a 4-digit year; V08 leaves `+84…`/mid-line plus signs alone; V06 keeps leading indentation — see [docs/QUY-TAC.md](docs/QUY-TAC.md) section 12 (Vietnamese) for details.
 - **Extra areas:** footnotes, endnotes and text boxes/shapes only get **character/punctuation fixes** (no Decree 30 / APA 7 layout formatting); existing headers/footers get character fixes only when **Fix text in existing headers/footers** is enabled (no layout/page-number changes). Comments, existing tracked changes, text boxes inside headers/footers and inline shapes are not processed; **Selection only** applies to the main body; the `gotchu_skip` bookmark applies to the main body (yellow-highlighted paragraphs in extra areas are still skipped). Paragraphs inside main-body tables only get character fixes, not layout formatting.
 - Standard detection, English proper-noun detection and layout block detection are heuristic; for documents with many proper nouns or complex quotations, use **Options & Preview**.
+- **Batch normalize** only accepts `.docx` (not `.doc`, `.docm`, `.pdf`), refuses files currently open in Word and has no pause/cancel button mid-run; overwrite mode requires writable, non-read-only files (keep a backup — overwriting cannot be undone with `Ctrl+Z`). Password-protected/encrypted, corrupt or locked files are reported individually and skipped; files with no changes are neither copied nor overwritten.
 - Does not create cover pages, draw decorative borders, reformat tables or rewrite reference-list content.
 - The Decree 30 and APA 7 rules bundled with Gọt Chữ are practical summaries, not a substitute for the official legal text or the APA manual.
 

@@ -29,6 +29,9 @@
           <button id="btnOptions" label="Tùy chọn &amp; Xem trước…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Tùy chọn &amp; Xem trước"
                   supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được."/>
+          <button id="btnBatch" label="Gọt hàng loạt…" size="large" image="icon-32.png" onAction="OnAction"
+                  screentip="Gọt hàng loạt tệp .docx"
+                  supertip="Chọn nhiều tệp .docx hoặc cả thư mục, chọn chuẩn rồi Gọt và lưu bản sao (hậu tố -gotchu) hoặc ghi đè có xác nhận; xem báo cáo từng tệp."/>
         </group>
         <group id="grpPresets" label="Preset">
           <dynamicMenu id="mnuPresets" label="Áp dụng preset" size="large" image="icon-32.png" getContent="GetPresetMenu"
