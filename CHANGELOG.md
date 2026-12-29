@@ -2,6 +2,30 @@
 
 Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); dự án dùng phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [3.1.0] — 2026-12-30
+
+### Thêm mới
+
+- **Nhóm “Tiện ích” trên tab Gọt Chữ** (ribbon `grpTools`, giữa nhóm Gọt theo chuẩn và Thông tin) gồm 2 nút:
+  - **Đọc số tiền** (`btnMoneyReader`, `IDD_MONEY`, `src/native/addin/tools_ui.cpp`, lõi thuần `src/native/core/money_text.h/.cpp`): hộp thoại 580×460 tự điền số đang bôi đen (hoặc gõ/dán số khác), xem trước cách đọc thành chữ tiếng Việt ngay khi gõ, 3 tùy chọn **Đọc 4 là “tư”**, **“lẻ” thay “linh”**, **“ngàn” thay “nghìn”**, nút **Chèn sau số đang chọn** (giữ nguyên số gốc, chèn phần đọc trong ngoặc đơn ngay sau đó, một bước hoàn tác) và **Hủy**. Hỗ trợ dấu phân cách nghìn `.`/`,`, tối đa 2 chữ số thập phân (đọc từng chữ số, bỏ số 0 thừa cuối), bỏ qua ký hiệu tiền tệ `đ`, `₫`, `VNĐ`, `VND`, `$`, số âm đọc “âm”, phần nguyên tối đa 18 chữ số; số không hợp lệ hiện “(Chưa phải số tiền hợp lệ)” và tắt nút chèn. Thêm 2 kiểm thử lõi (tổng **62/62 đạt**).
+  - **Trình bày** (`mnuTools`, menu động `GetToolsMenu`) gồm 7 thao tác (`src/native/addin/word_tools.h/.cpp`, `tools_ui.cpp`): **Căn giữa bảng** (mọi bảng trong tài liệu: căn giữa + AutoFit theo cửa sổ, hỏi xác nhận), **Căn giữa ảnh** (mọi ảnh nội tuyến: căn giữa đoạn chứa ảnh + thu ảnh rộng hơn chiều ngang vùng nội dung cho vừa trang, giữ tỉ lệ), **Lặp dòng tiêu đề bảng**, **Căn giữa ô**, **Căn trên ô** (bảng chứa con trỏ/vùng chọn, báo hướng dẫn nếu con trỏ ngoài bảng), **Giữ cùng đoạn sau** (đoạn chọn/con trỏ), **Tô vàng chỗ trống (...)** (các dấu `...` và `…` trong bài chính). Mọi thao tác gom vào một `UndoRecord`, tắt cập nhật màn hình khi chạy và báo kết quả bằng hộp thoại; cuối menu có dòng ghi công tác giả ý tưởng (không bấm được).
+- **Ribbon dùng biểu tượng gốc của Word (`imageMso`)** thay cho icon PNG lặp lại: toàn bộ 16 control trên `ribbon.xml`/`ribbon.en.xml` dùng `ReviewAcceptChange`, `SelectAll`, `ReviewTrackChanges`, `WordOptions`, `Folder`, `StyleGalleryClassic`, `ChangeCase`, `PageSizeGallery`, `ResearchPane`, `ReviewNextComment`, `CommaStyle`, `TableAutoFitContents`, `Info`, `Help`, `FileStartWorkflow`, `Callout`; supertip nhóm Tiện ích ghi công “Chuẩn hóa thể thức — Nguyễn Ngọc Tiến (ngoctien.id.vn)”.
+- **Bộ cài có nút “Mở Word”** (`IDC_BTN_OPEN_WORD` 1014): chỉ bật khi Gọt Chữ đã được cài (và không bận/đang cập nhật); bấm sẽ mở `winword.exe` qua App Paths registry (HKCU/HKLM, cả view 64/32) hoặc `winword.exe` trực tiếp, báo lỗi rõ nếu không mở được. Sau khi cài thành công, tiêu điểm chuyển vào nút **Mở Word**; thông báo cài đặt thành công nhắc bấm **Mở Word**. Cài im lặng `/silent`, `/lang=`, `/uninstall` giữ nguyên.
+- **Ghi công tác giả ý tưởng:** `NOTICE.md`, chân bộ cài, dòng ghi công trong hộp thoại Đọc số tiền, menu Trình bày, README (VN/EN), `HUONG-DAN.txt`, `docs/HUONG-DAN-SU-DUNG.md` mục 17 và `docs/QUY-TAC.md` — add-in **“Chuẩn hóa thể thức”** của **Nguyễn Ngọc Tiến** (@tiennn.ict) — https://ngoctien.id.vn/ · https://ngoctien.ng/chuan-hoa-the-thuc — Apache-2.0; Gọt Chữ triển khai độc lập bằng C++/Win32, không sao chép mã VBA/tài nguyên.
+
+### Thay đổi
+
+- **Giao diện Fluent mới toàn bộ add-in & bộ cài:**
+  - Bảng màu trong `src/native/common/ui.h`: `Cream` (243,245,244), `FooterBg` (235,240,237), `DarkGreen` (18,78,51), `HeaderAccent` (45,158,102), link xanh Office (5,99,193), `PanelBg` (246,248,247).
+  - Tiêu đề chuyển từ `Cambria` sang **Segoe UI** ở Tùy chọn & Xem trước, Trợ lý APA 7, Gọt hàng loạt, Kết quả, Báo lỗi, Kiểm tra cập nhật, Đọc số tiền và bộ cài; thêm vạch nhấn 3 px (`HeaderAccent`) dưới thanh tiêu đề xanh ở tất cả hộp thoại.
+  - Bộ cài thiết kế lại 760×700 (client), header 102 px có logo + tên, thẻ thông tin trắng (phiên bản bộ cài / phiên bản Word / trạng thái Gọt Chữ), chân 4 nút **Cài đặt/Cài đặt lại**, **Gỡ cài đặt**, **Mở Word**, **Đóng**, chữ ghi công tác giả ở góc trái; bullet mới nhắc Đọc số tiền & Bố cục bảng/ảnh.
+- **Tài liệu:** `docs/HUONG-DAN-SU-DUNG.md` thêm mục **17. Tiện ích bổ sung 3.1.0** (Đọc số tiền, nhóm Trình bày, giao diện mới, nút Mở Word) và mục liên kết thành 18; cập nhật README (VN/EN), `NOTICE.md`, `HUONG-DAN.txt`; ảnh mới `money-reader.png`, `money-reader-en.png`, làm mới `ribbon-tab.png`, `options.png` (thay `options-30.png`), `update-check.png`, `report-form.png`, `setup-vi.png`, `setup-en.png`.
+
+### Kiểm thử & tài liệu
+
+- Bộ kiểm thử lõi **62/62 đạt** (thêm 2 kiểm thử đọc số tiền: quy tắc tư/lẻ/ngàn, dấu phân cách, thập phân, số âm, ký hiệu tiền tệ, số không hợp lệ).
+- Automation Word 365 64-bit: `test-feature11.ps1` **61/61 mục đạt** (resource ribbon `imageMso` + nhóm Tiện ích + ghi công; menu Trình bày đủ 7 mục + dòng ghi công; hộp thoại Đọc số tiền: prefill, xem trước, 3 tùy chọn, số không hợp lệ, hủy, chèn sau số, `2.500.000 VNĐ`; 7 thao tác Trình bày với hủy/xác nhận, kết quả trên tài liệu, thông báo hướng dẫn khi con trỏ ngoài bảng); `test-feature11-en.ps1` **20/20 mục đạt**; hồi quy `test-feature10.ps1` **98/98**, `test-feature10-en.ps1` **29/29**; bộ cài `test-setup31.ps1` **57/57 mục đạt** (thêm kiểm tra nút Mở Word disabled khi chưa cài/bật sau khi cài, bấm mở Word thật, ghi công, chuỗi vi/en, nội dung zip 3.1.0).
+
 ## [3.0.0] — 2026-12-29
 
 ### Thêm mới

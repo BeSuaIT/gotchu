@@ -278,7 +278,7 @@ struct UpdateDialogState
     {
         brCream = CreateSolidBrush(ui::Cream);
         brHeader = CreateSolidBrush(ui::DarkGreen);
-        fTitle = ui::createFont(15.0, true, false, false, L"Cambria");
+        fTitle = ui::createFont(15.0, true, false, false, L"Segoe UI");
         fSubtitle = ui::createFont(9.0, false, false, false, L"Segoe UI");
         fBody = ui::createFont(9.75, false, false, false, L"Segoe UI");
         fSmall = ui::createFont(8.75, false, false, false, L"Segoe UI");
@@ -371,6 +371,8 @@ INT_PTR CALLBACK UpdateDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
         ui::fillRectColor(hdc, rc, ui::Cream);
         RECT header = { 0, 0, rc.right, ui::sy(68) };
         ui::fillRectColor(hdc, header, ui::DarkGreen);
+        RECT accent = { 0, header.bottom - ui::sy(3), rc.right, header.bottom };
+        ui::fillRectColor(hdc, accent, ui::HeaderAccent);
         if (st->logo)
             DrawIconEx(hdc, ui::sx(18), ui::sy(14), st->logo, ui::sx(40), ui::sy(40), 0, nullptr, DI_NORMAL);
         EndPaint(hwnd, &ps);

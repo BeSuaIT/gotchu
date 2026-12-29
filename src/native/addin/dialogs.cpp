@@ -59,7 +59,7 @@ struct DialogGfx
         brHeader = CreateSolidBrush(ui::DarkGreen);
         brWhite = CreateSolidBrush(ui::White);
         brPanel = CreateSolidBrush(ui::PanelBg);
-        title = ui::createFont(titlePt, true, false, false, L"Cambria");
+        title = ui::createFont(titlePt, true, false, false, L"Segoe UI");
         subtitle = ui::createFont(9.2, false, false, false, L"Segoe UI");
         body = ui::createFont(9.75, false, false, false, L"Segoe UI");
         smallFont = ui::createFont(8.75, false, false, false, L"Segoe UI");
@@ -908,6 +908,8 @@ INT_PTR CALLBACK ResultDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
         ui::fillRectColor(hdc, rc, ui::Cream);
         RECT header = { 0, 0, rc.right, ui::sy(86) };
         ui::fillRectColor(hdc, header, ui::DarkGreen);
+        RECT accent = { 0, header.bottom - ui::sy(3), rc.right, header.bottom };
+        ui::fillRectColor(hdc, accent, ui::HeaderAccent);
         RECT footer = { 0, ui::sy(state->footerTop), rc.right, rc.bottom };
         ui::fillRectColor(hdc, footer, ui::FooterBg);
         RECT line = { 0, ui::sy(state->footerTop), rc.right, ui::sy(state->footerTop) + 1 };
@@ -2582,6 +2584,8 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         ui::fillRectColor(hdc, rc, ui::Cream);
         RECT header = { 0, 0, rc.right, ui::sy(76) };
         ui::fillRectColor(hdc, header, ui::DarkGreen);
+        RECT accent = { 0, header.bottom - ui::sy(3), rc.right, header.bottom };
+        ui::fillRectColor(hdc, accent, ui::HeaderAccent);
         RECT footer = { 0, ui::sy(state->footerTop), rc.right, rc.bottom };
         ui::fillRectColor(hdc, footer, ui::FooterBg);
         RECT line = { 0, ui::sy(state->footerTop), rc.right, ui::sy(state->footerTop) + 1 };
@@ -2794,6 +2798,8 @@ INT_PTR CALLBACK PresetNameDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         ui::fillRectColor(hdc, rc, ui::Cream);
         RECT header = { 0, 0, rc.right, ui::sy(64) };
         ui::fillRectColor(hdc, header, ui::DarkGreen);
+        RECT accent = { 0, header.bottom - ui::sy(3), rc.right, header.bottom };
+        ui::fillRectColor(hdc, accent, ui::HeaderAccent);
         if (state->gfx.logo)
             DrawIconEx(hdc, ui::sx(18), ui::sy(13), state->gfx.logo, ui::sx(38), ui::sy(38), 0, nullptr, DI_NORMAL);
         EndPaint(hwnd, &ps);

@@ -4,52 +4,60 @@
     <tabs>
       <tab id="tabGotchu" label="Gọt Chữ" insertAfterMso="TabHome">
         <group id="grpQuick" label="Gọt nhanh">
-          <button id="btnQuick" label="Gọt nhanh" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnQuick" label="Gọt nhanh" size="large" imageMso="ReviewAcceptChange" onAction="OnAction"
                   screentip="Gọt nhanh (tự động nhận diện)"
                   supertip="Tự nhận diện chuẩn rồi sửa ký tự, dấu câu và áp dụng thể thức phù hợp. Toàn bộ tài liệu hoặc vùng chọn tùy nút &quot;Chỉ vùng chọn&quot;. Nếu tài liệu đã ghi nhớ chuẩn, Gọt nhanh dùng chuẩn đã ghi nhớ."/>
-          <toggleButton id="btnToggleSelection" label="Chỉ vùng chọn" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
+          <toggleButton id="btnToggleSelection" label="Chỉ vùng chọn" size="large" imageMso="SelectAll" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Chỉ áp dụng cho vùng chọn"
                         supertip="Bật: các nút Gọt chỉ xử lý vùng đang bôi đen. Tắt: xử lý toàn bộ tài liệu."/>
-          <toggleButton id="btnToggleTrack" label="Theo dõi thay đổi" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
+          <toggleButton id="btnToggleTrack" label="Theo dõi thay đổi" size="large" imageMso="ReviewTrackChanges" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Ghi thay đổi thành revision của Word (Track Changes)"
                         supertip="Bật: mọi thay đổi của Gọt Chữ (ký tự và định dạng) được ghi thành revision để bạn duyệt Accept/Reject trong thẻ Review; trạng thái Track Changes của Word được khôi phục như cũ sau khi Gọt. Tắt (mặc định): sửa trực tiếp như bình thường."/>
-          <button id="btnOptions" label="Tùy chọn &amp; Xem trước…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnOptions" label="Tùy chọn &amp; Xem trước…" size="large" imageMso="WordOptions" onAction="OnAction"
                   screentip="Tùy chọn &amp; Xem trước"
                   supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được; đổi ngôn ngữ, xuất/nhập thiết lập &amp; preset."/>
-          <button id="btnBatch" label="Gọt hàng loạt…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnBatch" label="Gọt hàng loạt…" size="large" imageMso="Folder" onAction="OnAction"
                   screentip="Gọt hàng loạt tệp .docx"
                   supertip="Chọn nhiều tệp .docx hoặc cả thư mục, chọn chuẩn rồi Gọt và lưu bản sao (hậu tố -gotchu) hoặc ghi đè có xác nhận; xem báo cáo từng tệp."/>
         </group>
         <group id="grpPresets" label="Preset">
-          <dynamicMenu id="mnuPresets" label="Áp dụng preset" size="large" image="icon-32.png" getContent="GetPresetMenu"
+          <dynamicMenu id="mnuPresets" label="Áp dụng preset" size="large" imageMso="StyleGalleryClassic" getContent="GetPresetMenu"
                        screentip="Chuyển nhanh preset"
                        supertip="Chọn thiết lập mặc định hoặc preset đã lưu (Văn bản cơ quan, Tiểu luận APA…) để Gọt ngay theo thiết lập đó; mục cuối mở Tùy chọn &amp; Xem trước để tạo, sửa hoặc xóa preset."/>
         </group>
         <group id="grpStandards" label="Gọt theo chuẩn">
-          <button id="btnGeneral" label="Quy định chung" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnGeneral" label="Quy định chung" size="large" imageMso="ChangeCase" onAction="OnAction"
                   screentip="Quy định chung (V01–V05)"
                   supertip="Chỉ sửa ký tự &amp; dấu câu theo Quy định chung: gạch dài, nháy cong, “&amp;” → “và”, bỏ phẩy trước “và”, trích lồng. Không đổi trang, lề, phông."/>
-          <button id="btnAdmin" label="Hành chính (NĐ 30)" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnAdmin" label="Hành chính (NĐ 30)" size="large" imageMso="PageSizeGallery" onAction="OnAction"
                   screentip="Hành chính &amp; hồ sơ dự án — Nghị định 30/2020/NĐ-CP"
                   supertip="Sửa ký tự, dấu câu và áp dụng thể thức Nghị định 30: A4, lề chuẩn, Times New Roman 14, giãn dòng 1,5, các khối Quốc hiệu / Tiêu ngữ / Số, ký hiệu / Nơi nhận…, số trang ẩn trang đầu."/>
-          <button id="btnApa" label="APA 7" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnApa" label="APA 7" size="large" imageMso="ResearchPane" onAction="OnAction"
                   screentip="Học thuật — APA 7"
                   supertip="Nháy cong, khoảng số dùng en dash, giữ “&amp;” trong trích dẫn; A4, lề 2,54 cm, Times New Roman 12, giãn dòng đôi, thụt treo mục tài liệu tham khảo, số trang góc trên phải."/>
-          <button id="btnApaAssistant" label="Trợ lý APA 7…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnApaAssistant" label="Trợ lý APA 7…" size="large" imageMso="ReviewNextComment" onAction="OnAction"
                   screentip="Trợ lý APA 7 (trang bìa, Heading 1–5, kiểm tra danh mục tham khảo)"
                   supertip="Tạo trang bìa APA 7 từ biểu mẫu (tiêu đề, tác giả, đơn vị, môn học, giảng viên, ngày); gợi ý các dòng tiêu đề để gán Heading 1–5 theo APA; kiểm tra danh mục tham khảo (thứ tự ABC, đối chiếu trích dẫn trong bài ↔ danh mục — chỉ báo cáo, không tự sửa nội dung)."/>
         </group>
+        <group id="grpTools" label="Tiện ích">
+          <button id="btnMoneyReader" label="Đọc số tiền" size="large" imageMso="CommaStyle" onAction="OnAction"
+                  screentip="Đọc số tiền thành chữ tiếng Việt"
+                  supertip="Chèn cách đọc số tiền bằng chữ ngay sau số đang chọn (tùy chọn tư/lẻ/ngàn). Ý tưởng lấy cảm hứng từ add-in Chuẩn hóa thể thức của Nguyễn Ngọc Tiến (ngoctien.id.vn)."/>
+          <dynamicMenu id="mnuTools" label="Trình bày" size="large" imageMso="TableAutoFitContents" getContent="GetToolsMenu"
+                       screentip="Tiện ích trình bày bảng, ảnh &amp; đoạn văn"
+                       supertip="Căn giữa bảng/ảnh, lặp dòng tiêu đề bảng, căn giữa hoặc căn trên ô, giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm. Lấy cảm hứng từ add-in Chuẩn hóa thể thức của Nguyễn Ngọc Tiến (ngoctien.id.vn)."/>
+        </group>
         <group id="grpHelp" label="Thông tin">
-          <button id="btnRules" label="Quy tắc &amp; giới hạn" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnRules" label="Quy tắc &amp; giới hạn" size="large" imageMso="Info" onAction="OnAction"
                   screentip="Quy tắc &amp; giới hạn"
                   supertip="Mở tài liệu Quy tắc &amp; giới hạn (PDF nhúng sẵn trong add-in, không cần mạng)."/>
-          <button id="btnGuide" label="Hướng dẫn sử dụng" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnGuide" label="Hướng dẫn sử dụng" size="large" imageMso="Help" onAction="OnAction"
                   screentip="Hướng dẫn sử dụng đầy đủ"
                   supertip="Mở Hướng dẫn sử dụng đầy đủ các tính năng (PDF nhúng sẵn trong add-in, không cần mạng)."/>
-          <button id="btnUpdate" label="Kiểm tra cập nhật…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnUpdate" label="Kiểm tra cập nhật…" size="large" imageMso="FileStartWorkflow" onAction="OnAction"
                   screentip="Kiểm tra cập nhật"
                   supertip="Bật/tắt tự động kiểm tra cập nhật khi mở Word hoặc mở trang Releases trên GitHub để kiểm tra thủ công."/>
-          <button id="btnIssues" label="Báo lỗi / đề xuất…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnIssues" label="Báo lỗi / đề xuất…" size="large" imageMso="Callout" onAction="OnAction"
                   screentip="Báo lỗi / đề xuất"
                   supertip="Mở biểu mẫu báo lỗi/đề xuất (email, tên issue, chi tiết, ảnh đính kèm) rồi chuyển tới GitHub Issues. Không gửi dữ liệu khi bạn chưa bấm gửi trên GitHub."/>
         </group>

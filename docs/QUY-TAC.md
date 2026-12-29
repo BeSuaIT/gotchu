@@ -643,3 +643,37 @@ Từ **2.9.0**, nút **Trợ lý APA 7…** trên tab **Gọt Chữ** mở hộp
 - **Báo lỗi / đề xuất:** hộp thoại nhập email (không bắt buộc), tên issue, chi tiết, ảnh đính kèm; mở trang GitHub `issues/new` với nội dung điền sẵn (kèm phiên bản Gọt Chữ, phiên bản Word, ngôn ngữ giao diện). Ảnh được sao chép vào clipboard để dán `Ctrl+V` vào issue. **Không có dữ liệu nào được gửi đi trước khi người dùng bấm “Submit new issue” trên GitHub.**
 - **Tài liệu offline:** **Quy tắc & giới hạn** và **Hướng dẫn sử dụng** là hai tệp PDF nhúng trong DLL (RCDATA), ghi ra `%LOCALAPPDATA%\Gotchu\docs` và mở bằng trình xem PDF mặc định; không cần mạng, không phải văn bản Word có thể sửa trực tiếp.
 - **Cài đặt im lặng:** `Gotchu-Setup.exe /silent /lang=vi|en` và `/uninstall /silent`; vẫn chỉ ghi HKCU, không cần Administrator. Mã thoát: 0 thành công, 1 lỗi, 2 Word đang mở, 3 tham số không hợp lệ.
+
+## 18. Tiện ích 3.1.0 — Đọc số tiền & Trình bày
+
+> **Ghi công:** nhóm **Tiện ích** và cách dùng biểu tượng gốc của Word trên ribbon lấy cảm hứng từ add-in **“Chuẩn hóa thể thức”** của **Nguyễn Ngọc Tiến** (@tiennn.ict) — <https://ngoctien.id.vn/> / <https://ngoctien.ng/chuan-hoa-the-thuc> (Apache-2.0). Gọt Chữ triển khai độc lập bằng C++/Win32, không sao chép mã VBA hay tài nguyên của add-in gốc (xem `NOTICE.md`).
+
+### 18.1. Đọc số tiền (`money_text.cpp`, `tools_ui.cpp`, `IDD_MONEY`)
+
+- **Nhập liệu:** tự điền chuỗi đang bôi đen (tối đa 78 ký tự; bôi đen dài hơn được bỏ qua) hoặc người dùng gõ/dán. Chuỗi được chuẩn hóa: bỏ khoảng trắng đầu/cuối, bỏ ký hiệu tiền tệ `đ`, `₫`, `VNĐ`, `VND`, `$` (không phân biệt hoa/thường, kể cả dạng `VNĐ`/`VND` đứng sau số), nhận dấu `-`/`−` ở đầu là số âm (đọc bắt đầu bằng “âm”).
+- **Phân tách:** hỗ trợ dấu phân cách nghìn `.` hoặc `,` (nhóm 3 chữ số) và dấu thập phân còn lại (`.` hoặc `,`); tối đa **2 chữ số thập phân**. Phần nguyên tối đa **18 chữ số**; vượt quá hoặc sai định dạng → không hợp lệ.
+- **Cách đọc phần nguyên:** đọc theo lớp nghìn (tỷ/triệu/nghìn), trong mỗi lớp 3 chữ số theo quy tắc tiếng Việt chuẩn (mười/mươi, mốt, lăm, linh, tư/bốn…). Tùy chọn:
+  - **Đọc 4 là “tư”** (`fourAsTu`): hàng đơn vị 4 sau hàng chục ≥ 2 đọc “tư” (24 → *hai mươi tư*) thay vì “bốn”.
+  - **“lẻ” thay “linh”** (`leAsLe`): hàng đơn vị khác 0 sau hàng trăm bỏ trống đọc “lẻ” (105 → *một trăm lẻ năm*) thay vì “linh”.
+  - **“ngàn” thay “nghìn”** (`nganAsNgan`): lớp nghìn đọc “ngàn” (2000 → *hai ngàn*) thay vì “nghìn”.
+- **Phần thập phân:** đọc theo từng chữ số (không đọc theo lớp), bỏ các số `0` thừa ở cuối; phần lẻ ghép sau “phẩy” (vd `1,5` → *một phẩy năm*; `1,50` → *một phẩy năm*).
+- **Đơn vị:** số tiền đọc kèm “đồng” ở cuối; luôn viết hoa chữ đầu khi hiển thị/chèn.
+- **Xem trước & nút chèn:** ô xem trước cập nhật ngay khi chuỗi hoặc tùy chọn thay đổi; chuỗi rỗng hiện gợi ý, chuỗi sai hiện “(Chưa phải số tiền hợp lệ)” (“(Not a valid amount yet)”) và nút chèn bị tắt.
+- **Chèn:** giữ nguyên phần đang chọn, chèn thêm ` (<Cách đọc>)` ngay sau đó (một `UndoRecord`); nếu không có vùng chọn hợp lệ sẽ báo lỗi. Bấm **Hủy**/Esc không đổi tài liệu.
+- **Ghi công:** dòng ghi công tác giả ý tưởng hiển thị cuối hộp thoại.
+
+### 18.2. Nhóm Trình bày (`word_tools.cpp`, `tools_ui.cpp`)
+
+- Chỉ tác động **bài chính** (MainTextStory); mỗi thao tác nằm trong một `UndoRecord` (khi Word hỗ trợ) và tắt cập nhật màn hình khi chạy; kết quả báo bằng hộp thoại (tiêu đề “Gọt Chữ — Tiện ích” / “Gọt Chữ — Tools”).
+- **Căn giữa bảng:** đếm mọi bảng trong tài liệu; hỏi xác nhận; đặt `Rows.Alignment = wdAlignRowCenter` (1) và `AutoFitBehavior(wdAutoFitWindow)` cho từng bảng. Không có bảng → thông báo.
+- **Căn giữa ảnh:** đếm mọi ảnh **nội tuyến** (`InlineShapes`); hỏi xác nhận; căn giữa đoạn chứa ảnh (`ParagraphFormat.Alignment = wdAlignParagraphCenter`) và nếu ảnh rộng hơn chiều ngang vùng nội dung (PageWidth − LeftMargin − RightMargin) thì thu về đúng chiều ngang đó (giữ tỉ lệ; tạm tắt LockAspectRatio nếu cần rồi bật lại). Ảnh nổi/Hình khối không xử lý.
+- **Lặp dòng tiêu đề bảng:** đặt `Rows(1).HeadingFormat = True` cho mọi bảng (tối thiểu 1 dòng; bảng 1 dòng vẫn đặt).
+- **Căn giữa ô / Căn trên ô:** xác định (các) bảng giao với vùng chọn hoặc chứa con trỏ; căn giữa ô đặt `Cell.VerticalAlignment = wdCellAlignVerticalCenter` (1) và canh giữa ngang đoạn trong ô; căn trên ô đặt `VerticalAlignment = wdCellAlignVerticalTop` (0). Con trỏ ngoài bảng → hướng dẫn đặt con trỏ/bôi đen trong bảng.
+- **Giữ cùng đoạn sau:** đặt `ParagraphFormat.KeepWithNext = True` cho các đoạn được chọn hoặc đoạn chứa con trỏ.
+- **Tô vàng chỗ trống (...):** tìm trong bài chính mọi đoạn chứa `...` (ba dấu chấm) hoặc `…` (U+2026); hỏi xác nhận số chỗ; tô vàng (`HighlightColorIndex = wdYellow`, 7) đúng các dấu ba chấm đó, không đổi nội dung văn bản và không tô dấu chấm đơn lẻ cuối câu. Không tìm thấy → thông báo.
+- Cuối menu là dòng ghi công tác giả ý tưởng (mục bị tắt, không bấm được).
+
+### 18.3. Giới hạn
+
+- **Đọc số tiền:** không đọc số viết bằng chữ/La Mã, không xử lý đơn vị tiền tệ khác (USD, EUR… vẫn đọc “đồng”), không đọc phần thập phân theo lớp, không tự sửa số gốc; chuỗi bôi đen dài hơn 78 ký tự không được tự điền.
+- **Trình bày:** *Căn giữa bảng* và *Lặp dòng tiêu đề bảng* áp cho mọi bảng trong tài liệu (không chọn từng bảng); *Căn giữa ảnh* không xử lý ảnh nổi, hình vẽ, nhóm hình; *Căn giữa ô*/*Căn trên ô* chỉ áp cho bảng chứa con trỏ/vùng chọn; *Tô vàng chỗ trống* nhận dạng dấu ba chấm (không nhận dạng `..` hai chấm hay dấu chấm đơn), chỉ trong bài chính, không xử lý footnote/endnote/hộp chữ/header-footer.

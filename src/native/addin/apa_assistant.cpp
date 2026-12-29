@@ -637,7 +637,7 @@ struct ApaGfx
         brFooter = CreateSolidBrush(ui::FooterBg);
         brHeader = CreateSolidBrush(ui::DarkGreen);
         brWhite = CreateSolidBrush(ui::White);
-        title = ui::createFont(15.0, true, false, false, L"Cambria");
+        title = ui::createFont(15.0, true, false, false, L"Segoe UI");
         subtitle = ui::createFont(9.2, false, false, false, L"Segoe UI");
         body = ui::createFont(9.75, false, false, false, L"Segoe UI");
         smallFont = ui::createFont(8.75, false, false, false, L"Segoe UI");
@@ -1100,6 +1100,8 @@ INT_PTR CALLBACK ApaDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         ui::fillRectColor(hdc, rc, ui::Cream);
         RECT header = { 0, 0, rc.right, ui::sy(76) };
         ui::fillRectColor(hdc, header, ui::DarkGreen);
+        RECT accent = { 0, header.bottom - ui::sy(3), rc.right, header.bottom };
+        ui::fillRectColor(hdc, accent, ui::HeaderAccent);
         RECT footer = { 0, ui::sy(state->footerTop), rc.right, rc.bottom };
         ui::fillRectColor(hdc, footer, ui::FooterBg);
         RECT line = { 0, ui::sy(state->footerTop), rc.right, ui::sy(state->footerTop) + 1 };

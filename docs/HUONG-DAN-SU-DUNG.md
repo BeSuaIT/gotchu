@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng Gọt Chữ 3.0.0
+# Hướng dẫn sử dụng Gọt Chữ 3.1.0
 
 Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, không cần .NET hay Visual C++ Runtime), dùng để chuẩn hóa ký tự, dấu câu và thể thức văn bản tiếng Việt theo **Quy định chung**, **Nghị định 30/2020/NĐ-CP**, **APA 7** hoặc **thể thức riêng** của cơ quan/trường học. Tài liệu này là bản PDF nhúng sẵn trong add-in (mở từ nút **Hướng dẫn sử dụng** trên tab **Gọt Chữ**), không cần kết nối mạng và không thể sửa trực tiếp như tệp Word.
 
@@ -11,7 +11,7 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 | Hệ điều hành | Windows 7 SP1 trở lên (32-bit hoặc 64-bit); khuyến nghị Windows 10/11. |
 | Microsoft Word | Word desktop 2007, 2010, 2013, 2016, 2019, 2021 hoặc Microsoft 365 — cả 32-bit và 64-bit. Không hỗ trợ Word trên web hay Word cho Mac. |
 | Thư viện phụ thuộc | Không cần .NET Framework, không cần Visual C++ Runtime, không cần quyền Administrator. |
-| Tệp | Bộ cài `Gotchu-Setup-3.0.0.exe` hoặc gói zip `Gotchu-3.0.0-win.zip`. |
+| Tệp | Bộ cài `Gotchu-Setup-3.1.0.exe` hoặc gói zip `Gotchu-3.1.0-win.zip`. |
 
 Mọi thao tác ghi của bộ cài và add-in đều nằm trong `HKCU` và `%LOCALAPPDATA%\Gotchu` của người dùng hiện tại.
 
@@ -19,10 +19,10 @@ Mọi thao tác ghi của bộ cài và add-in đều nằm trong `HKCU` và `%L
 
 ### 2.1. Cài đặt bằng giao diện
 
-1. Chạy `Gotchu-Setup-3.0.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký code-signing), chọn **More info → Run anyway** sau khi đã đối chiếu SHA-256 với tệp `.sha256`.
+1. Chạy `Gotchu-Setup-3.1.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký code-signing), chọn **More info → Run anyway** sau khi đã đối chiếu SHA-256 với tệp `.sha256`.
 2. Chọn ngôn ngữ giao diện ở góc trên bên phải (**Tiếng Việt** / **English**). Ngôn ngữ này áp dụng cho cả bộ cài và giao diện Gọt Chữ trong Word.
 3. Đóng hẳn Microsoft Word nếu đang mở, rồi bấm **Cài đặt**. Bộ cài sao chép cả `Gotchu.AddIn.x64.dll` và `Gotchu.AddIn.x86.dll`, đăng ký COM cho cả hai view registry 32-bit/64-bit.
-4. Mở lại Word. Toàn bộ công cụ của Gọt Chữ nằm trên **một tab ribbon duy nhất tên “Gọt Chữ”** (không còn nhóm nút trên tab Home).
+4. Sau khi cài xong, bấm nút **Mở Word** ngay trên bộ cài để mở Microsoft Word luôn (nút chỉ sáng khi Gọt Chữ đã được cài). Toàn bộ công cụ của Gọt Chữ nằm trên **một tab ribbon duy nhất tên “Gọt Chữ”** (không còn nhóm nút trên tab Home).
 
 ### 2.2. Cài đặt im lặng / triển khai hàng loạt (dòng lệnh)
 
@@ -30,10 +30,10 @@ Dùng cho phòng máy hoặc triển khai tự động; **vẫn ghi HKCU, không
 
 ```powershell
 # Cài đặt im lặng, giao diện tiếng Việt (hoặc /lang=en)
-Start-Process -FilePath .\Gotchu-Setup-3.0.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.1.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
 
 # Gỡ cài đặt im lặng
-Start-Process -FilePath .\Gotchu-Setup-3.0.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.1.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 | Tham số | Ý nghĩa |
@@ -46,7 +46,7 @@ Start-Process -FilePath .\Gotchu-Setup-3.0.0.exe -ArgumentList '/uninstall','/si
 
 ### 2.3. Cài đặt dự phòng bằng PowerShell
 
-Giải nén `Gotchu-3.0.0-win.zip`, mở PowerShell tại thư mục vừa giải nén:
+Giải nén `Gotchu-3.1.0-win.zip`, mở PowerShell tại thư mục vừa giải nén:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Language vi
@@ -241,7 +241,45 @@ Nút **Báo lỗi / đề xuất…** mở biểu mẫu dành cho cả người 
 | `HKCU\Software\BeSuaIT\Gotchu` | `Language`, `TrackChanges`, `InstalledVersion`, `AutoUpdateCheck`, `LastUpdateCheck`, `SkipYellowHighlight`, `SkipBookmark`. |
 | `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` | Đăng ký COM Add-in (HKCU, cả hai view registry trên Windows 64-bit). |
 
-## 17. Liên kết
+## 17. Tiện ích bổ sung 3.1.0
+
+> **Ghi công:** nhóm **Tiện ích** và cách dùng biểu tượng gốc của Word trên ribbon lấy cảm hứng từ add-in **“Chuẩn hóa thể thức”** của **Nguyễn Ngọc Tiến** (@tiennn.ict) — <https://ngoctien.id.vn/> / <https://ngoctien.ng/chuan-hoa-the-thuc> (Apache-2.0). Gọt Chữ triển khai độc lập bằng C++/Win32, không sao chép mã VBA hay tài nguyên của add-in gốc. Xem thêm `NOTICE.md`.
+
+### 17.1. Đọc số tiền
+
+Nút **Đọc số tiền** trong nhóm **Tiện ích** (tab **Gọt Chữ**):
+
+1. Bôi đen số tiền trong tài liệu (ví dụ `1250000`, `1.250.000`, `1.234,56`, `2.500.000 VNĐ`) rồi bấm **Đọc số tiền** — hộp thoại tự điền sẵn số đang chọn; bạn cũng có thể gõ hoặc dán số khác.
+2. Hộp thoại hiển thị ngay **cách đọc** và cho chọn 3 tùy chọn:
+   - **Đọc 4 là “tư”** (`24` → *hai mươi tư* thay vì *hai mươi bốn*);
+   - **Đọc “lẻ” thay “linh”** (`105` → *một trăm lẻ năm* thay vì *một trăm linh năm*);
+   - **Đọc “ngàn” thay “nghìn”** (`2000` → *hai ngàn* thay vì *hai nghìn*).
+3. Bấm **Chèn sau số đang chọn**: Gọt Chữ giữ nguyên số gốc và chèn phần đọc trong ngoặc đơn ngay sau đó — ví dụ `1250000 (Một triệu hai trăm năm mươi nghìn đồng)`.
+4. Hỗ trợ dấu phân cách nghìn `.`/`,` và tối đa 2 chữ số thập phân (đọc phần lẻ theo từng chữ số, bỏ số 0 thừa ở cuối); bỏ qua ký hiệu tiền tệ `đ`, `₫`, `VNĐ`, `VND`, `$`; số âm đọc bắt đầu bằng “âm”. Phần nguyên tối đa 18 chữ số. Số không hợp lệ sẽ hiện “(Chưa phải số tiền hợp lệ)” và nút chèn bị tắt.
+5. Có thể dùng `Ctrl+Z` để hoàn tác lần chèn.
+
+### 17.2. Nhóm “Trình bày”
+
+Menu **Trình bày** trong nhóm **Tiện ích** gồm:
+
+| Mục | Tác dụng |
+| --- | --- |
+| **Căn giữa bảng** | Hỏi xác nhận số bảng, căn giữa và AutoFit theo cửa sổ cho mọi bảng trong tài liệu. |
+| **Căn giữa ảnh** | Hỏi xác nhận số ảnh nội tuyến, căn giữa đoạn chứa ảnh và thu ảnh rộng hơn chiều ngang vùng nội dung cho vừa trang (giữ tỉ lệ). |
+| **Lặp dòng tiêu đề bảng** | Đặt lặp hàng đầu tiên của mọi bảng khi bảng sang trang. |
+| **Căn giữa ô** | Đặt con trỏ/bôi đen trong bảng để căn giữa ngang và giữa dọc chữ trong các ô của bảng đó. |
+| **Căn trên ô** | Căn chữ lên trên trong các ô của bảng đang chọn/con trỏ. |
+| **Giữ cùng đoạn sau** | Đặt “Keep with next” cho đoạn đang chọn hoặc đoạn chứa con trỏ. |
+| **Tô vàng chỗ trống (...)** | Hỏi xác nhận số chỗ, tô nền vàng cho các dấu `...` và `…` còn để trống trong bài chính để dễ nhận ra chỗ chưa điền. |
+
+Các thao tác đều dùng một bước hoàn tác của Word (khi Word hỗ trợ) và báo kết quả bằng hộp thoại. Mục cuối trong menu là dòng ghi công tác giả ý tưởng.
+
+### 17.3. Giao diện mới
+
+- Ribbon dùng **biểu tượng gốc của Microsoft Word** (`imageMso`) cho từng nút, đồng bộ với giao diện Office; bộ cài và các hộp thoại được làm mới theo phong cách Fluent (nền trung tính, thẻ trắng, nhấn xanh lá, tiêu đề Segoe UI, vạch nhấn dưới thanh tiêu đề).
+- Bộ cài có thêm nút **Mở Word** ở chân cửa sổ sau khi cài đặt thành công.
+
+## 18. Liên kết
 
 - Dự án & phát hành: <https://github.com/BeSuaIT/gotchu>
 - Releases: <https://github.com/BeSuaIT/gotchu/releases>
@@ -251,4 +289,4 @@ Nút **Báo lỗi / đề xuất…** mở biểu mẫu dành cho cả người 
 - Kiến trúc & kiểm thử: `docs/KIEN-TRUC.md`
 - Báo lỗi/đề xuất: nút **Báo lỗi / đề xuất…** hoặc <https://github.com/BeSuaIT/gotchu/issues>
 
-Gọt Chữ © 2026 Bé Sữa (BeSuaIT). Phỏng theo viet-style © 2026 Sefxvn16. Phát hành theo giấy phép CC BY-NC 4.0 (phi thương mại).
+Gọt Chữ © 2026 Bé Sữa (BeSuaIT). Phỏng theo viet-style © 2026 Sefxvn16. Cảm hứng nhóm Tiện ích: “Chuẩn hóa thể thức” — Nguyễn Ngọc Tiến (<https://ngoctien.id.vn/>). Phát hành theo giấy phép CC BY-NC 4.0 (phi thương mại).

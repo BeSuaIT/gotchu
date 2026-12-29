@@ -1,6 +1,7 @@
 #include "../core/gotchu_core.h"
 #include "../core/presets.h"
 #include "../core/apa.h"
+#include "../core/money_text.h"
 #include "../core/text_util.h"
 #include <cstdio>
 #include <cmath>
@@ -1170,6 +1171,50 @@ int main()
         });
         True(sortedOk.sorted, L"sorted list is sorted");
         EqI((int)sortedOk.entries.size(), 3, L"sorted entries count");
+    });
+
+    Test(L"Đọc số tiền — số nguyên, đơn vị, quy tắc tư/lẻ/ngàn", [] {
+        EqW(readMoneyVietnamese(L"0"), L"không đồng", L"money 0");
+        EqW(readMoneyVietnamese(L"1"), L"một đồng", L"money 1");
+        EqW(readMoneyVietnamese(L"15"), L"mười lăm đồng", L"money 15");
+        EqW(readMoneyVietnamese(L"21"), L"hai mươi mốt đồng", L"money 21");
+        EqW(readMoneyVietnamese(L"24"), L"hai mươi bốn đồng", L"money 24 default");
+        EqW(readMoneyVietnamese(L"105"), L"một trăm linh năm đồng", L"money 105 default linh");
+        EqW(readMoneyVietnamese(L"1005"), L"một nghìn không trăm linh năm đồng", L"money 1005");
+        EqW(readMoneyVietnamese(L"1250000"), L"một triệu hai trăm năm mươi nghìn đồng", L"money 1.25m");
+        EqW(readMoneyVietnamese(L"1000000000"), L"một tỷ đồng", L"money 1b");
+        EqW(readMoneyVietnamese(L"1234567890"), L"một tỷ hai trăm ba mươi bốn triệu năm trăm sáu mươi bảy nghìn tám trăm chín mươi đồng", L"money 1.23b");
+        EqW(readMoneyVietnamese(L"1001000"), L"một triệu không trăm linh một nghìn đồng", L"money 1,001,000");
+        MoneyReadOptions opts;
+        opts.fourAsTu = true; opts.leAsLe = true; opts.nganAsNgan = true;
+        EqW(readMoneyVietnamese(L"24", opts), L"hai mươi tư đồng", L"money 24 tu");
+        EqW(readMoneyVietnamese(L"105", opts), L"một trăm lẻ năm đồng", L"money 105 le");
+        EqW(readMoneyVietnamese(L"1005", opts), L"một ngàn không trăm lẻ năm đồng", L"money 1005 ngan");
+        EqW(readMoneyVietnamese(L"2004", opts), L"hai ngàn không trăm lẻ bốn đồng", L"money 2004");
+        EqW(readMoneyVietnamese(L"114", opts), L"một trăm mười bốn đồng", L"money 114 keeps bon");
+        EqW(readMoneyVietnamese(L"-25000"), L"âm hai mươi lăm nghìn đồng", L"money negative");
+        EqW(readMoneyVietnamese(L"0", opts), L"không đồng", L"money zero ignores options");
+    });
+
+    Test(L"Đọc số tiền — thập phân, dấu phân cách, ký hiệu tiền tệ và dữ liệu sai", [] {
+        EqW(readMoneyVietnamese(L"1.234"), L"một nghìn hai trăm ba mươi bốn đồng", L"money dot thousands");
+        EqW(readMoneyVietnamese(L"1,234"), L"một nghìn hai trăm ba mươi bốn đồng", L"money comma thousands");
+        EqW(readMoneyVietnamese(L"1,5"), L"một phẩy năm đồng", L"money comma decimal");
+        EqW(readMoneyVietnamese(L"1.50"), L"một phẩy năm đồng", L"money dot decimal trailing zero");
+        EqW(readMoneyVietnamese(L"1.234,56"), L"một nghìn hai trăm ba mươi bốn phẩy năm sáu đồng", L"money vn decimal");
+        EqW(readMoneyVietnamese(L"1,234,567.89"), L"một triệu hai trăm ba mươi bốn nghìn năm trăm sáu mươi bảy phẩy tám chín đồng", L"money en decimal");
+        EqW(readMoneyVietnamese(L"1.234.567,05"), L"một triệu hai trăm ba mươi bốn nghìn năm trăm sáu mươi bảy phẩy không năm đồng", L"money leading zero fraction");
+        EqW(readMoneyVietnamese(L"1.250.000 đ"), L"một triệu hai trăm năm mươi nghìn đồng", L"money currency d");
+        EqW(readMoneyVietnamese(L"2.500.000 VNĐ"), L"hai triệu năm trăm nghìn đồng", L"money VND");
+        EqW(readMoneyVietnamese(L"  12 345 000  "), L"mười hai triệu ba trăm bốn mươi lăm nghìn đồng", L"money spaces");
+        std::wstring out;
+        MoneyReadOptions opts;
+        True(!tryReadMoneyVietnamese(L"", opts, out), L"money empty invalid");
+        True(!tryReadMoneyVietnamese(L"abc", opts, out), L"money letters invalid");
+        True(!tryReadMoneyVietnamese(L"---", opts, out), L"money separators invalid");
+        True(!tryReadMoneyVietnamese(L"1234567890123456789", opts, out), L"money >18 digits invalid");
+        True(tryReadMoneyVietnamese(L"500", opts, out) && out == L"năm trăm đồng", L"money tryRead ok");
+        EqW(readMoneyVietnamese(L"abc"), L"", L"money wrapper invalid empty");
     });
 
     printLine(L"");

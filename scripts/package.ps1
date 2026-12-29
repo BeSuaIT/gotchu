@@ -48,12 +48,13 @@ CÁCH CÀI (KHUYÊN DÙNG)
 1. Chạy:  Gotchu-Setup-$Version.exe
 2. Chọn ngôn ngữ giao diện (Tiếng Việt / English) ở góc trên bên phải.
 3. Bấm "Cài đặt". Không cần quyền Administrator.
-4. Mở Microsoft Word: mọi công cụ nằm trên một tab ribbon duy nhất tên "Gọt Chữ"
+4. Sau khi cài xong, bấm nút "Mở Word" ngay trên bộ cài để mở Microsoft Word luôn
+   (hoặc tự mở Word sau). Mọi công cụ nằm trên một tab ribbon duy nhất tên "Gọt Chữ"
    (đã bỏ nhóm nút trên tab Home).
 
 CÀI ĐẶT IM LẶNG / TRIỂN KHAI HÀNG LOẠT (vẫn ghi HKCU, không cần Administrator)
-- Cài đặt:  Gotchu-Setup-3.0.0.exe /silent /lang=vi    (hoặc /lang=en)
-- Gỡ cài:   Gotchu-Setup-3.0.0.exe /uninstall /silent
+- Cài đặt:  Gotchu-Setup-$Version.exe /silent /lang=vi    (hoặc /lang=en)
+- Gỡ cài:   Gotchu-Setup-$Version.exe /uninstall /silent
 - Mã thoát: 0 thành công; 1 lỗi cài/gỡ; 2 Microsoft Word đang mở; 3 tham số không hợp lệ.
 - Có thể dùng /s thay cho /silent và /u thay cho /uninstall.
 
@@ -73,7 +74,7 @@ YÊU CẦU
 - Trên Windows 7/8 cũ, bộ cài tự chuyển sang TLS nội bộ khi WinHTTP thiếu TLS 1.2 (không cần cài KB3140245).
 
 GỠ CÀI ĐẶT
-- Mở lại bộ cài và bấm "Gỡ cài đặt", hoặc chạy Gotchu-Setup-3.0.0.exe /uninstall /silent,
+- Mở lại bộ cài và bấm "Gỡ cài đặt", hoặc chạy Gotchu-Setup-$Version.exe /uninstall /silent,
   hoặc chạy uninstall.ps1. Hãy xuất thiết lập/preset (nút "Xuất…" trong Tùy chọn) trước
   nếu muốn giữ lại khi gỡ cài đặt.
 
@@ -130,6 +131,12 @@ LƯU Ý AN TOÀN
   nút "Báo lỗi / đề xuất…" (email, tên issue, chi tiết, ảnh đính kèm) điền sẵn issue GitHub và sao chép
   ảnh vào clipboard để dán Ctrl+V; nút "Kiểm tra cập nhật…" (tự động/thủ công); chỉ còn một tab ribbon
   "Gọt Chữ" (không còn nhóm nút trên tab Home).
+- [3.1.0] Giao diện mới: ribbon dùng bộ icon gốc của Word (imageMso) đồng bộ với Office; làm mới bộ cài
+  (có nút "Mở Word" sau khi cài) và toàn bộ hộp thoại theo phong cách Fluent. Nhóm "Tiện ích" mới:
+  - "Đọc số tiền": đọc số tiền thành chữ tiếng Việt, chèn vào sau số đang chọn (tùy chọn tư/lẻ/ngàn).
+  - "Trình bày": căn giữa bảng, căn giữa ảnh nội tuyến, lặp dòng tiêu đề bảng, căn giữa/căn trên ô,
+    giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm (... hoặc …).
+  Cảm hứng nhóm tiện ích: add-in "Chuẩn hóa thể thức" của Nguyễn Ngọc Tiến (ngoctien.id.vn).
 - Không gửi nội dung tài liệu ra ngoài máy. Khi bật tự động kiểm tra cập nhật, add-in chỉ đọc thông tin
   bản phát hành mới nhất trên api.github.com (tối đa 1 lần/24 giờ). Hộp thoại báo lỗi chỉ mở trang tạo
   issue trên GitHub với nội dung được điền sẵn; dữ liệu chỉ được gửi khi bạn bấm "Submit new issue".
@@ -142,6 +149,7 @@ TÀI LIỆU & GIẤY PHÉP
   (trong Word: tab Gọt Chữ > Quy tắc & giới hạn — PDF nhúng sẵn, offline)
 - Cài đặt & xử lý sự cố: https://github.com/BeSuaIT/gotchu/blob/main/docs/CAI-DAT.md
 - Gọt Chữ © 2026 Bé Sữa (BeSuaIT). Phỏng theo viet-style © 2026 Sefxvn16 (CC BY-NC 4.0).
+  Cảm hứng tiện ích: "Chuẩn hóa thể thức" — Nguyễn Ngọc Tiến (https://ngoctien.id.vn/).
   Toàn bộ phát hành theo CC BY-NC 4.0 (phi thương mại). Xem LICENSE và NOTICE.md.
 "@
 $utf8Bom = New-Object System.Text.UTF8Encoding($true)

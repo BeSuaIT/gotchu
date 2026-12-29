@@ -7,6 +7,7 @@
 #include "apa_assistant.h"
 #include "addin_update.h"
 #include "report.h"
+#include "tools_ui.h"
 #include "localization.h"
 #include "log.h"
 #include "app_error.h"
@@ -229,7 +230,8 @@ const wchar_t* const kCallbackNames[] = {
     L"LoadImage",
     L"OnAction",
     L"OnToggle",
-    L"GetPresetMenu"
+    L"GetPresetMenu",
+    L"GetToolsMenu"
 };
 
 bool isLargeControl(const std::wstring& id)
@@ -735,6 +737,40 @@ std::wstring buildPresetMenuXml()
     return xml;
 }
 
+std::wstring buildToolsMenuXml()
+{
+    std::wstring xml = L"<menu xmlns=\"http://schemas.microsoft.com/office/2006/01/customui\">";
+    auto addItem = [&xml](const wchar_t* controlId, const wchar_t* key) {
+        xml += L"<button id=\"";
+        xml += controlId;
+        xml += L"\" label=\"";
+        xml += xmlEscape(loc::t(key));
+        xml += L"\" onAction=\"OnAction\"/>";
+    };
+    addItem(L"tool_center_tables", L"menu.tools.center_tables");
+    addItem(L"tool_center_images", L"menu.tools.center_images");
+    addItem(L"tool_repeat_header", L"menu.tools.repeat_header");
+    xml += L"<menuSeparator id=\"tools_sep1\"/>";
+    addItem(L"tool_align_cells_center", L"menu.tools.align_cells_center");
+    addItem(L"tool_align_cells_top", L"menu.tools.align_cells_top");
+    addItem(L"tool_keep_with_next", L"menu.tools.keep_with_next");
+    xml += L"<menuSeparator id=\"tools_sep2\"/>";
+    addItem(L"tool_highlight_placeholders", L"menu.tools.highlight_placeholders");
+    xml += L"<menuSeparator id=\"tools_sep3\"/>";
+    xml += L"<button id=\"tool_credit\" label=\"";
+    xml += xmlEscape(loc::t(L"menu.tools.credit"));
+    xml += L"\" onAction=\"OnAction\" enabled=\"false\"/>";
+    xml += L"</menu>";
+    return xml;
+}
+
+void showMoneyTools()
+{
+    HWND owner = wd::ownerWindow(g_app);
+    if (!g_app) { showErrorBox(owner, loc::t(L"err.not_connected")); return; }
+    showMoneyReaderDialog(g_hInst, owner, g_app);
+}
+
 void executeAction(const std::wstring& id)
 {
     if (id == L"btnQuick") runQuick();
@@ -749,6 +785,25 @@ void executeAction(const std::wstring& id)
     else if (id == L"btnGuide") openEmbeddedPdf(IDR_PDF_GUIDE, L"huong-dan-su-dung.pdf");
     else if (id == L"btnIssues") showReportFromRibbon();
     else if (id == L"btnUpdate") showUpdateDialogFromRibbon();
+    else if (id == L"btnMoneyReader") showMoneyTools();
+    else if (id == L"tool_center_tables" || id == L"tool_center_images" || id == L"tool_repeat_header" ||
+             id == L"tool_align_cells_center" || id == L"tool_align_cells_top" || id == L"tool_keep_with_next" ||
+             id == L"tool_highlight_placeholders")
+    {
+        HWND owner = wd::ownerWindow(g_app);
+        if (!g_app)
+        {
+            showErrorBox(owner, loc::t(L"err.not_connected"));
+        }
+        else if (id == L"tool_center_tables") toolCenterTables(owner, g_app);
+        else if (id == L"tool_center_images") toolCenterImages(owner, g_app);
+        else if (id == L"tool_repeat_header") toolRepeatHeaderRows(owner, g_app);
+        else if (id == L"tool_align_cells_center") toolAlignTableCells(owner, g_app, true);
+        else if (id == L"tool_align_cells_top") toolAlignTableCells(owner, g_app, false);
+        else if (id == L"tool_keep_with_next") toolKeepWithNext(owner, g_app);
+        else if (id == L"tool_highlight_placeholders") toolHighlightPlaceholders(owner, g_app);
+    }
+    else if (id == L"tool_credit") { /* nhãn ghi công, không thao tác */ }
     else if (id == L"preset_manage") showOptions();
     else if (id == L"preset_default")
     {
@@ -927,6 +982,16 @@ public:
             case 7: // GetPresetMenu(IRibbonControl) -> BSTR (XML menu)
             {
                 std::wstring xml = buildPresetMenuXml();
+                if (result)
+                {
+                    result->vt = VT_BSTR;
+                    result->bstrVal = SysAllocStringLen(xml.c_str(), (UINT)xml.size());
+                }
+                return S_OK;
+            }
+            case 8: // GetToolsMenu(IRibbonControl) -> BSTR (XML menu)
+            {
+                std::wstring xml = buildToolsMenuXml();
                 if (result)
                 {
                     result->vt = VT_BSTR;

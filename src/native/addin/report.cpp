@@ -52,7 +52,7 @@ struct ReportGfx
         brFooter = CreateSolidBrush(ui::FooterBg);
         brHeader = CreateSolidBrush(ui::DarkGreen);
         brWhite = CreateSolidBrush(ui::White);
-        fTitle = ui::createFont(15.0, true, false, false, L"Cambria");
+        fTitle = ui::createFont(15.0, true, false, false, L"Segoe UI");
         fSubtitle = ui::createFont(9.0, false, false, false, L"Segoe UI");
         fBody = ui::createFont(9.75, false, false, false, L"Segoe UI");
         fSmall = ui::createFont(8.5, false, false, false, L"Segoe UI");
@@ -498,6 +498,8 @@ INT_PTR CALLBACK ReportDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
         ui::fillRectColor(hdc, rc, ui::Cream);
         RECT header = { 0, 0, rc.right, ui::sy(68) };
         ui::fillRectColor(hdc, header, ui::DarkGreen);
+        RECT accent = { 0, header.bottom - ui::sy(3), rc.right, header.bottom };
+        ui::fillRectColor(hdc, accent, ui::HeaderAccent);
         RECT footer = { 0, ui::sy(st->footerTop), rc.right, rc.bottom };
         ui::fillRectColor(hdc, footer, ui::FooterBg);
         RECT line = { 0, ui::sy(st->footerTop), rc.right, ui::sy(st->footerTop) + 1 };

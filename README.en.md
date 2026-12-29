@@ -39,6 +39,8 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 - **APA 7 assistant** — three helpers for an APA 7 paper right in Word: **build a title page** from a template (title, author, affiliation, course, instructor, date); **suggest heading lines** so you can pick a level and assign **Heading 1–5** per APA (Times New Roman 12, black, double-spaced; level 1 centred bold, level 2 flush left bold, level 3 flush left bold italic, levels 4/5 indented 1.27 cm and ending with a period); and **check the reference list** (ABC order ignoring Vietnamese diacritics, match in-text citations ↔ reference list to warn about missing entries, year mismatches and uncited entries — **report only, never edits content**, with a Copy report button).
 - **One “Gọt Chữ” tab only (3.0.0)** — removed the three Home-tab buttons and gathered everything on one ribbon tab; switch **Vietnamese/English** in Options (applies after reopening Word); **export/import settings & presets** as a `.gotchu` file; **remember the standard per document** via a document variable so later Quick normalize runs do not mis-detect; optional **Add page number (keep existing content)** for headers/footers that already have content.
 - **Offline docs, update check & issue report inside the add-in (3.0.0)** — **Rules & limits** and **User guide** are **PDFs embedded in the add-in** (no network, not directly editable like Word); **Check for updates…** offers automatic checks on Word startup (at most once every 24 hours) and opening the Releases page manually; **Report an issue…** collects email, issue title, details and an image, opens the GitHub new-issue page prefilled (the image is copied to the clipboard for `Ctrl+V`); the installer supports **`/silent /lang=vi`** and **`/uninstall /silent`** for lab deployment.
+- **New “Tools” group (3.1.0)** — **Read amount**: select an amount and click *Read amount* to preview it in Vietnamese words (options: read 4 as “tư”, “lẻ” instead of “linh”, “ngàn” instead of “nghìn”) and insert the reading in parentheses right after the original number; **Layout tools**: a menu of quick actions — center tables, center inline images (fit to page width), repeat table header rows, center cell contents, top-align cells, keep with next, highlight unfilled placeholders (`...`/`…`) in yellow.
+- **Office-style ribbon & UI (3.1.0)** — every button on the **Gọt Chữ** tab uses **Word's own icons** (`imageMso`) instead of a repeated PNG icon, blending into Office; dialogs and installer are refreshed in a Fluent style (neutral surface, white cards, green accent, Segoe UI titles) and the installer adds an **Open Word** button right after installation.
 - **One `Ctrl+Z` to undo** — each run is grouped into a single undo step (Word 2010 and later; Word 2007 does not have Word's UndoRecord feature).
 - **Lightweight, nothing else to install** — native C++, no .NET Framework or Visual C++ Runtime; runs on Word 2007–365 (both 32-bit and 64-bit) and Windows 7 or later.
 - **Private by design** — all document processing runs on your PC; the add-in never sends document content anywhere. When automatic update checks are on, it only reads the latest release metadata from `api.github.com` (at most once every 24 hours). The report dialog only opens a prefilled GitHub page; data is sent only when you click **Submit new issue** on GitHub.
@@ -101,17 +103,21 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 | :---: | :---: |
 | <img src="docs/screenshots/preset-menu.png" width="520" alt="Apply preset menu on the Gọt Chữ tab"> | <img src="docs/screenshots/options-presets.png" width="360" alt="Preset bar, coloured preview tab and protected terms in Options & Preview"> |
 
-| **3.0.0** — Options & Preview (language, export/import, add page number) | **Check for updates** — automatic & manual |
+| **3.1.0** — Options & Preview (new Fluent look) | **Check for updates** — automatic & manual |
 | :---: | :---: |
-| <img src="docs/screenshots/options-30.png" width="520" alt="Options &amp; Preview 3.0.0 with language selector, Export/Import settings buttons and Add page number (keep existing content) option"> | <img src="docs/screenshots/update-check.png" width="360" alt="Check for updates dialog with automatic check on Word startup and Open Releases page button"> |
+| <img src="docs/screenshots/options.png" width="520" alt="Options &amp; Preview 3.1.0 with language selector, Export/Import settings buttons and Add page number (keep existing content) option"> | <img src="docs/screenshots/update-check.png" width="360" alt="Check for updates dialog with automatic check on Word startup and Open Releases page button"> |
+
+| **3.1.0** — Read amount (Vietnamese UI) | **3.1.0** — Read amount (English UI) |
+| :---: | :---: |
+| <img src="docs/screenshots/money-reader.png" width="420" alt="Đọc số tiền dialog with amount field, reading preview, tu/le/ngan options and credit line"> | <img src="docs/screenshots/money-reader-en.png" width="420" alt="Read amount dialog with amount field, reading preview, tu/le/ngan options and credit line"> |
 
 | **3.0.0** — Report an issue to GitHub (email, issue title, details, image) |
 | :---: |
 | <img src="docs/screenshots/report-form.png" width="420" alt="Report an issue dialog with email, issue title, details and image attachment fields"> |
 
-| Installer (Vietnamese) | Installer (English) |
+| Installer 3.1.0 (Vietnamese) — with **Mở Word** | Installer 3.1.0 (English) — with **Open Word** |
 | :---: | :---: |
-| <img src="docs/screenshots/setup-vi.png" width="300" alt="Gọt Chữ installer — Vietnamese"> | <img src="docs/screenshots/setup-en.png" width="300" alt="Gọt Chữ installer — English"> |
+| <img src="docs/screenshots/setup-vi.png" width="360" alt="Gọt Chữ 3.1.0 installer — Vietnamese, with Open Word button"> | <img src="docs/screenshots/setup-en.png" width="360" alt="Gọt Chữ 3.1.0 installer — English, with Open Word button"> |
 
 ## Installation
 
@@ -121,16 +127,16 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 - **No .NET Framework, no Visual C++ Runtime, no Administrator rights needed.** Both the installer and the add-in are native.
 - Word on the web and Word for Mac are not supported.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-3.0.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-3.0.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-3.1.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-3.1.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word (you can change it later in Options).
-4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go; every tool is on a **single “Gọt Chữ” ribbon tab** (the old Home-tab group has been removed in 3.0.0).
+4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). When installation finishes, click **Open Word** right on the installer (or open Word yourself afterwards). Every tool is on a **single “Gọt Chữ” ribbon tab** (the old Home-tab group has been removed in 3.0.0).
 
 **Silent install / lab deployment** (still HKCU only, no Administrator; no UI, no automatic update check):
 
 ```powershell
-Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # or /lang=en
-Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # or /lang=en
+Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 Exit codes: `0` success, `1` install/uninstall error, `2` Microsoft Word is running, `3` invalid arguments.
@@ -159,6 +165,8 @@ After installation, every Gọt Chữ tool lives on a **single “Gọt Chữ”
 | **User guide** | Opens `huong-dan-su-dung.pdf` — the full guide for every feature (embedded PDF, offline; Vietnamese). |
 | **Check for updates…** | Two items: toggle **automatic update check on Word startup** (at most once every 24 hours, only notifies when a newer release exists) and **Open Releases page** for a manual check. |
 | **Report an issue…** | Opens a form for email (optional), issue title, details and an image attachment, then opens the GitHub new-issue page prefilled with your content (plus app version, Word version, UI language). The image is copied to the clipboard for pasting with `Ctrl+V`; nothing is sent until you click **Submit new issue** on GitHub. |
+| **Read amount** (3.1.0) | Opens the **Read amount** dialog: pre-fills the selected number, previews the reading in Vietnamese words, offers read 4 as “tư” / “lẻ” instead of “linh” / “ngàn” instead of “nghìn”, then **Insert after selection** (original number + reading in parentheses). |
+| **Layout tools** (3.1.0) | 7-action menu: **Center tables** (with AutoFit to window), **Center images** (inline images, fit to page width), **Repeat table header rows**, **Center cell contents**, **Top-align cells**, **Keep with next**, **Highlight placeholders (...)** — each asks for confirmation when needed and reports the result; the last line credits the tool ideas' author. |
 
 After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted, skipped paragraphs and any notes. When **Track changes** is on (or Word's own Track Changes is on), the dialog also states how many revisions were recorded — review them with **Accept/Reject** on the **Review** tab before running Gọt Chữ again. Not happy with the result? Press **`Ctrl+Z`** once to restore everything (Word 2010 and later; this also works when changes were recorded as revisions). For important documents, save a copy before running Gọt Chữ.
 
@@ -188,12 +196,18 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 - **Export/Import settings & presets:** **Export…** saves the default settings + all presets to a `.gotchu` file (UTF-8, same layout as `presets.txt`); **Import…** validates the file, asks for confirmation and replaces the current default + presets. Useful for backup, restore or sharing between machines.
 - **Add page number when the header/footer already has content:** enable **Add page number (keep existing content)** (stored in presets/defaults). When the target header/footer already has content, Gọt Chữ **only appends** a tab + `PAGE` field before the final paragraph mark, **keeping the old content and its paragraph formatting unchanged**; when the target area is empty but the other area has content, the number is added to the empty target area. Multi-section documents still keep their headers/footers untouched.
 
+**3.1.0 — Tools & refreshed UI:**
+
+- **Read amount:** select an amount in the document (e.g. `1250000`, `1.250.000`, `2.500.000 VNĐ`) and click **Read amount** — the dialog pre-fills the selection (you can also type/paste another number), previews the reading immediately and offers 3 options: **Read 4 as “tu”** (*hai mươi tư*), **“lẻ” instead of “linh”** (*một trăm lẻ năm*), **“ngàn” instead of “nghìn”** (*hai ngàn*). Click **Insert after selection** to insert the reading in parentheses right after the original number, keeping the number itself intact. Supports `.`/`,` thousand separators, up to 2 decimal digits (read digit by digit, trailing zeros dropped), ignores currency symbols `đ`, `₫`, `VNĐ`, `VND`, `$`; negative amounts read starting with “âm”; up to 18 integer digits. Invalid input shows “(Not a valid amount yet)” and disables the insert button.
+- **Layout tools:** menu with **Center tables** (all tables: centred + AutoFit to window), **Center images** (all inline images: centre the containing paragraph + shrink images wider than the usable page width to fit, keeping aspect ratio), **Repeat table header rows**, **Center cell contents** / **Top-align cells** (the table containing the cursor or selection), **Keep with next** (selected paragraph / paragraph at cursor) and **Highlight placeholders (...)** (unfilled `...` and `…` in the main body). Each action is grouped into one Word undo step (when supported) and reports the result.
+- **UI:** the ribbon uses **Word's own icons** (`imageMso`) for all 16 buttons and adds a **Tools** group; dialogs and installer use a neutral Fluent palette, **Segoe UI** titles and an accent line under the header; the installer adds an **Open Word** button (enabled once Gọt Chữ is installed) and moves focus to it after a successful install.
+
 ## Updates & uninstall
 
 - **Installer self-update:** whenever the installer is opened, it checks GitHub for a newer release. If one exists, it notifies you, downloads the new installer in the background into the same folder, verifies its SHA-256 if the release provides `.sha256`, then closes itself, deletes the old installer and launches the new one. You can also click **Check for updates** at any time.
   - The installer tries WinHTTP first; if an old Windows lacks TLS 1.2 (error 12175), it automatically retries with a **bundled TLS client (mbedTLS + embedded CA bundle)**, so self-update still works on old Windows 7/8 without installing KB3140245.
 - **Update check from the add-in:** the **Check for updates…** button on the Gọt Chữ tab offers two items — **Automatically check for updates when Word starts** (on by default, at most once every 24 hours, only queries `api.github.com/repos/BeSuaIT/gotchu/releases/latest`, notifies when a newer version exists; network errors fail silently) and **Open Releases page (manual check)**. The toggle is stored at `HKCU\Software\BeSuaIT\Gotchu\AutoUpdateCheck`.
-- **Uninstall:** open the installer again and click **Uninstall**, or run `Gotchu-Setup-3.0.0.exe /uninstall /silent`, or `uninstall.ps1`. (Word does not need to be open to install or uninstall; if Word is running, the installer will ask you to close it first — in `/silent` mode the exit code is `2`.) Use **Export…** before uninstalling if you want to keep your settings/presets (uninstall removes the registry key and `%LOCALAPPDATA%\Gotchu`).
+- **Uninstall:** open the installer again and click **Uninstall**, or run `Gotchu-Setup-3.1.0.exe /uninstall /silent`, or `uninstall.ps1`. (Word does not need to be open to install or uninstall; if Word is running, the installer will ask you to close it first — in `/silent` mode the exit code is `2`.) Use **Export…** before uninstalling if you want to keep your settings/presets (uninstall removes the registry key and `%LOCALAPPDATA%\Gotchu`).
 
 ## Known limitations
 
@@ -212,6 +226,8 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 - **Offline docs:** the **Rules & limits** and **User guide** PDFs are embedded in the DLL, extracted to `%LOCALAPPDATA%\Gotchu\docs` and opened in the default PDF viewer; PDF content is in Vietnamese. A PDF viewer (Edge/Adobe Reader…) must be available.
 - **Batch normalize** only accepts `.docx` (not `.doc`, `.docm`, `.pdf`), refuses files currently open in Word and has no pause/cancel button mid-run; overwrite mode requires writable, non-read-only files (keep a backup — overwriting cannot be undone with `Ctrl+Z`). Password-protected/encrypted, corrupt or locked files are reported individually and skipped; files with no changes are neither copied nor overwritten.
 - Does not create cover pages, draw decorative borders, reformat tables or rewrite reference-list content.
+- **Tools (3.1.0):** **Read amount** reads numbers by Vietnamese rules (up to 18 integer digits, up to 2 decimal digits; decimals are read digit by digit with trailing zeros dropped; negatives start with “âm”); it never edits the original number, it only inserts the reading after the selection. **Layout tools** only apply to the main body: *Center tables*/*Repeat table header rows* affect every table in the document; *Center images* handles inline pictures only (not floating shapes); *Center cell contents*/*Top-align cells* need the cursor or a selection inside a table; *Highlight placeholders* matches three-dot ellipses `...`/`…`.
+- **Ribbon icons use Word's `imageMso`:** the icon glyphs follow the icon set of the installed Word version (Word 2007–365 may look slightly different); if Word does not recognise a particular `imageMso`, the button still works.
 - The Decree 30 and APA 7 rules bundled with Gọt Chữ are practical summaries, not a substitute for the official legal text or the APA manual.
 
 See the full list in [docs/QUY-TAC.md](docs/QUY-TAC.md) (Vietnamese).
@@ -228,6 +244,7 @@ See the full list in [docs/QUY-TAC.md](docs/QUY-TAC.md) (Vietnamese).
 
 - **Gọt Chữ** © 2026 **Bé Sữa (BeSuaIT)** — https://github.com/BeSuaIT
 - Adapted from **viet-style** © 2026 **Sefxvn16** — https://github.com/sefxvn16/viet-style (CC BY-NC 4.0), modified.
+- Tool-group inspiration (**Read amount**, **Layout tools**) and the use of Word's own ribbon icons: add-in **“Chuẩn hóa thể thức”** by **Nguyễn Ngọc Tiến** (@tiennn.ict) — https://ngoctien.id.vn/ · https://ngoctien.ng/chuan-hoa-the-thuc (Apache-2.0). Gọt Chữ is an independent C++/Win32 implementation and does not copy the original add-in's VBA code or assets; see [`NOTICE.md`](NOTICE.md).
 - Released under **CC BY-NC 4.0** (non-commercial). See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
 
 When sharing or using Gọt Chữ in articles, courses or videos, please keep this attribution:

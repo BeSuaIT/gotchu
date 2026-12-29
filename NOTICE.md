@@ -28,6 +28,18 @@ Gọt Chữ gồm:
   - Biên tập lại một số câu chữ cho rõ ràng, nhất quán với Gọt Chữ; giữ nguyên bản chất các quy tắc V01–V05 và H01–H13.
 - **Không có bảo trợ:** Gọt Chữ không được Sefxvn16, American Psychological Association (APA), Chính phủ Việt Nam hay Microsoft bảo trợ, xác nhận hay liên kết chính thức. `viet-style` là tên của tác phẩm gốc; mọi lỗi trong bản phỏng theo thuộc về Gọt Chữ.
 
+## Ghi công cảm hứng tính năng — Chuẩn hóa thể thức
+
+- **Tác phẩm tham khảo:** add-in **“Chuẩn hóa thể thức”** — https://ngoctien.ng/chuan-hoa-the-thuc
+- **Tác giả:** **Nguyễn Ngọc Tiến** (@tiennn.ict) — https://ngoctien.id.vn/
+- **Giấy phép gốc:** Apache License 2.0 (Copyright 2026 Nguyễn Ngọc Tiến). Gọt Chữ chỉ tham khảo ý tưởng/chức năng và cách bố trí ribbon, **không sao chép mã VBA, tệp `.dotm`, hình ảnh hay tài nguyên** của add-in gốc; toàn bộ mã C++/Win32 và biểu tượng trong Gọt Chữ là phần triển khai độc lập.
+- **Các điểm Gọt Chữ 3.1.0 học hỏi từ ý tưởng của tác phẩm trên:**
+  - **Đọc số tiền thành chữ** (tùy chọn đọc 4 là “tư”, “lẻ” thay “linh”, “ngàn” thay “nghìn”) — mô-đun `src/native/core/money_text.*`, hộp thoại `IDD_MONEY`.
+  - **Nhóm tiện ích trình bày:** căn giữa bảng & AutoFit, căn giữa ảnh nội tuyến & thu vừa chiều ngang trang, lặp dòng tiêu đề bảng, căn giữa/căn trên ô, giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm (`...`/`…`) — `src/native/addin/word_tools.*`, `tools_ui.*`.
+  - **Dùng biểu tượng gốc của Word (`imageMso`)** trên ribbon để giao diện hòa hợp với Word thay vì lặp lại một icon duy nhất.
+- **Không bảo trợ:** Việc ghi công không hàm ý Nguyễn Ngọc Tiến hay “Chuẩn hóa thể thức” bảo trợ, xác nhận hoặc liên kết chính thức với Gọt Chữ. Mọi lỗi trong phần triển khai của Gọt Chữ thuộc về Gọt Chữ.
+- **Ghi công hiển thị trong sản phẩm:** dòng ghi công ở hộp thoại Đọc số tiền, supertip nhóm Tiện ích trên ribbon, chân bộ cài và tài liệu.
+
 ## Nguồn chuẩn và ghi chú pháp lý
 
 - **Nghị định 30/2020/NĐ-CP** ngày 30/12/2020 của Chính phủ Việt Nam về công tác văn thư (bao gồm thể thức, kỹ thuật trình bày văn bản hành chính tại Phụ lục I, viết hoa tại Phụ lục II, chữ viết tắt và mẫu trình bày tại Phụ lục III) là văn bản pháp quy của Nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam. Gọt Chữ chỉ tóm tắt, hệ thống hóa và hướng dẫn áp dụng, không thay thế văn bản gốc. Khi cần tra cứu pháp lý, dùng toàn văn Nghị định và các văn bản sửa đổi, bổ sung, thay thế (nếu có).

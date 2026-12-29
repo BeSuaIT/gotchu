@@ -10,22 +10,23 @@
 
 namespace ui {
 
-// Bảng màu Gọt Chữ
-const COLORREF Cream = RGB(250, 247, 240);
-const COLORREF FooterBg = RGB(245, 240, 230);
-const COLORREF DarkGreen = RGB(30, 52, 42);
-const COLORREF Ink = RGB(29, 38, 34);
-const COLORREF SoftInk = RGB(60, 70, 64);
-const COLORREF Muted = RGB(79, 90, 84);
-const COLORREF Green = RGB(30, 91, 69);
-const COLORREF Amber = RGB(120, 82, 22);
-const COLORREF Red = RGB(179, 38, 30);
-const COLORREF RedDark = RGB(142, 27, 22);
-const COLORREF BorderColor = RGB(180, 165, 140);
-const COLORREF HeaderText = RGB(255, 253, 248);
-const COLORREF HeaderSubText = RGB(232, 224, 207);
-const COLORREF LinkRed = RGB(142, 27, 22);
-const COLORREF PanelBg = RGB(251, 247, 238);
+// Bảng màu Gọt Chữ 3.1 — phong cách Fluent/Office: nền trung tính nhẹ, thẻ trắng, nhấn xanh lá.
+const COLORREF Cream = RGB(243, 245, 244);        // nền chung
+const COLORREF FooterBg = RGB(235, 240, 237);     // dải chân hộp thoại
+const COLORREF DarkGreen = RGB(18, 78, 51);       // dải tiêu đề
+const COLORREF HeaderAccent = RGB(45, 158, 102);  // vạch nhấn dưới tiêu đề
+const COLORREF Ink = RGB(27, 36, 32);
+const COLORREF SoftInk = RGB(66, 77, 72);
+const COLORREF Muted = RGB(96, 108, 102);
+const COLORREF Green = RGB(21, 112, 70);
+const COLORREF Amber = RGB(146, 92, 12);
+const COLORREF Red = RGB(196, 44, 30);
+const COLORREF RedDark = RGB(155, 32, 24);
+const COLORREF BorderColor = RGB(212, 220, 216);
+const COLORREF HeaderText = RGB(255, 255, 255);
+const COLORREF HeaderSubText = RGB(212, 232, 222);
+const COLORREF LinkRed = RGB(5, 99, 193);         // liên kết theo xanh Office
+const COLORREF PanelBg = RGB(246, 248, 247);
 const COLORREF White = RGB(255, 255, 255);
 
 int dpiX();

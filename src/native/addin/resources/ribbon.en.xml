@@ -4,52 +4,60 @@
     <tabs>
       <tab id="tabGotchu" label="Gọt Chữ" insertAfterMso="TabHome">
         <group id="grpQuick" label="Quick normalize">
-          <button id="btnQuick" label="Quick normalize" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnQuick" label="Quick normalize" size="large" imageMso="ReviewAcceptChange" onAction="OnAction"
                   screentip="Quick normalize (auto-detect)"
                   supertip="Auto-detects the standard, then fixes characters and punctuation and applies suitable formatting. Whole document or selection depending on &quot;Selection only&quot;. If this document already remembers a standard, Quick normalize uses it."/>
-          <toggleButton id="btnToggleSelection" label="Selection only" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
+          <toggleButton id="btnToggleSelection" label="Selection only" size="large" imageMso="SelectAll" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Apply to the selection only"
                         supertip="On: normalize only the selected paragraphs. Off: normalize the whole document."/>
-          <toggleButton id="btnToggleTrack" label="Track changes" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
+          <toggleButton id="btnToggleTrack" label="Track changes" size="large" imageMso="ReviewTrackChanges" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Record changes as Word revisions (Track Changes)"
                         supertip="On: every Gọt Chữ change (text and formatting) is recorded as a revision for you to Accept/Reject on the Review tab; Word's Track Changes state is restored afterwards. Off (default): edit directly as usual."/>
-          <button id="btnOptions" label="Options &amp; Preview…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnOptions" label="Options &amp; Preview…" size="large" imageMso="WordOptions" onAction="OnAction"
                   screentip="Options &amp; Preview"
                   supertip="Choose standard, scope and rules; preview the normalized text and expected formatting; switch language; export/import settings &amp; presets."/>
-          <button id="btnBatch" label="Batch normalize…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnBatch" label="Batch normalize…" size="large" imageMso="Folder" onAction="OnAction"
                   screentip="Batch normalize .docx files"
                   supertip="Pick multiple .docx files or a folder, choose a standard, then normalize and save copies (-gotchu suffix) or overwrite with confirmation; see a per-file report."/>
         </group>
         <group id="grpPresets" label="Presets">
-          <dynamicMenu id="mnuPresets" label="Apply preset" size="large" image="icon-32.png" getContent="GetPresetMenu"
+          <dynamicMenu id="mnuPresets" label="Apply preset" size="large" imageMso="StyleGalleryClassic" getContent="GetPresetMenu"
                        screentip="Quick preset switch"
                        supertip="Choose the saved default or a stored preset (Office documents, APA paper…) to normalize right away with those settings; the last item opens Options &amp; Preview to create, edit or delete presets."/>
         </group>
         <group id="grpStandards" label="Normalize by standard">
-          <button id="btnGeneral" label="General rules" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnGeneral" label="General rules" size="large" imageMso="ChangeCase" onAction="OnAction"
                   screentip="General rules (V01–V05)"
                   supertip="Characters and punctuation only: long dashes, curly quotes, “&amp;” → “và”, no comma before “và”, nested quotations. Page, margins and font are unchanged."/>
-          <button id="btnAdmin" label="Administrative (Decree 30)" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnAdmin" label="Administrative (Decree 30)" size="large" imageMso="PageSizeGallery" onAction="OnAction"
                   screentip="Administrative &amp; project documents — Decree 30/2020/NĐ-CP"
                   supertip="Fixes characters and punctuation and applies Decree 30 formatting: A4, standard margins, Times New Roman 14, 1.5 line spacing, national header / motto / number / recipients blocks, page number hidden on page 1."/>
-          <button id="btnApa" label="APA 7" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnApa" label="APA 7" size="large" imageMso="ResearchPane" onAction="OnAction"
                   screentip="Academic — APA 7"
                   supertip="Curly quotes, en dashes for numeric ranges, “&amp;” kept in citations; A4, 2.54 cm margins, Times New Roman 12, double spacing, hanging-indent reference entries, page number at top right."/>
-          <button id="btnApaAssistant" label="APA 7 assistant…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnApaAssistant" label="APA 7 assistant…" size="large" imageMso="ReviewNextComment" onAction="OnAction"
                   screentip="APA 7 assistant (title page, Heading 1–5, reference list check)"
                   supertip="Build an APA 7 title page from a template (title, author, affiliation, course, instructor, date); get heading line suggestions to assign Heading 1–5; check the reference list (ABC order, in-text citations ↔ reference list — report only, never edits content)."/>
         </group>
+        <group id="grpTools" label="Tools">
+          <button id="btnMoneyReader" label="Read amount" size="large" imageMso="CommaStyle" onAction="OnAction"
+                  screentip="Read an amount in Vietnamese words"
+                  supertip="Insert the reading of the selected amount in words right after it (options for tư/lẻ/ngàn). Idea inspired by the Chuẩn hóa thể thức add-in by Nguyễn Ngọc Tiến (ngoctien.id.vn)."/>
+          <dynamicMenu id="mnuTools" label="Layout tools" size="large" imageMso="TableAutoFitContents" getContent="GetToolsMenu"
+                       screentip="Table, image and paragraph layout tools"
+                       supertip="Center tables/images, repeat table header rows, center or top-align cells, keep with next, highlight ellipsis placeholders. Inspired by the Chuẩn hóa thể thức add-in by Nguyễn Ngọc Tiến (ngoctien.id.vn)."/>
+        </group>
         <group id="grpHelp" label="Help">
-          <button id="btnRules" label="Rules &amp; limits" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnRules" label="Rules &amp; limits" size="large" imageMso="Info" onAction="OnAction"
                   screentip="Rules &amp; limits"
                   supertip="Open the Rules &amp; limits document (PDF embedded in the add-in, no network required; Vietnamese)."/>
-          <button id="btnGuide" label="User guide" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnGuide" label="User guide" size="large" imageMso="Help" onAction="OnAction"
                   screentip="Full user guide"
                   supertip="Open the full User guide for every feature (PDF embedded in the add-in, no network required; Vietnamese)."/>
-          <button id="btnUpdate" label="Check for updates…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnUpdate" label="Check for updates…" size="large" imageMso="FileStartWorkflow" onAction="OnAction"
                   screentip="Check for updates"
                   supertip="Turn automatic update checks on/off when Word starts, or open the GitHub Releases page to check manually."/>
-          <button id="btnIssues" label="Report an issue…" size="large" image="icon-32.png" onAction="OnAction"
+          <button id="btnIssues" label="Report an issue…" size="large" imageMso="Callout" onAction="OnAction"
                   screentip="Report an issue / request a feature"
                   supertip="Open the report form (email, issue title, details, image attachment) and send it to GitHub Issues. Nothing is sent until you submit on GitHub."/>
         </group>

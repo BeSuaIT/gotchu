@@ -67,18 +67,18 @@ struct SetupState
         brFooter = CreateSolidBrush(ui::FooterBg);
         brHeader = CreateSolidBrush(ui::DarkGreen);
         brWhite = CreateSolidBrush(ui::White);
-        fTitle = ui::createFont(20.0, true, false, false, L"Cambria");
+        fTitle = ui::createFont(22.0, true, false, false, L"Segoe UI");
         fSubtitle = ui::createFont(9.5, false, false, false, L"Segoe UI");
-        fLangLabel = ui::createFont(8.25, false, false, false, L"Segoe UI");
-        fHeadline = ui::createFont(13.0, true, false, false, L"Segoe UI");
+        fLangLabel = ui::createFont(8.5, false, false, false, L"Segoe UI");
+        fHeadline = ui::createFont(14.5, true, false, false, L"Segoe UI");
         fBody = ui::createFont(9.75, false, false, false, L"Segoe UI");
         fSmall = ui::createFont(8.75, false, false, false, L"Segoe UI");
         fTiny = ui::createFont(8.0, false, false, false, L"Segoe UI");
         fLink = ui::createFont(9.0, false, false, true, L"Segoe UI");
         fInfo = ui::createFont(9.5, false, false, false, L"Segoe UI");
-        fUpdate = ui::createFont(9.25, true, false, false, L"Segoe UI");
+        fUpdate = ui::createFont(9.5, true, false, false, L"Segoe UI");
         fBtn = ui::createFont(9.75, false, false, false, L"Segoe UI");
-        logo = (HICON)LoadImageW(hInst, MAKEINTRESOURCEW(IDI_GOTCHU), IMAGE_ICON, ui::sx(48), ui::sy(48), LR_DEFAULTCOLOR);
+        logo = (HICON)LoadImageW(hInst, MAKEINTRESOURCEW(IDI_GOTCHU), IMAGE_ICON, ui::sx(54), ui::sy(54), LR_DEFAULTCOLOR);
     }
 
     void destroyGfx()
@@ -101,6 +101,7 @@ void updateButtons(HWND hwnd, SetupState* st)
     bool locked = st->busy || st->updateInProgress;
     EnableWindow(GetDlgItem(hwnd, IDC_BTN_INSTALL), !locked);
     EnableWindow(GetDlgItem(hwnd, IDC_BTN_UNINSTALL), !locked && st->installed.registered);
+    EnableWindow(GetDlgItem(hwnd, IDC_BTN_OPEN_WORD), !locked && st->installed.registered);
     EnableWindow(GetDlgItem(hwnd, IDC_LINK_UPDATE), !locked);
     EnableWindow(GetDlgItem(hwnd, IDC_LANG_COMBO), !locked);
     EnableWindow(GetDlgItem(hwnd, IDC_BTN_CLOSE), !st->busy);
@@ -163,6 +164,7 @@ void applyLanguage(HWND hwnd, SetupState* st)
     SetDlgItemTextW(hwnd, IDC_BULLETS, setup_loc::t(L"bullets"));
     SetDlgItemTextW(hwnd, IDC_LANG_NOTE, setup_loc::t(L"lang.note"));
     SetDlgItemTextW(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"));
+    SetDlgItemTextW(hwnd, IDC_BTN_OPEN_WORD, setup_loc::t(L"btn.open_word"));
     SetDlgItemTextW(hwnd, IDC_BTN_CLOSE, setup_loc::t(L"btn.close"));
     SetDlgItemTextW(hwnd, IDC_CREDITS, setup_loc::t(L"credits"));
     renderStatus(hwnd, st);
@@ -341,6 +343,70 @@ void handleDownloadDone(HWND hwnd, SetupState* st, DownloadOutcome* out)
     MessageBoxW(hwnd, st->statusText.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONWARNING);
 }
 
+bool queryWordAppPath(HKEY root, REGSAM view, std::wstring& out)
+{
+    out.clear();
+    HKEY h = nullptr;
+    if (RegOpenKeyExW(root, L"Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\Winword.exe", 0, KEY_READ | view, &h) != ERROR_SUCCESS)
+        return false;
+    DWORD type = 0, bytes = 0;
+    LONG r = RegQueryValueExW(h, nullptr, nullptr, &type, nullptr, &bytes);
+    bool ok = false;
+    if (r == ERROR_SUCCESS && (type == REG_SZ || type == REG_EXPAND_SZ) && bytes >= sizeof(wchar_t))
+    {
+        std::wstring buf(bytes / sizeof(wchar_t), L'\0');
+        r = RegQueryValueExW(h, nullptr, nullptr, &type, (LPBYTE)&buf[0], &bytes);
+        if (r == ERROR_SUCCESS)
+        {
+            while (!buf.empty() && buf.back() == L'\0') buf.pop_back();
+            std::wstring path = gotchu::trim(buf);
+            if (path.size() >= 2 && path.front() == L'"' && path.back() == L'"') path = path.substr(1, path.size() - 2);
+            if (type == REG_EXPAND_SZ)
+            {
+                wchar_t expanded[32768];
+                DWORD n = ExpandEnvironmentStringsW(path.c_str(), expanded, _countof(expanded));
+                if (n > 0 && n < _countof(expanded)) path = expanded;
+            }
+            if (!path.empty() && util::fileExists(path))
+            {
+                out = path;
+                ok = true;
+            }
+        }
+    }
+    RegCloseKey(h);
+    return ok;
+}
+
+std::wstring findWordExecutable()
+{
+    std::wstring path;
+    const REGSAM views[2] = { KEY_WOW64_64KEY, KEY_WOW64_32KEY };
+    if (install::isWindows64())
+    {
+        for (REGSAM v : views) if (queryWordAppPath(HKEY_CURRENT_USER, v, path)) return path;
+        for (REGSAM v : views) if (queryWordAppPath(HKEY_LOCAL_MACHINE, v, path)) return path;
+    }
+    else
+    {
+        if (queryWordAppPath(HKEY_CURRENT_USER, 0, path)) return path;
+        if (queryWordAppPath(HKEY_LOCAL_MACHINE, 0, path)) return path;
+    }
+    return L"";
+}
+
+void launchWord(HWND hwnd)
+{
+    std::wstring exe = findWordExecutable();
+    const wchar_t* target = exe.empty() ? L"winword.exe" : exe.c_str();
+    HINSTANCE result = ShellExecuteW(hwnd, L"open", target, nullptr, nullptr, SW_SHOWNORMAL);
+    if ((INT_PTR)result <= 32)
+    {
+        std::wstring msg = setup_loc::f(L"open_word.failed", { util::win32ErrorText(GetLastError()) });
+        MessageBoxW(hwnd, msg.c_str(), L"Gọt Chữ", MB_OK | MB_ICONWARNING);
+    }
+}
+
 void doInstall(HWND hwnd, SetupState* st)
 {
     if (st->busy || st->updateInProgress) return;
@@ -369,7 +435,11 @@ void doInstall(HWND hwnd, SetupState* st)
     }
     SetCursor(oldCursor);
     updateButtons(hwnd, st);
-    if (st->dlg) SetFocus(GetDlgItem(hwnd, IDC_BTN_INSTALL));
+    if (st->dlg)
+    {
+        HWND openBtn = GetDlgItem(hwnd, IDC_BTN_OPEN_WORD);
+        SetFocus(openBtn && IsWindowEnabled(openBtn) ? openBtn : GetDlgItem(hwnd, IDC_BTN_INSTALL));
+    }
 }
 
 void doUninstall(HWND hwnd, SetupState* st)
@@ -417,9 +487,9 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)st);
 
         ui::setDialogIcon(hwnd, st->hInst, IDI_GOTCHU);
-        ui::sizeDialogClient(hwnd, 660, 640);
+        ui::sizeDialogClient(hwnd, 760, 700);
         ui::centerWindow(hwnd, nullptr);
-        st->footerTop = 640 - 96;
+        st->footerTop = 700 - 96;
         st->initGfx();
 
         // Ngôn ngữ ban đầu: ưu tiên /lang=…; nếu không có thì theo bản đã cài, rồi theo ngôn ngữ Windows.
@@ -434,37 +504,39 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         st->lang = lang;
         setup_loc::g_lang = lang;
 
-        ui::label(hwnd, IDC_HEADER_TITLE, L"Gọt Chữ", 80, 8, 300, 42, st->fTitle, SS_NOPREFIX);
-        ui::label(hwnd, IDC_HEADER_SUBTITLE, setup_loc::t(L"app.subtitle"), 83, 48, 360, 22, st->fSubtitle, SS_NOPREFIX);
-        ui::label(hwnd, IDC_LANG_LABEL, setup_loc::t(L"lang.label"), 434, 46, 208, 20, st->fLangLabel, SS_RIGHT | SS_NOPREFIX);
+        ui::label(hwnd, IDC_HEADER_TITLE, L"Gọt Chữ", 94, 16, 300, 42, st->fTitle, SS_NOPREFIX);
+        ui::label(hwnd, IDC_HEADER_SUBTITLE, setup_loc::t(L"app.subtitle"), 96, 55, 360, 24, st->fSubtitle, SS_NOPREFIX);
+        ui::label(hwnd, IDC_LANG_LABEL, setup_loc::t(L"lang.label"), 450, 33, 160, 20, st->fLangLabel, SS_RIGHT | SS_NOPREFIX);
         HWND combo = ui::control(hwnd, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
-                                 0, IDC_LANG_COMBO, 510, 16, 132, 200, st->fBody);
+                                 0, IDC_LANG_COMBO, 620, 26, 116, 200, st->fBody);
         SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)L"Tiếng Việt");
         SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)L"English");
         SendMessageW(combo, CB_SETCURSEL, lang == L"en" ? 1 : 0, 0);
 
-        ui::label(hwnd, IDC_HEADLINE, setup_loc::t(L"headline"), 22, 98, 616, 26, st->fHeadline, SS_NOPREFIX);
-        ui::label(hwnd, IDC_INTRO, setup_loc::t(L"intro"), 22, 128, 616, 40, st->fBody, SS_NOPREFIX);
-        ui::label(hwnd, IDC_BULLETS, setup_loc::t(L"bullets"), 22, 170, 616, 104, st->fBody, SS_NOPREFIX);
+        ui::label(hwnd, IDC_HEADLINE, setup_loc::t(L"headline"), 28, 118, 704, 30, st->fHeadline, SS_NOPREFIX);
+        ui::label(hwnd, IDC_INTRO, setup_loc::t(L"intro"), 28, 150, 704, 42, st->fBody, SS_NOPREFIX);
+        ui::label(hwnd, IDC_BULLETS, setup_loc::t(L"bullets"), 28, 194, 704, 118, st->fBody, SS_NOPREFIX);
 
-        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_INFO, 22, 280, 616, 78, nullptr);
-        ui::label(hwnd, IDC_INFO_INSTALLER, L"", 34, 288, 592, 20, st->fInfo, SS_NOPREFIX);
-        ui::label(hwnd, IDC_INFO_WORD, L"", 34, 310, 592, 20, st->fInfo, SS_NOPREFIX);
-        ui::label(hwnd, IDC_INFO_INSTALLED, L"", 34, 332, 592, 20, st->fInfo, SS_NOPREFIX);
+        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_INFO, 28, 318, 704, 94, nullptr);
+        ui::label(hwnd, IDC_INFO_INSTALLER, L"", 44, 330, 672, 22, st->fInfo, SS_NOPREFIX);
+        ui::label(hwnd, IDC_INFO_WORD, L"", 44, 356, 672, 22, st->fInfo, SS_NOPREFIX);
+        ui::label(hwnd, IDC_INFO_INSTALLED, L"", 44, 382, 672, 22, st->fInfo, SS_NOPREFIX);
 
-        ui::label(hwnd, IDC_LANG_NOTE, setup_loc::t(L"lang.note"), 22, 364, 616, 32, st->fSmall, SS_NOPREFIX);
-        ui::label(hwnd, IDC_UPDATE_STATUS, L"", 22, 396, 616, 60, st->fUpdate, SS_NOPREFIX);
-        HWND bar = ui::control(hwnd, PROGRESS_CLASSW, L"", WS_CHILD | PBS_SMOOTH, 0, IDC_PROGRESS, 22, 460, 616, 16, nullptr);
+        ui::label(hwnd, IDC_LANG_NOTE, setup_loc::t(L"lang.note"), 28, 422, 704, 32, st->fSmall, SS_NOPREFIX);
+        ui::label(hwnd, IDC_UPDATE_STATUS, L"", 28, 456, 704, 44, st->fUpdate, SS_NOPREFIX);
+        HWND bar = ui::control(hwnd, PROGRESS_CLASSW, L"", WS_CHILD | PBS_SMOOTH, 0, IDC_PROGRESS, 28, 508, 704, 10, nullptr);
         SendMessageW(bar, PBM_SETRANGE32, 0, 100);
-        ui::label(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"), 22, 484, 300, 22, st->fLink, SS_NOTIFY | SS_NOPREFIX);
+        ui::label(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"), 28, 528, 320, 24, st->fLink, SS_NOTIFY | SS_NOPREFIX);
 
-        ui::label(hwnd, IDC_CREDITS, setup_loc::t(L"credits"), 18, st->footerTop + 16, 250, 48, st->fTiny, SS_NOPREFIX);
+        ui::label(hwnd, IDC_CREDITS, setup_loc::t(L"credits"), 24, st->footerTop + 14, 224, 70, st->fTiny, SS_NOPREFIX);
         HWND btnInstall = ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, 0, IDC_BTN_INSTALL,
-                                      280, st->footerTop + 29, 140, 38, st->fBtn);
+                                      264, st->footerTop + 28, 126, 38, st->fBtn);
         ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_UNINSTALL,
-                    428, st->footerTop + 29, 114, 38, st->fBtn);
+                    398, st->footerTop + 28, 116, 38, st->fBtn);
+        ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_OPEN_WORD,
+                    522, st->footerTop + 28, 118, 38, st->fBtn);
         ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_CLOSE,
-                    548, st->footerTop + 29, 94, 38, st->fBtn);
+                    648, st->footerTop + 28, 82, 38, st->fBtn);
 
         applyLanguage(hwnd, st);
         setProgressMode(hwnd, 0);
@@ -484,21 +556,21 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         case IDC_HEADER_SUBTITLE:
             SetTextColor(hdc, ui::HeaderSubText); SetBkColor(hdc, ui::DarkGreen); return (LRESULT)st->brHeader;
         case IDC_LANG_LABEL:
-            SetTextColor(hdc, RGB(204, 214, 205)); SetBkColor(hdc, ui::DarkGreen); return (LRESULT)st->brHeader;
+            SetTextColor(hdc, ui::HeaderSubText); SetBkColor(hdc, ui::DarkGreen); return (LRESULT)st->brHeader;
         case IDC_INFO_INSTALLER:
         case IDC_INFO_WORD:
         case IDC_INFO_INSTALLED:
-            SetTextColor(hdc, RGB(40, 50, 44)); SetBkColor(hdc, ui::White); return (LRESULT)st->brWhite;
+            SetTextColor(hdc, ui::SoftInk); SetBkColor(hdc, ui::White); return (LRESULT)st->brWhite;
         case IDC_PANEL_INFO:
             SetBkColor(hdc, ui::White); return (LRESULT)st->brWhite;
         case IDC_CREDITS:
-            SetTextColor(hdc, RGB(112, 120, 114)); SetBkColor(hdc, ui::FooterBg); return (LRESULT)st->brFooter;
+            SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::FooterBg); return (LRESULT)st->brFooter;
         case IDC_UPDATE_STATUS:
             SetTextColor(hdc, ui::Green); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
         case IDC_LINK_UPDATE:
             SetTextColor(hdc, ui::LinkRed); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
         case IDC_LANG_NOTE:
-            SetTextColor(hdc, RGB(100, 108, 102)); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
+            SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
         default:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
         }
@@ -521,13 +593,15 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         RECT rc;
         GetClientRect(hwnd, &rc);
         ui::fillRectColor(hdc, rc, ui::Cream);
-        RECT header = { 0, 0, rc.right, ui::sy(88) };
+        RECT header = { 0, 0, rc.right, ui::sy(102) };
         ui::fillRectColor(hdc, header, ui::DarkGreen);
+        RECT accent = { 0, header.bottom - ui::sy(3), rc.right, header.bottom };
+        ui::fillRectColor(hdc, accent, ui::HeaderAccent);
         RECT footer = { 0, ui::sy(st->footerTop), rc.right, rc.bottom };
         ui::fillRectColor(hdc, footer, ui::FooterBg);
         RECT line = { 0, ui::sy(st->footerTop), rc.right, ui::sy(st->footerTop) + 1 };
         ui::fillRectColor(hdc, line, ui::BorderColor);
-        if (st->logo) DrawIconEx(hdc, ui::sx(18), ui::sy(20), st->logo, ui::sx(48), ui::sy(48), 0, nullptr, DI_NORMAL);
+        if (st->logo) DrawIconEx(hdc, ui::sx(24), ui::sy(22), st->logo, ui::sx(54), ui::sy(54), 0, nullptr, DI_NORMAL);
         EndPaint(hwnd, &ps);
         return TRUE;
     }
@@ -565,6 +639,7 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         }
         if (id == IDC_BTN_INSTALL && code == BN_CLICKED) { doInstall(hwnd, st); return TRUE; }
         if (id == IDC_BTN_UNINSTALL && code == BN_CLICKED) { doUninstall(hwnd, st); return TRUE; }
+        if (id == IDC_BTN_OPEN_WORD && code == BN_CLICKED) { launchWord(hwnd); return TRUE; }
         if ((id == IDC_BTN_CLOSE || id == IDCANCEL) && code == BN_CLICKED)
         {
             if (!st->busy) EndDialog(hwnd, 0);

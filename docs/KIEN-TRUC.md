@@ -55,7 +55,7 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 
 | Tệp | Vai trò |
 | --- | --- |
-| `src/native/version.h` | Phiên bản dùng chung (3.0.0) + macro cho RC/C++. |
+| `src/native/version.h` | Phiên bản dùng chung (3.1.0) + macro cho RC/C++. |
 | `src/native/core/text_util.h` | Phân loại ký tự Unicode (chữ, số, khoảng trắng, dấu kết hợp), chuẩn hóa hoa/thường, trim, `formatString`. |
 | `src/native/core/gotchu_core.h` | Kiểu dữ liệu: `StandardId`, `ToneStyle { Keep, Old, New }`, `RuleOptions` (V06–V10, mặc định tắt), `Counts` (gồm `spaces/ellipsis/bullet/tone/date`), `Hunk`, `ParagraphStyle`, `ParagraphInfo` (có cờ `skipped`), `LayoutPlan`, `NormalizeResult`, `DetectionResult`, `PageLayoutSpec`; khai báo `normalizeSpaces/normalizeEllipsis/normalizeBulletMarkers/normalizeTonePlacement/normalizeDecreeDates`, `normalizeText/normalizeBlock` có `protectedTerms` + `RuleOptions`, `parseProtectedTerms`, `joinProtectedTerms`. |
 | `src/native/core/normalizer.cpp` | V01–V05 & APA: gạch dài, nháy cong (máy trạng thái), `&` → “và”, bỏ phẩy trước “và”, khoảng số en dash, bảo vệ số điện thoại; **Từ điển bảo vệ** (vùng khớp không phân biệt hoa/thường → ký tự Private Use → khôi phục nguyên văn); **quy tắc tùy chọn V06–V10** chạy sau V01–V05/APA theo thứ tự V07 → V08 → V09 → V10 → V06 (`normalizeSpaces`, `normalizeEllipsis`, `normalizeBulletMarkers`, `normalizeTonePlacement` với bảng 50 ký tự nguyên âm có dấu, `normalizeDecreeDates`); `normalizeText`, `normalizeBlock`, `parseProtectedTerms`, `joinProtectedTerms`. |
@@ -209,7 +209,7 @@ Mọi lời gọi Word đều qua `disp::getProp/putProp/call` (IDispatch `GetID
 - **Kiểm tra cập nhật (`updater::check`):**
   - URL: `GOTCHU_UPDATE_FEED` nếu có, mặc định `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest`; GET bằng WinHTTP với `User-Agent: Gotchu-Setup/3.0.0`, `Accept: application/vnd.github+json`, TLS 1.2 (kèm TLS 1.1/1.0), tự theo redirect. Lỗi kết nối được mô tả kèm mã (ví dụ 12175 → lỗi bảo mật TLS/SSL + hướng dẫn KB3140245 cho Windows 7; 12029 → không kết nối được; HTTP 403 → kèm lý do và trường `message` của GitHub nếu có).
   - **Fallback TLS nội bộ:** với URL `https://`, nếu WinHTTP lỗi không phải lỗi HTTP (ví dụ 12175 trên Windows 7 chưa có TLS 1.2, lỗi chứng chỉ, kết nối), `httpGet`/`httpDownload` gọi lại `tlsclient` (mbedTLS 2.28.8 + CA bundle nhúng, TLS 1.2, SNI + kiểm tra hostname, redirect). Biến môi trường `GOTCHU_FORCE_TLS_FALLBACK=1` ép dùng TLS nội bộ để kiểm thử. Nếu cả hai đều lỗi, thông báo gộp cả hai nội dung lỗi (`winError | fallbackError`).
-  - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 3.0.0) <= 0` → đang dùng bản mới nhất.
+  - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 3.1.0) <= 0` → đang dùng bản mới nhất.
   - Chọn asset `.exe` tên `Gotchu-Setup-<version>.exe` (fallback asset `.exe` có `Gotchu-Setup`), tìm asset `<tên>.sha256` đi kèm.
 - **Tải & xác minh (`updater::download`):**
   - đích: cùng thư mục với bộ cài hiện tại (`Gotchu-Setup-<version-mới>.exe`), nếu không ghi được thì `%TEMP%\Gotchu\Updates`;
@@ -440,3 +440,32 @@ struct ApplySummary { Counts counts; int processedParagraphs, skippedParagraphs,
 - **Automation tiếng Anh** `test-feature10-en.ps1` — **29/29 mục đạt**: ribbon một tab, Options & Preview (nhãn mới, ngôn ngữ), Check for updates, Report an issue (validate), Rules & limits / User guide trích PDF offline.
 - **Bộ cài** `test-setup30.ps1` — **40/40 mục đạt**: giao diện `/lang=en`; `/silent /lang=vi|en` (registry `Language`, DLL 3.0.0), `/uninstall /silent` xóa sạch key/CLSID/Add-in/thư mục, `/lang=fr` và tham số lạ → mã 3 không đổi cài đặt, Word đang mở → mã 2 (không đổi cài đặt), cài lại, zip đủ tệp + `HUONG-DAN.txt` cập nhật.
 - **Hồi quy** trên cùng build 3.0.0: tính năng 4 **29/29 + 7/7**, 5 **30/30 + 7/7**, 6 **36/36 + 6/6**, 7 **55/55 + 11/11**, 8 **59/59 + 15/15**, 9 **40/40 + 21/21**.
+
+## 10. Kiến trúc 3.1.0 — nhóm Tiện ích, icon Word & giao diện Fluent
+
+### 10.1. Module mới
+
+| Tệp | Vai trò |
+| --- | --- |
+| `src/native/core/money_text.h/.cpp` | Logic thuần (không COM) đọc số tiền thành chữ tiếng Việt: `MoneyReadOptions { fourAsTu, leAsLe, nganAsNgan }`, `tryReadMoneyVietnamese(raw, options, out)`, `readMoneyVietnamese`. Chuẩn hóa chuỗi (bỏ ký tự lạ/tiền tệ, nhận dấu âm đầu), tách phần nguyên/thập phân, đọc theo lớp nghìn (nghìn/ngàn, triệu, tỷ, triệu tỷ, tỷ tỷ), phần lẻ đọc từng chữ số sau “phẩy”, bỏ số 0 thừa, hậu tố “đồng”, tối đa 18 chữ số phần nguyên. |
+| `src/native/addin/word_tools.h/.cpp` | Thao tác Word an toàn (RAII `Obj`, `UndoGuard`, `ScreenGuard`): `selectionText`, `insertMoneyReading`, `countTables/centerTables`, `countInlineImages/centerImages`, `repeatHeaderRows`, `alignSelectionTables(app, centerBoth)`, `keepWithNext`, `countPlaceholders/highlightPlaceholders` (tìm bằng `Find.Execute` trong MainTextStory, tô `HighlightColorIndex = wdYellow`). |
+| `src/native/addin/tools_ui.h/.cpp` | Hộp thoại `IDD_MONEY` (580×460, control 7001–7031; xem trước trực tiếp, 3 checkbox tùy chọn, nút Chèn/Hủy, dòng ghi công) và các wrapper hộp thoại xác nhận/kết quả cho 7 thao tác Trình bày. |
+
+### 10.2. Ribbon & callback
+
+- `ribbon.xml`/`ribbon.en.xml`: toàn bộ 16 control dùng `imageMso` gốc Word (không còn `icon-*.png`/`IPictureDisp` cho ribbon); thêm nhóm `grpTools` (Tiện ích/Tools) gồm `btnMoneyReader` (`CommaStyle`) và `mnuTools` (`TableAutoFitContents`, `getContent="GetToolsMenu"`).
+- `addin.cpp`: `GetToolsMenu` (callback thứ 8) dựng menu động bằng `buildToolsMenuXml()` (7 nút `tool_*` + dòng ghi công `tool_credit` bị tắt); `executeAction` xử lý `btnMoneyReader`, 7 `tool_*` (gọi `tools_ui`) và `tool_credit`.
+- `resource.h`/`addin.rc`: `IDD_MONEY 208`, control 7001–7031; `localization.cpp`: khóa `money.*`, `tools.*`, `menu.tools.*` cho cả VI/EN.
+
+### 10.3. Giao diện Fluent & bộ cài
+
+- `common/ui.h`: bảng màu mới (`Cream` 243/245/244, `FooterBg` 235/240/237, `DarkGreen` 18/78/51, `HeaderAccent` 45/158/102, link 5/99/193, `PanelBg` 246/248/247); font tiêu đề `Segoe UI` ở mọi hộp thoại; vạch nhấn 3 px dưới header ở các dialog (`addin_update`, `report`, `dialogs` ×3, `tools_ui`, `apa_assistant`, `batch`) và bộ cài.
+- `setup_ui.cpp`: dialog 760×700, header 102 px (logo + tên + combo ngôn ngữ), thẻ thông tin trắng, chân 4 nút: `IDC_BTN_INSTALL`, `IDC_BTN_UNINSTALL`, `IDC_BTN_OPEN_WORD` (1014), `IDC_BTN_CLOSE`; `queryWordAppPath`/`findWordExecutable` đọc App Paths `Winword.exe` (HKCU/HKLM × view 64/32, hỗ trợ `REG_EXPAND_SZ`), `launchWord` gọi `ShellExecuteW` và báo lỗi nếu thất bại; `updateButtons` bật nút Mở Word khi `!locked && installed.registered`; `doInstall` đặt tiêu điểm vào nút mở Word sau khi cài.
+- `setup_strings.cpp`: bullet nhắc Đọc số tiền/Bố cục bảng & ảnh, `btn.open_word`, `open_word.failed`, ghi công “Chuẩn hóa thể thức — Nguyễn Ngọc Tiến” ở chân bộ cài.
+
+### 10.4. Kiểm thử 3.1.0
+
+- **Lõi 62/62** (thêm 2 ca đọc số tiền).
+- **Automation Word 365 64-bit**: `test-feature11.ps1` **61/61** (resource ribbon, menu Trình bày, hộp thoại Đọc số tiền, 7 thao tác Trình bày), `test-feature11-en.ps1` **20/20**; hồi quy `test-feature10.ps1` **98/98**, `test-feature10-en.ps1` **29/29**.
+- **Bộ cài**: `test-setup31.ps1` **57/57** (thêm nút Mở Word: tắt khi chưa cài, sáng sau khi cài, bấm mở Word thật; ghi công; bullet; zip 3.1.0).
+- **Ghi chú harness**: hộp thoại Báo lỗi không tự đóng sau khi Gửi — kịch bản phải bấm nút Đóng (6016) trước khi tiếp tục; UIA `Invoke` trên ribbon trả `OK` ngay cả khi một dialog modal khác đang mở chặn Word, nên cần đóng dialog trước.

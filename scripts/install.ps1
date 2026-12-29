@@ -21,7 +21,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $versionHeader = Join-Path $root 'src\native\version.h'
-$version3 = '3.0.0'
+$version3 = '3.1.0'
 if (Test-Path -LiteralPath $versionHeader) {
     $text = Get-Content -LiteralPath $versionHeader -Raw -Encoding UTF8
     if ($text -match 'GOTCHU_VERSION_STRING\s+"([^"]+)"') { $version3 = $Matches[1] }

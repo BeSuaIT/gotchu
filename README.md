@@ -39,6 +39,8 @@ Bạn viết xong một văn bản, nhưng vẫn lẫn gạch dài `–`, nháy 
 - **Trợ lý APA 7** — ba việc hỗ trợ bài luận APA 7 ngay trong Word: **tạo trang bìa** từ biểu mẫu (tiêu đề, tác giả, đơn vị, môn học, giảng viên, ngày); **gợi ý các dòng tiêu đề** để bạn chọn cấp và gán **Heading 1–5** theo APA (Times New Roman 12, đen, giãn dòng đôi; cấp 1 canh giữa đậm, cấp 2 trái đậm, cấp 3 trái đậm nghiêng, cấp 4/5 thụt 1,27 cm và kết thúc bằng dấu chấm); **kiểm tra danh mục tham khảo** (thứ tự ABC bỏ dấu tiếng Việt, đối chiếu trích dẫn trong bài ↔ danh mục để cảnh báo thiếu/sai năm/không được trích dẫn — **chỉ báo cáo, không tự sửa nội dung**, có nút Sao chép báo cáo).
 - **Một tab “Gọt Chữ” duy nhất (3.0.0)** — bỏ 3 nút trên tab Home, gom mọi công cụ vào một tab ribbon riêng; đổi **ngôn ngữ Việt/Anh** ngay trong Tùy chọn (áp dụng sau khi mở lại Word); **xuất/nhập thiết lập & preset** ra tệp `.gotchu` để sao lưu/chia sẻ; **ghi nhớ chuẩn theo từng tài liệu** bằng document variable để Gọt nhanh lần sau không nhận diện lệch; tùy chọn **Chèn thêm số trang (giữ nội dung cũ)** khi đầu/chân trang đã có nội dung.
 - **Tài liệu offline, kiểm tra cập nhật & báo lỗi ngay trong add-in (3.0.0)** — **Quy tắc & giới hạn** và **Hướng dẫn sử dụng** là **PDF nhúng sẵn** (không cần mạng, không sửa trực tiếp như Word); **Kiểm tra cập nhật…** có tự động khi mở Word (tối đa 1 lần/24 giờ) và mở trang Releases thủ công; **Báo lỗi / đề xuất…** nhập email, tên issue, chi tiết, ảnh đính kèm rồi mở trang GitHub Issues với nội dung điền sẵn (ảnh được sao chép vào clipboard để dán `Ctrl+V`); bộ cài hỗ trợ **`/silent /lang=vi`**, **`/uninstall /silent`** cho phòng máy.
+- **Nhóm “Tiện ích” mới (3.1.0)** — **Đọc số tiền**: bôi đen số tiền rồi bấm *Đọc số tiền* để xem cách đọc thành chữ tiếng Việt (tùy chọn đọc 4 là “tư”, “lẻ” thay “linh”, “ngàn” thay “nghìn”) và chèn vào ngay sau số gốc trong ngoặc đơn; **Trình bày**: menu 7 thao tác nhanh — căn giữa bảng, căn giữa ảnh nội tuyến (thu vừa chiều ngang trang), lặp dòng tiêu đề bảng, căn giữa ô, căn trên ô, giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm (`...`/`…`).
+- **Ribbon & giao diện chuẩn Office (3.1.0)** — mọi nút trên tab **Gọt Chữ** dùng **biểu tượng gốc của Word** (`imageMso`) thay cho icon lặp lại, đồng bộ với giao diện Office; các hộp thoại và bộ cài được làm mới theo phong cách Fluent (nền trung tính, thẻ trắng, vạch nhấn xanh, tiêu đề Segoe UI); bộ cài có thêm nút **Mở Word** ngay sau khi cài.
 - **Một lần `Ctrl+Z` là xong** — mỗi lần Gọt được gom vào một bước hoàn tác duy nhất (trên Word 2010 trở lên; Word 2007 không có tính năng này của Word).
 - **Chạy nhẹ, không cần cài thêm gì** — viết native C++, không cần .NET Framework hay Visual C++ Runtime; chạy trên Word 2007–365 (cả 32-bit và 64-bit) và Windows 7 trở lên.
 - **Riêng tư** — mọi xử lý văn bản diễn ra trên máy bạn; add-in không gửi nội dung tài liệu đi đâu. Khi bật tự động kiểm tra cập nhật, add-in chỉ đọc thông tin bản phát hành mới nhất trên `api.github.com` (tối đa 1 lần/24 giờ). Hộp thoại báo lỗi chỉ mở trang GitHub với nội dung điền sẵn; dữ liệu chỉ được gửi khi bạn bấm **Submit new issue** trên GitHub.
@@ -101,17 +103,21 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 | :---: | :---: |
 | <img src="docs/screenshots/preset-menu.png" width="520" alt="Menu Áp dụng preset trên tab Gọt Chữ"> | <img src="docs/screenshots/options-presets.png" width="360" alt="Thanh preset, tab Xem trước tô màu và Từ điển bảo vệ trong Tùy chọn &amp; Xem trước"> |
 
-| **3.0.0** — Tùy chọn & Xem trước (ngôn ngữ, xuất/nhập, chèn thêm số trang) | **Kiểm tra cập nhật** — tự động & thủ công |
+| **3.1.0** — Tùy chọn & Xem trước (giao diện Fluent mới) | **Kiểm tra cập nhật** — tự động & thủ công |
 | :---: | :---: |
-| <img src="docs/screenshots/options-30.png" width="520" alt="Hộp thoại Tùy chọn &amp; Xem trước 3.0.0 với chọn ngôn ngữ, nút Xuất/Nhập thiết lập và tùy chọn Chèn thêm số trang (giữ nội dung cũ)"> | <img src="docs/screenshots/update-check.png" width="360" alt="Hộp thoại Kiểm tra cập nhật với ô tự động kiểm tra khi mở Word và nút Mở trang Releases"> |
+| <img src="docs/screenshots/options.png" width="520" alt="Hộp thoại Tùy chọn &amp; Xem trước 3.1.0 với chọn ngôn ngữ, nút Xuất/Nhập thiết lập và tùy chọn Chèn thêm số trang (giữ nội dung cũ)"> | <img src="docs/screenshots/update-check.png" width="360" alt="Hộp thoại Kiểm tra cập nhật với ô tự động kiểm tra khi mở Word và nút Mở trang Releases"> |
+
+| **3.1.0** — Đọc số tiền (Tiếng Việt) | **3.1.0** — Read amount (English) |
+| :---: | :---: |
+| <img src="docs/screenshots/money-reader.png" width="420" alt="Hộp thoại Đọc số tiền với ô số tiền, khung cách đọc, ba tùy chọn tư/lẻ/ngàn và dòng ghi công"> | <img src="docs/screenshots/money-reader-en.png" width="420" alt="Read amount dialog in English with amount field, reading preview, tu/le/ngan options and credit line"> |
 
 | **3.0.0** — Báo lỗi / đề xuất tới GitHub (email, tên issue, chi tiết, ảnh) |
 | :---: |
 | <img src="docs/screenshots/report-form.png" width="420" alt="Hộp thoại Báo lỗi / đề xuất với các ô email, tên issue, chi tiết và chọn ảnh đính kèm"> |
 
-| Bộ cài (Tiếng Việt) | Bộ cài (English) |
+| Bộ cài 3.1.0 (Tiếng Việt) — có nút **Mở Word** | Bộ cài 3.1.0 (English) — **Open Word** button |
 | :---: | :---: |
-| <img src="docs/screenshots/setup-vi.png" width="300" alt="Bộ cài Gọt Chữ — Tiếng Việt"> | <img src="docs/screenshots/setup-en.png" width="300" alt="Gọt Chữ installer — English"> |
+| <img src="docs/screenshots/setup-vi.png" width="360" alt="Bộ cài Gọt Chữ 3.1.0 — Tiếng Việt, có nút Mở Word"> | <img src="docs/screenshots/setup-en.png" width="360" alt="Gọt Chữ 3.1.0 installer — English, with Open Word button"> |
 
 ## Cài đặt
 
@@ -121,16 +127,16 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 - **Không cần .NET Framework, không cần Visual C++ Runtime, không cần quyền Administrator.** Bộ cài và add-in đều là ứng dụng native.
 - Không hỗ trợ Word trên web hay Word cho Mac.
 
-1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-3.0.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
-2. Chạy `Gotchu-Setup-3.0.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
+1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-3.1.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
+2. Chạy `Gotchu-Setup-3.1.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
 3. Ở góc trên bên phải bộ cài, chọn **Tiếng Việt** hoặc **English** — ngôn ngữ này dùng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (có thể đổi lại bất cứ lúc nào trong Tùy chọn).
-4. Bấm **Cài đặt**. Bộ cài tự nhận biết Word 32-bit hay 64-bit và cài đúng phiên bản add-in (thực chất cài sẵn cả hai để dùng được với mọi bản Office). Xong! Mở Microsoft Word là dùng được ngay — mọi công cụ nằm trên **một tab ribbon duy nhất “Gọt Chữ”**.
+4. Bấm **Cài đặt**. Bộ cài tự nhận biết Word 32-bit hay 64-bit và cài đúng phiên bản add-in (thực chất cài sẵn cả hai để dùng được với mọi bản Office). Khi cài xong, bấm **Mở Word** ngay trên bộ cài (hoặc tự mở Word sau). Mọi công cụ nằm trên **một tab ribbon duy nhất “Gọt Chữ”**.
 
 **Cài đặt im lặng / triển khai phòng máy** (vẫn ghi HKCU, không cần Administrator; không hiện giao diện, không tự kiểm tra cập nhật):
 
 ```powershell
-Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # hoặc /lang=en
-Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # hoặc /lang=en
+Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 Mã thoát: `0` thành công, `1` lỗi cài/gỡ, `2` Microsoft Word đang mở, `3` tham số không hợp lệ.
@@ -155,6 +161,8 @@ Sau khi cài, mọi công cụ của Gọt Chữ nằm trên **một tab ribbon 
 | **APA 7** | Áp dụng ngay Học thuật APA 7. |
 | **Trợ lý APA 7…** | Mở **Trợ lý APA 7** gồm 3 tab: tạo **trang bìa** từ biểu mẫu; **gợi ý dòng tiêu đề** và gán **Heading 1–5** theo APA; **kiểm tra danh mục tham khảo** (thứ tự ABC + đối chiếu trích dẫn ↔ danh mục, chỉ báo cáo không sửa nội dung, có Sao chép báo cáo). |
 | **Áp dụng preset** | Menu chuyển nhanh: *Áp dụng thiết lập mặc định*, các preset đã lưu (“Văn bản cơ quan”, “Tiểu luận APA”… do bạn tạo) và *Quản lý preset…*. Chọn preset để Gọt ngay theo đúng thiết lập của preset (chuẩn, phạm vi, sửa ký tự/thể thức, bỏ qua). |
+| **Đọc số tiền** (3.1.0) | Mở hộp thoại **Đọc số tiền**: tự điền số đang bôi đen, xem trước cách đọc thành chữ tiếng Việt, chọn đọc 4 là “tư” / “lẻ” thay “linh” / “ngàn” thay “nghìn”, rồi **Chèn sau số đang chọn** (số gốc + phần đọc trong ngoặc đơn). |
+| **Trình bày** (3.1.0) | Menu 7 thao tác: **Căn giữa bảng** (kèm AutoFit theo cửa sổ), **Căn giữa ảnh** nội tuyến (thu vừa chiều ngang trang), **Lặp dòng tiêu đề bảng**, **Căn giữa ô**, **Căn trên ô**, **Giữ cùng đoạn sau**, **Tô vàng chỗ trống (...)** — mỗi thao tác hỏi xác nhận (khi cần) và báo kết quả; cuối menu là dòng ghi công tác giả ý tưởng. |
 | **Quy tắc & giới hạn** | Mở `quy-tac.pdf` — **PDF nhúng sẵn** trong add-in, không cần mạng, không sửa trực tiếp như tệp Word. |
 | **Hướng dẫn sử dụng** | Mở `huong-dan-su-dung.pdf` — hướng dẫn đầy đủ mọi tính năng (PDF nhúng sẵn, offline). |
 | **Kiểm tra cập nhật…** | 2 mục: bật/tắt **tự động kiểm tra khi mở Word** (tối đa 1 lần/24 giờ, chỉ báo nếu có bản mới hơn) và **mở trang Releases** để kiểm tra thủ công. |
@@ -186,6 +194,12 @@ Sau mỗi lần Gọt, hộp thoại **Kết quả** tóm tắt chuẩn đã dù
 - **Xuất/Nhập thiết lập & preset:** nút **Xuất…** lưu thiết lập mặc định + toàn bộ preset ra tệp `.gotchu` (UTF-8, cùng định dạng `presets.txt`); **Nhập…** thay thế mặc định + preset hiện tại từ tệp đã xuất (kiểm tra tệp hợp lệ trước khi hỏi xác nhận). Dùng để sao lưu, khôi phục hoặc chia sẻ giữa các máy.
 - **Chèn thêm số trang khi đầu/chân trang đã có nội dung:** bật ô **Chèn thêm số trang (giữ nội dung cũ)** (lưu trong preset/mặc định). Khi vùng đích đã có nội dung, Gọt Chữ **chỉ chèn thêm** tab + trường số trang vào cuối nội dung cũ, **không xóa/không sửa nội dung hay định dạng đoạn hiện có**; nếu vùng đích trống nhưng vùng kia có nội dung thì chèn vào vùng trống. Tài liệu nhiều section vẫn giữ nguyên header/footer.
 
+**3.1.0 — Nhóm Tiện ích & giao diện mới:**
+
+- **Đọc số tiền:** bôi đen số tiền trong tài liệu (vd `1250000`, `1.250.000`, `2.500.000 VNĐ`) rồi bấm **Đọc số tiền** — hộp thoại tự điền số đã chọn (có thể gõ/dán số khác), hiện ngay cách đọc và 3 tùy chọn: **Đọc 4 là “tư”** (*hai mươi tư*), **“lẻ” thay “linh”** (*một trăm lẻ năm*), **“ngàn” thay “nghìn”** (*hai ngàn*). Bấm **Chèn sau số đang chọn** để chèn phần đọc trong ngoặc đơn ngay sau số gốc, giữ nguyên số gốc. Hỗ trợ dấu phân cách nghìn `.`/`,`, tối đa 2 chữ số thập phân (đọc theo từng chữ số, bỏ số 0 thừa ở cuối), bỏ qua ký hiệu tiền tệ `đ`, `₫`, `VNĐ`, `VND`, `$`; số âm đọc bắt đầu bằng “âm”; phần nguyên tối đa 18 chữ số. Số không hợp lệ hiện “(Chưa phải số tiền hợp lệ)” và nút chèn bị tắt.
+- **Trình bày:** menu gồm **Căn giữa bảng** (mọi bảng trong tài liệu: căn giữa + AutoFit theo cửa sổ), **Căn giữa ảnh** (mọi ảnh nội tuyến: căn giữa đoạn chứa ảnh + thu ảnh rộng hơn chiều ngang vùng nội dung cho vừa trang, giữ tỉ lệ), **Lặp dòng tiêu đề bảng**, **Căn giữa ô** / **Căn trên ô** (bảng chứa con trỏ hoặc vùng chọn), **Giữ cùng đoạn sau** (đoạn đang chọn/con trỏ), **Tô vàng chỗ trống (...)** (các dấu `...` và `…` còn để trống trong bài chính). Mỗi thao tác đều gom vào một bước hoàn tác của Word (khi hỗ trợ) và báo kết quả.
+- **Giao diện:** ribbon dùng **biểu tượng gốc của Word** (`imageMso`) cho cả 16 nút, thêm nhóm **Tiện ích**; các hộp thoại và bộ cài dùng bảng màu Fluent trung tính, tiêu đề **Segoe UI**, vạch nhấn dưới thanh tiêu đề; bộ cài có nút **Mở Word** (chỉ bật khi Gọt Chữ đã được cài) và tự chuyển tiêu điểm vào nút này sau khi cài thành công.
+
 Giao diện tiếng Anh: chọn trong Tùy chọn (hoặc lúc cài); nút và hộp thoại tự đổi theo ngôn ngữ đã lưu sau khi mở lại Word, hoặc theo ngôn ngữ Windows nếu chưa từng chọn.
 
 **Xem trước tô màu, Chi tiết thay đổi & Sao chép báo cáo:** mở **Tùy chọn & Xem trước** rồi bấm **Xem trước**. Tab **Xem trước** hiển thị ngay chỗ sửa trong văn bản — phần bị bỏ tô **đỏ gạch ngang**, phần được thêm tô **xanh đậm**, phần giữ nguyên không đổi màu (tối đa 30.000 ký tự đầu, có ghi chú nếu văn bản dài hơn). Tab **Chi tiết thay đổi** liệt kê từng thay đổi **Trước → Sau** theo đoạn kèm nhãn quy tắc (V01–V05, APA hoặc Khác) và — khi có áp thể thức — danh sách **Thể thức dự kiến** theo từng đoạn (tối đa 500 thay đổi + 500 dòng thể thức). Nút **Sao chép báo cáo** chép toàn bộ tóm tắt, chi tiết và **văn bản sau khi Gọt** (không còn phần cũ bị gạch) vào clipboard để bạn dán vào email/ghi chú. Bản xem trước chỉ đọc — không sửa tài liệu; đổi bất kỳ thiết lập nào sẽ xóa bản xem trước cũ, hãy bấm **Xem trước** lại trước khi **Áp dụng** hoặc sao chép. Chi tiết xem [QUY-TAC.md](docs/QUY-TAC.md) mục 11.
@@ -195,7 +209,7 @@ Giao diện tiếng Anh: chọn trong Tùy chọn (hoặc lúc cài); nút và h
 - **Tự cập nhật của bộ cài:** mỗi khi mở bộ cài, Gọt Chữ kiểm tra bản mới trên GitHub. Nếu có bản mới, bộ cài thông báo, tải ngầm bộ cài mới vào cùng thư mục, xác minh SHA-256 (nếu bản phát hành có `.sha256`), rồi tự đóng, tự xóa bản cũ và mở bản mới. Bạn cũng có thể bấm **Kiểm tra cập nhật** bất cứ lúc nào.
   - Bộ cài dùng WinHTTP trước; nếu Windows cũ thiếu TLS 1.2 (lỗi 12175), bộ cài tự động thử lại bằng **TLS nội bộ (mbedTLS + bộ chứng chỉ CA nhúng sẵn)**, nên tự cập nhật vẫn hoạt động trên Windows 7/8 cũ mà không cần cài KB3140245.
 - **Kiểm tra cập nhật từ add-in:** nút **Kiểm tra cập nhật…** trên tab Gọt Chữ có 2 mục — **Tự động kiểm tra cập nhật khi mở Word** (mặc định bật, tối đa 1 lần/24 giờ, chỉ gọi `api.github.com/repos/BeSuaIT/gotchu/releases/latest`, báo nếu có bản mới hơn; lỗi/mất mạng thất bại im lặng) và **Mở trang Releases (kiểm tra thủ công)**. Trạng thái lưu ở `HKCU\Software\BeSuaIT\Gotchu\AutoUpdateCheck`.
-- **Gỡ cài đặt:** mở lại bộ cài và bấm **Gỡ cài đặt**, hoặc chạy `Gotchu-Setup-3.0.0.exe /uninstall /silent`, hoặc `uninstall.ps1`. (Không cần mở Word khi cài/gỡ; nếu Word đang mở, bộ cài sẽ nhắc bạn đóng Word trước — ở chế độ `/silent` mã thoát là `2`.) Nên **Xuất…** thiết lập/preset trước khi gỡ nếu muốn giữ lại.
+- **Gỡ cài đặt:** mở lại bộ cài và bấm **Gỡ cài đặt**, hoặc chạy `Gotchu-Setup-3.1.0.exe /uninstall /silent`, hoặc `uninstall.ps1`. (Không cần mở Word khi cài/gỡ; nếu Word đang mở, bộ cài sẽ nhắc bạn đóng Word trước — ở chế độ `/silent` mã thoát là `2`.) Nên **Xuất…** thiết lập/preset trước khi gỡ nếu muốn giữ lại.
 
 ## Giới hạn cần biết
 
@@ -214,6 +228,8 @@ Giao diện tiếng Anh: chọn trong Tùy chọn (hoặc lúc cài); nút và h
 - **Tài liệu offline:** PDF **Quy tắc & giới hạn** và **Hướng dẫn sử dụng** nhúng trong DLL, ghi ra `%LOCALAPPDATA%\Gotchu\docs` và mở bằng trình xem PDF mặc định; nội dung PDF là tiếng Việt. Máy cần có trình xem PDF (Edge/Adobe Reader…).
 - **Gọt hàng loạt** chỉ nhận `.docx` (không `.doc`, `.docm`, `.pdf`), không xử lý tệp đang mở trong Word và không có nút tạm dừng/hủy giữa chừng; ở chế độ ghi đè cần tệp không chỉ-đọc và có quyền ghi (nên sao lưu trước — ghi đè không thể hoàn tác bằng `Ctrl+Z`). Tệp có mật khẩu/mã hóa, tệp hỏng hoặc đang bị chương trình khác chiếm dụng sẽ được báo lỗi riêng và bỏ qua; tệp không có thay đổi không được tạo bản sao/ghi đè.
 - Không tự dựng trang bìa, không vẽ đường kẻ/khung, không dàn lại bảng, không sửa nội dung danh mục tài liệu tham khảo.
+- **Tiện ích 3.1.0:** **Đọc số tiền** đọc theo quy tắc tiếng Việt (phần nguyên tối đa 18 chữ số, tối đa 2 chữ số thập phân; phần lẻ đọc theo từng chữ số và bỏ số 0 thừa ở cuối; số âm đọc bắt đầu bằng “âm”); không tự sửa số gốc, chỉ chèn thêm phần đọc sau số đang chọn. **Trình bày** chỉ áp cho bài chính: *Căn giữa bảng*/*Lặp dòng tiêu đề bảng* tác động mọi bảng trong tài liệu; *Căn giữa ảnh* chỉ xử lý ảnh nội tuyến (không xử lý ảnh nổi/Hình khối); *Căn giữa ô*/*Căn trên ô* cần đặt con trỏ hoặc bôi đen trong bảng; *Tô vàng chỗ trống* nhận dạng dấu ba chấm `...`/`…` (không phải dấu ba chấm đơn lẻ `.`).
+- **Ribbon dùng `imageMso` của Word:** icon hiển thị theo bộ biểu tượng của phiên bản Word đang dùng (Word 2007–365 có thể khác nhau đôi chút về nét vẽ); nếu Word không nhận một `imageMso` nào đó, nút vẫn hoạt động bình thường.
 - Quy tắc Nghị định 30 và APA 7 trong Gọt Chữ là phần tóm tắt hướng dẫn áp dụng, không thay thế văn bản pháp quy hay cẩm nang chính thức.
 
 Xem đầy đủ tại [docs/QUY-TAC.md](docs/QUY-TAC.md).
@@ -230,6 +246,7 @@ Xem đầy đủ tại [docs/QUY-TAC.md](docs/QUY-TAC.md).
 
 - **Gọt Chữ** © 2026 **Bé Sữa (BeSuaIT)** — https://github.com/BeSuaIT
 - Phỏng theo **viet-style** © 2026 **Sefxvn16** — https://github.com/sefxvn16/viet-style (CC BY-NC 4.0), đã sửa đổi.
+- Cảm hứng nhóm **Tiện ích** (Đọc số tiền, Trình bày) và cách dùng biểu tượng gốc của Word trên ribbon: add-in **“Chuẩn hóa thể thức”** của **Nguyễn Ngọc Tiến** (@tiennn.ict) — https://ngoctien.id.vn/ · https://ngoctien.ng/chuan-hoa-the-thuc (Apache-2.0). Gọt Chữ triển khai độc lập bằng C++/Win32, không sao chép mã VBA/tài nguyên của add-in gốc; xem [`NOTICE.md`](NOTICE.md).
 - Phát hành theo **CC BY-NC 4.0** (phi thương mại). Xem [`LICENSE`](LICENSE) và [`NOTICE.md`](NOTICE.md).
 
 Khi chia sẻ lại hoặc dùng trong bài viết, khóa học, video, vui lòng giữ dòng ghi công:
