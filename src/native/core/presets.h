@@ -24,6 +24,7 @@ struct Profile
     bool skipYellow = true;
     bool skipBookmark = true;
     bool fixHeadersFooters = false; // tùy chọn: sửa ký tự trong header/footer đã có nội dung (không đổi bố cục)
+    bool addPageNumberWhenHeaderNotEmpty = false; // tùy chọn: chèn thêm số trang khi đầu/chân trang đã có nội dung (không xóa nội dung cũ)
     // Quy tắc tùy chọn V06–V10 (mặc định tắt; lưu trong cùng profile/preset).
     RuleOptions rules;
     // Thể thức riêng (standard=Custom): luôn lưu kèm profile/preset để chuyển qua lại không mất thiết lập.
@@ -36,6 +37,7 @@ inline bool operator==(const Profile& a, const Profile& b)
            a.fixText == b.fixText && a.applyLayout == b.applyLayout &&
            a.skipYellow == b.skipYellow && a.skipBookmark == b.skipBookmark &&
            a.fixHeadersFooters == b.fixHeadersFooters &&
+           a.addPageNumberWhenHeaderNotEmpty == b.addPageNumberWhenHeaderNotEmpty &&
            a.rules.v06Spaces == b.rules.v06Spaces && a.rules.v07Ellipsis == b.rules.v07Ellipsis &&
            a.rules.v08Bullets == b.rules.v08Bullets && a.rules.v09Tone == b.rules.v09Tone &&
            a.rules.v10Dates == b.rules.v10Dates && a.custom == b.custom;

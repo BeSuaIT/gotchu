@@ -167,6 +167,7 @@ static void applyField(Profile& profile, const std::wstring& key, const std::wst
     else if (key == L"skipyellow") profile.skipYellow = parseBool(value, profile.skipYellow);
     else if (key == L"skipbookmark") profile.skipBookmark = parseBool(value, profile.skipBookmark);
     else if (key == L"headersfooters") profile.fixHeadersFooters = parseBool(value, profile.fixHeadersFooters);
+    else if (key == L"addpagenumberwhenheadernotempty") profile.addPageNumberWhenHeaderNotEmpty = parseBool(value, profile.addPageNumberWhenHeaderNotEmpty);
     // Quy tắc tùy chọn V06–V10 (thiếu khóa = tắt/giữ nguyên để tương thích presets.txt cũ).
     else if (key == L"v06spaces") profile.rules.v06Spaces = parseBool(value, profile.rules.v06Spaces);
     else if (key == L"v07ellipsis") profile.rules.v07Ellipsis = parseBool(value, profile.rules.v07Ellipsis);
@@ -316,6 +317,8 @@ static void appendProfile(std::wstring& out, const Profile& profile)
     out += profile.skipBookmark ? L"1" : L"0";
     out += L"\r\nheadersFooters=";
     out += profile.fixHeadersFooters ? L"1" : L"0";
+    out += L"\r\naddPageNumberWhenHeaderNotEmpty=";
+    out += profile.addPageNumberWhenHeaderNotEmpty ? L"1" : L"0";
     out += L"\r\nv06Spaces=";
     out += profile.rules.v06Spaces ? L"1" : L"0";
     out += L"\r\nv07Ellipsis=";
@@ -370,6 +373,7 @@ std::wstring serializePresetStore(const PresetStore& store)
     out += L"# Gọt Chữ — thiết lập mặc định và preset\r\n";
     out += L"# standard: auto | general | admin | apa | custom; scope: document | selection; 1/0 = bật/tắt\r\n";
     out += L"# headersFooters: sửa ký tự trong đầu/chân trang có sẵn (không đổi bố cục)\r\n";
+    out += L"# addPageNumberWhenHeaderNotEmpty: chèn thêm số trang khi đầu/chân trang đã có nội dung (giữ nội dung cũ)\r\n";
     out += L"# quy tắc tùy chọn: v06Spaces, v07Ellipsis, v08Bullets, v10Dates (1/0); v09Tone: keep | old | new\r\n";
     out += L"# thể thức riêng (standard=custom): customPageWidth/Height, customMargin*, (cm); customFont; customFontSize (pt);\r\n";
     out += L"#   customLineSpacing (lần); customFirstLineIndent (cm, âm = treo); customAlign: left | center | right | justify;\r\n";

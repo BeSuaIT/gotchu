@@ -1,6 +1,6 @@
 # Cài đặt & xử lý sự cố
 
-Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, không dùng .NET), kèm **bộ cài native một tệp** có tự cập nhật. Add-in chạy được với **Word 2007–365**, cả bản **32-bit và 64-bit**, trên **Windows 7 SP1 trở lên** (32-bit hoặc 64-bit). Sau khi cài, add-in xuất hiện trong hộp thoại **File → Options → Add-ins → Manage: COM Add-ins → Go…** và đăng ký công cụ trực tiếp trên ribbon: một nhóm **Gọt Chữ** trên tab **Home** và một tab ribbon riêng **Gọt Chữ**.
+Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, không dùng .NET), kèm **bộ cài native một tệp** có tự cập nhật. Add-in chạy được với **Word 2007–365**, cả bản **32-bit và 64-bit**, trên **Windows 7 SP1 trở lên** (32-bit hoặc 64-bit). Sau khi cài, add-in xuất hiện trong hộp thoại **File → Options → Add-ins → Manage: COM Add-ins → Go…** và đăng ký công cụ trực tiếp trên ribbon: **một tab ribbon duy nhất “Gọt Chữ”** (từ 3.0.0 đã bỏ nhóm nút trên tab Home).
 
 ## 1. Yêu cầu
 
@@ -17,8 +17,8 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 
 ### 2.1. Bộ cài `Gotchu-Setup-<version>.exe` (khuyên dùng)
 
-1. Tải `Gotchu-Setup-2.9.0.exe` (và tệp `Gotchu-Setup-2.9.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
-2. Chạy `Gotchu-Setup-2.9.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
+1. Tải `Gotchu-Setup-3.0.0.exe` (và tệp `Gotchu-Setup-3.0.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
+2. Chạy `Gotchu-Setup-3.0.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
    - Bộ cài **chưa được ký số code-signing**, nên Windows SmartScreen có thể hiện cảnh báo. Chọn **More info → Run anyway** nếu bạn tải tệp từ trang Releases chính thức.
    - Có thể đối chiếu mã SHA-256 với nội dung tệp `.sha256` trước khi chạy.
 3. Ở góc trên bên phải bộ cài, chọn ngôn ngữ giao diện **Tiếng Việt** hoặc **English**. Lựa chọn này áp dụng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (lưu trong registry, xem mục 2.4).
@@ -37,15 +37,35 @@ Khi mở, bộ cài tự kiểm tra bản phát hành mới nhất trên GitHub 
 
 Ảnh minh họa giao diện bộ cài, ribbon và các hộp thoại: xem mục **Ảnh minh họa** trong [README](../README.md#ảnh-minh-họa) (hoặc bản tiếng Anh [README.en.md](../README.en.md#screenshots)).
 
+### 2.1b. Cài đặt im lặng / tham số dòng lệnh (3.0.0)
+
+Dùng cho phòng máy hoặc triển khai tự động; **vẫn chỉ ghi HKCU, không cần quyền Administrator**, không hiện giao diện và không tự kiểm tra cập nhật:
+
+```powershell
+# Cài đặt (hoặc cài đặt lại) im lặng; /lang=vi hoặc /lang=en
+Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
+
+# Gỡ cài đặt im lặng
+Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+```
+
+| Tham số | Ý nghĩa |
+| --- | --- |
+| `/silent`, `/s`, `-silent`, `--silent` | Chạy không giao diện; mặc định là **cài đặt** (hoặc cài đặt lại). |
+| `/lang=vi`, `/lang=en` (hoặc `/lang vi`) | Chọn ngôn ngữ ghi vào registry `Language`; bỏ trống = giữ ngôn ngữ đang cài, nếu chưa có thì theo ngôn ngữ Windows. `/lang=…` cũng dùng để chọn ngôn ngữ ban đầu cho bản giao diện. |
+| `/uninstall`, `/u`, `-uninstall`, `--uninstall` | Gỡ cài đặt; kết hợp `/uninstall /silent` để gỡ im lặng. |
+
+**Mã thoát:** `0` thành công; `1` lỗi cài/gỡ (ví dụ DLL đang bị khóa); `2` Microsoft Word đang mở (hãy đóng hẳn `WINWORD.EXE` rồi chạy lại); `3` tham số không hợp lệ (ví dụ `/lang=fr`, `/silent /help`).
+
 ### 2.2. Cài bằng script (dự phòng)
 
-Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.9.0-win.zip` (cũng có trong Releases):
+Nếu không chạy được bộ cài, dùng gói zip `Gotchu-3.0.0-win.zip` (cũng có trong Releases):
 
 1. Giải nén vào một thư mục bất kỳ, ví dụ `C:\Gotchu`. Trong thư mục có:
 
    ```text
-   Gotchu-Setup-2.9.0.exe
-   Gotchu-Setup-2.9.0.exe.sha256
+   Gotchu-Setup-3.0.0.exe
+   Gotchu-Setup-3.0.0.exe.sha256
    Gotchu.AddIn.x86.dll
    Gotchu.AddIn.x64.dll
    install.ps1
@@ -87,7 +107,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
   - `src\native\core` (logique thuần C++: Normalizer, Diff, Detector, FormatPlanner),
   - `src\native\addin` + `src\native\common` → `dist\Gotchu.AddIn.x86.dll` (32-bit) và `dist\Gotchu.AddIn.x64.dll` (64-bit),
   - `src\native\tests` → `dist\Gotchu.Tests.exe`.
-- `test.ps1` chạy 59 kiểm thử lõi native (không cần Word).
+- `test.ps1` chạy 60 kiểm thử lõi native (không cần Word).
 - `install.ps1` sao chép DLL vào `%LOCALAPPDATA%\Gotchu\` và đăng ký COM cho cả hai view registry.
 - Muốn tạo bộ cài: `powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1` → `dist\Gotchu-Setup-<version>.exe` + `.sha256`.
 - Muốn đóng gói đầy đủ: `powershell -ExecutionPolicy Bypass -File scripts\package.ps1` → `dist\Gotchu-Setup-<version>.exe`, `.sha256` và `dist\Gotchu-<version>-win.zip`.
@@ -115,14 +135,16 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
     CommandLineSafe  = 0
 
 HKCU\Software\BeSuaIT\Gotchu
-    Language            = vi | en          (ngôn ngữ giao diện add-in; thiếu khóa thì theo ngôn ngữ Windows)
-    InstalledVersion    = 2.9.0
+    Language            = vi | en          (ngôn ngữ giao diện add-in; đổi được trong Tùy chọn từ 3.0.0; thiếu khóa thì theo ngôn ngữ Windows)
+    InstalledVersion    = 3.0.0
     TrackChanges        = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; thiếu khóa = tắt)
     SkipYellowHighlight = 0 | 1             (tùy chọn “Bỏ qua đoạn tô nền vàng” của thiết lập hiện tại — đồng bộ từ presets.txt; thiếu khóa = bật)
     SkipBookmark        = 0 | 1             (tùy chọn “Bỏ qua đoạn có bookmark gotchu_skip” của thiết lập hiện tại; thiếu khóa = bật)
+    AutoUpdateCheck     = 0 | 1             (tự động kiểm tra cập nhật khi mở Word; thiếu khóa = bật; đổi trong hộp thoại Kiểm tra cập nhật…)
+    LastUpdateCheck     = <unix seconds>    (thời điểm kiểm tra cập nhật tự động gần nhất; tối đa 1 lần/24 giờ)
 ```
 
-Các giá trị do add-in tự ghi trong `HKCU\Software\BeSuaIT\Gotchu`: `TrackChanges` (Theo dõi thay đổi); `SkipYellowHighlight`, `SkipBookmark` (đồng bộ theo thiết lập hiện tại để tương thích 2.2.0 — nguồn chính từ 2.3.0 là `presets.txt`). Gỡ cài đặt sẽ xóa cả khóa này.
+Các giá trị do add-in tự ghi trong `HKCU\Software\BeSuaIT\Gotchu`: `TrackChanges` (Theo dõi thay đổi); `SkipYellowHighlight`, `SkipBookmark` (đồng bộ theo thiết lập hiện tại để tương thích 2.2.0 — nguồn chính từ 2.3.0 là `presets.txt`); `Language` (từ Tùy chọn); `AutoUpdateCheck`, `LastUpdateCheck` (từ hộp thoại Kiểm tra cập nhật). Gỡ cài đặt sẽ xóa cả khóa này.
 
 Khi cài đè lên bản cũ (kể cả bản .NET 1.x từng dùng `mscoree.dll`/`Assembly`/`CodeBase`), bộ cài xóa khóa CLSID/ProgID/Add-in cũ trước rồi ghi lại giá trị native.
 
@@ -134,14 +156,16 @@ Tệp trên đĩa:
 %LOCALAPPDATA%\Gotchu\addin.log               # log chẩn đoán (chỉ sự kiện, không có nội dung tài liệu)
 %LOCALAPPDATA%\Gotchu\protected-terms.txt     # Từ điển bảo vệ do người dùng nhập (UTF-8, mỗi dòng một từ/cụm; chỉ lưu trên máy)
 %LOCALAPPDATA%\Gotchu\presets.txt             # Thiết lập mặc định [default] và các preset [preset] (UTF-8; chỉ lưu trên máy)
+%LOCALAPPDATA%\Gotchu\docs\quy-tac.pdf          # PDF nhúng sẵn Quy tắc & giới hạn (trích từ resource DLL khi mở lần đầu)
+%LOCALAPPDATA%\Gotchu\docs\huong-dan-su-dung.pdf # PDF nhúng sẵn Hướng dẫn sử dụng (trích từ resource DLL khi mở lần đầu)
 ```
 
-Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.9.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
+Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-3.0.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài (từ 3.0.0): mở **Tùy chọn & Xem trước**, chọn ngôn ngữ ở cuối cột trái, đóng hộp thoại rồi **đóng hẳn Word và mở lại**; hoặc mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại**; hoặc sửa `Language` trong registry rồi khởi động lại Word.
 
 ### 2.5. Kiểm tra sau khi cài
 
-1. Mở Word. Trên tab **Home** phải có nhóm **Gọt Chữ** gồm 3 nút: **Gọt nhanh**, **Chỉ vùng chọn**, **Tùy chọn…**.
-2. Cạnh tab Home (sau tab Home) có thêm tab ribbon **Gọt Chữ** với 3 nhóm: **Gọt nhanh** (gồm **Gọt nhanh**, **Chỉ vùng chọn**, **Theo dõi thay đổi**, **Tùy chọn & Xem trước…**, **Gọt hàng loạt…**), **Gọt theo chuẩn** (gồm **Quy định chung**, **Hành chính (NĐ 30)**, **APA 7**, **Trợ lý APA 7…**), **Thông tin**.
+1. Mở Word. Tab **Home** **không còn** nhóm nút Gọt Chữ (đã bỏ từ 3.0.0). Cạnh tab Home (sau tab Home) có **một tab ribbon duy nhất “Gọt Chữ”**.
+2. Tab **Gọt Chữ** gồm 4 nhóm: **Gọt nhanh** (**Gọt nhanh**, **Chỉ vùng chọn**, **Theo dõi thay đổi**, **Tùy chọn & Xem trước…**, **Gọt hàng loạt…**), **Preset** (**Áp dụng preset**), **Gọt theo chuẩn** (**Quy định chung**, **Hành chính (NĐ 30)**, **APA 7**, **Trợ lý APA 7…**) và **Thông tin** (**Quy tắc & giới hạn**, **Hướng dẫn sử dụng**, **Kiểm tra cập nhật…**, **Báo lỗi / đề xuất…**).
 3. Vào **File → Options → Add-ins**. Ở mục **Active Application Add-ins** phải thấy **Gọt Chữ** (Location: `…\AppData\Local\Gotchu\Gotchu.AddIn.x64.dll` với Word 64-bit, hoặc `…\Gotchu.AddIn.x86.dll` với Word 32-bit; Type: **COM Add-in**). Chọn **Manage: COM Add-ins → Go…** sẽ thấy **Gọt Chữ** đã được tích.
 4. Thử nhanh: dán vào Word đoạn
 
@@ -169,10 +193,19 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 
    Thử **Trợ lý APA 7**: bấm **Gọt Chữ → Trợ lý APA 7…**. Tab **Trang bìa**: nhập tiêu đề, tác giả, đơn vị, môn học, giảng viên, ngày rồi bấm **Tạo trang bìa** — trang bìa APA 7 được chèn vào đầu tài liệu, có ngắt trang trước nội dung cũ và số trang góc trên phải (`Ctrl+Z` hoàn tác). Tab **Gán Heading 1–5**: xem danh sách dòng tiêu đề được gợi ý, chọn dòng → đổi **Bỏ qua / Cấp 1–5** → **Áp dụng Heading 1–5**. Tab **Danh mục tham khảo**: bấm **Kiểm tra danh mục & trích dẫn** để xem báo cáo thứ tự ABC, trích dẫn thiếu/sai năm/không được trích dẫn — báo cáo chỉ đọc, **không tự sửa tài liệu**; có nút **Sao chép báo cáo**. Chi tiết tại [QUY-TAC.md](QUY-TAC.md) mục 16.
 
+   Thử **3.0.0 — ngôn ngữ, ghi nhớ chuẩn, chèn thêm số trang, xuất/nhập**:
+   - Mở **Tùy chọn & Xem trước**, chọn **English** ở ô **Ngôn ngữ giao diện** cuối cột trái, đóng hộp thoại, đóng hẳn Word rồi mở lại — giao diện đổi sang tiếng Anh; đổi lại **Tiếng Việt** tương tự.
+   - Bấm **Quy định chung** cho một tài liệu có trích dẫn kiểu APA → `GotchuStandard` = `general`; bấm **Gọt nhanh** lần sau vẫn dùng Quy định chung (không tự đổi sang APA). Chọn **Tự động nhận diện** trong Tùy chọn rồi **Áp dụng** để nhận diện lại.
+   - Tạo tài liệu đã có chữ ở đầu trang (với Hành chính/APA) hoặc chân trang (với Thể thức riêng), bật ô **Chèn thêm số trang (giữ nội dung cũ)** rồi Áp dụng — nội dung cũ còn nguyên, có thêm tab + số trang; tắt ô thì giữ nguyên và chỉ ghi chú.
+   - Bấm **Xuất…** lưu tệp `.gotchu`, sửa preset, rồi **Nhập…** tệp đó để khôi phục mặc định + preset.
+   - Bấm **Quy tắc & giới hạn** / **Hướng dẫn sử dụng** khi không có mạng → mở PDF trong `%LOCALAPPDATA%\Gotchu\docs`; bấm **Kiểm tra cập nhật…** để bật/tắt tự động hoặc mở Releases; bấm **Báo lỗi / đề xuất…** điền thử và kiểm tra trang GitHub điền sẵn (không bấm Submit nếu không muốn gửi). Chi tiết tại [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md).
+
 ### 2.6. Gỡ cài đặt
 
 - **Bộ cài:** mở `Gotchu-Setup-<version>.exe`, bấm **Gỡ cài đặt**, xác nhận. Bộ cài xóa đăng ký COM/Add-in ở cả hai view registry, xóa `HKCU\Software\BeSuaIT\Gotchu` và thư mục `%LOCALAPPDATA%\Gotchu`. Bộ cài không tự xóa chính nó; bạn có thể xóa tệp `.exe` sau đó.
+- **Bộ cài (im lặng):** `Gotchu-Setup-<version>.exe /uninstall /silent` (mã thoát 0 thành công, 1 lỗi, 2 Word đang mở).
 - **Script:** `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`.
+- Trước khi gỡ, bấm **Xuất…** trong Tùy chọn nếu muốn giữ thiết lập/preset (gỡ cài đặt xóa `presets.txt`).
 
 Đóng hẳn Word rồi mở lại để thay đổi có hiệu lực.
 
@@ -190,36 +223,50 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - Nếu không có mạng hoặc GitHub không phản hồi, bộ cài bỏ qua và vẫn dùng bình thường.
 - Nếu cả WinHTTP lẫn TLS nội bộ đều thất bại, thông báo lỗi hiển thị nội dung + mã của cả hai (ví dụ lỗi TLS/SSL 12175 kèm gợi ý KB3140245, hoặc lỗi chứng chỉ/kết nối cụ thể).
 
-> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.9.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
+> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v3.0.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
 
 ### 3.2. Cập nhật thủ công
 
 - Tải bộ cài mới từ Releases, chạy và bấm **Cài đặt lại** (nhớ đóng Word trước).
 - Hoặc từ mã nguồn: đóng hẳn Word → `build.ps1` → `install.ps1` → mở lại Word.
+- Hoặc trong Word: **Gọt Chữ → Kiểm tra cập nhật… → Mở trang Releases (kiểm tra thủ công)**.
+
+### 3.3. Kiểm tra cập nhật từ add-in (3.0.0)
+
+- Nút **Kiểm tra cập nhật…** trên tab **Gọt Chữ** mở hộp thoại `Gọt Chữ — Kiểm tra cập nhật`:
+  - **Tự động kiểm tra cập nhật khi mở Word** (mặc định bật, lưu registry `AutoUpdateCheck`): khi Word khởi động, add-in gọi `GET https://api.github.com/repos/BeSuaIT/gotchu/releases/latest` bằng WinHTTP (timeout 5 giây, `User-Agent: Gotchu/3.0.0`, không gửi tài liệu/dữ liệu cá nhân), tối đa **một lần mỗi 24 giờ** (`LastUpdateCheck`). Nếu `tag_name` mới hơn phiên bản hiện tại, thông báo hiện ra; bấm **OK** để mở trang phát hành. Không có mạng/lỗi HTTP thì thất bại im lặng.
+  - **Mở trang Releases (kiểm tra thủ công)**: mở `https://github.com/BeSuaIT/gotchu/releases` trong trình duyệt mặc định.
+- Add-in không tự tải/cài bản mới (khác với bộ cài); muốn cập nhật, tải bộ cài mới từ Releases rồi chạy.
+- Hộp thoại **Báo lỗi / đề xuất…**: mở `https://github.com/BeSuaIT/gotchu/issues/new?title=…&body=…` với nội dung điền sẵn (chi tiết, email nếu có, phiên bản Gọt Chữ/Word, ngôn ngữ giao diện). Ảnh đính kèm được sao chép vào clipboard (CF_DIB + PNG nếu là PNG) để dán `Ctrl+V` vào issue; nếu không sao chép được, hộp thoại hướng dẫn kéo-thả ảnh. **Không có dữ liệu nào được gửi trước khi người dùng bấm Submit new issue trên GitHub.**
 
 ## 4. Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 | --- | --- | --- |
-| Không thấy nhóm **Gọt Chữ** trên ribbon | Add-in chưa được bật, bị Word tắt do lỗi trước đó, hoặc Word đang ở Safe Mode | Vào **File → Options → Add-ins → Manage: COM Add-ins → Go…**, tích **Gọt Chữ** rồi OK. Khởi động lại Word. Kiểm tra `LoadBehavior` trong `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` (và nhánh `WOW6432Node` nếu dùng Word 32-bit trên Windows 64-bit) phải là `3`. |
+| Không thấy tab **Gọt Chữ** trên ribbon | Add-in chưa được bật, bị Word tắt do lỗi trước đó, hoặc Word đang ở Safe Mode | Vào **File → Options → Add-ins → Manage: COM Add-ins → Go…**, tích **Gọt Chữ** rồi OK. Khởi động lại Word. Kiểm tra `LoadBehavior` trong `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` (và nhánh `WOW6432Node` nếu dùng Word 32-bit trên Windows 64-bit) phải là `3`. Tab Home không còn nhóm Gọt Chữ từ 3.0.0 — đó là bình thường. |
 | Word hiện “Word is running into problems with the 'got chu' add-in…” | Word ghi nhận add-in từng gây lỗi (thường do bản build lỗi thời điểm thử nghiệm hoặc DLL bị khóa/ghi đè dở) | Chọn **No** để không tắt add-in; đóng Word, chạy lại bộ cài (hoặc `install.ps1`), mở lại Word. Nếu vẫn lỗi: **File → Options → Add-ins → Manage: Disabled Items → Go…**, bật lại **Gọt Chữ** (hoặc gỡ rồi cài lại). |
 | Word báo “Safe mode” sau khi từng bị treo | Lần trước Word thoát không bình thường | Chọn **No** (không vào Safe Mode) để Word nạp add-in bình thường; nếu đã lỡ vào Safe Mode, đóng Word rồi mở lại. |
 | Add-in nằm trong **Inactive Application Add-ins** | `LoadBehavior` khác 3 hoặc bị tắt | Mở **Manage: COM Add-ins → Go…**, tích **Gọt Chữ**, OK, khởi động lại Word. |
-| Ribbon có tab **Gọt Chữ** nhưng Home không thấy nhóm | Cửa sổ Word hẹp, ribbon bị thu gọn | Bấm tab **Gọt Chữ**; hoặc bấm mũi tên/mở rộng ribbon; kéo rộng cửa sổ Word. |
+| Không thấy tab **Gọt Chữ** do ribbon bị thu gọn | Cửa sổ Word hẹp hoặc ribbon đang ở chế độ thu gọn | Bấm vào tab **Gọt Chữ** (hoặc `Ctrl+F1` để mở rộng ribbon); kéo rộng cửa sổ Word. |
 | Bộ cài báo “Microsoft Word đang mở…” | Tiến trình `WINWORD.EXE` còn chạy | Đóng hẳn mọi cửa sổ Word (kiểm tra Task Manager không còn `WINWORD.EXE`) rồi bấm **Cài đặt lại** / **Gỡ cài đặt** lại. |
 | Bộ cài không chạy / báo thiếu DLL | Hiếm gặp — bộ cài là native, đã liên kết static CRT, không cần .NET/VC++ Runtime | Tải lại tệp từ Releases (đối chiếu SHA-256); kiểm tra Windows không chặn tệp (Properties → Unblock). |
 | Windows SmartScreen cảnh báo khi chạy bộ cài | Bộ cài chưa được ký số code-signing | Chọn **More info → Run anyway** nếu tải từ trang Releases chính thức; có thể đối chiếu SHA-256 với tệp `.sha256`. |
 | Bộ cài báo “Không kiểm tra được cập nhật…” | Không có mạng, GitHub API bị chặn/giới hạn tần suất, proxy, đồng hồ hệ thống sai, hoặc cả WinHTTP lẫn TLS nội bộ đều lỗi | Bộ cài đã tự thử lại bằng TLS nội bộ (mbedTLS + CA nhúng) khi WinHTTP lỗi TLS, nên lỗi 12175 trên Windows 7 cũ **không còn chặn tự cập nhật**. Nếu vẫn lỗi, thông báo hiển thị rõ nội dung + mã của cả hai lần thử (ví dụ “Không kết nối được tới máy chủ (mã lỗi 12029)”, “Chứng chỉ bảo mật của máy chủ không hợp lệ…”, “HTTP 403… — thông báo từ GitHub”). Kiểm tra mạng/proxy và đồng hồ hệ thống; có thể tải bộ cài mới thủ công từ Releases. Có thể trỏ tới nguồn cập nhật khác bằng biến môi trường `GOTCHU_UPDATE_FEED` (URL trả JSON cùng định dạng GitHub Releases API). |
 | Cập nhật tải về nhưng không mở bộ cài mới | Chính sách chặn tiến trình/thư mục tạm | Mở thủ công tệp `Gotchu-Setup-<version-mới>.exe` nằm cạnh bộ cài cũ (hoặc trong `%TEMP%\Gotchu\Updates`). |
 | Word 2007: bấm `Ctrl+Z` không hoàn tác cả lần Gọt trong một bước | Word 2007 không có đối tượng `UndoRecord` (chỉ có từ Word 2010) | Đây là giới hạn của Word 2007. Add-in vẫn hoạt động; hộp thoại Kết quả hiển thị ghi chú “chưa gom được vào một bước hoàn tác”. Nên lưu bản sao trước khi Gọt; có thể hoàn tác thủ công. |
-| Không đổi được khổ giấy/lề hoặc không thấy số trang | Header/footer đang có nội dung; tài liệu nhiều section; hoặc đang ở chế độ chỉ vùng chọn | Đọc mục **GHI CHÚ** trong hộp thoại kết quả. Gọt Chữ cố ý giữ nguyên bố cục header/footer có sẵn và không tự thêm số trang khi tài liệu nhiều section (chỉ sửa ký tự trong header/footer nếu bật tùy chọn “Sửa chữ trong đầu/chân trang có sẵn”). |
+| Không đổi được khổ giấy/lề hoặc không thấy số trang | Header/footer đang có nội dung; tài liệu nhiều section; hoặc đang ở chế độ chỉ vùng chọn | Đọc mục **GHI CHÚ** trong hộp thoại kết quả. Mặc định Gọt Chữ giữ nguyên header/footer có sẵn và không tự thêm số trang; có thể bật **Chèn thêm số trang (giữ nội dung cũ)** để chỉ chèn thêm tab + trường `PAGE` mà không xóa nội dung cũ (tài liệu nhiều section vẫn không tự thêm số trang), hoặc bật **Sửa chữ trong đầu/chân trang có sẵn** để chỉ sửa ký tự. |
 | Báo lỗi “Tài liệu đang có thay đổi chưa được duyệt (Track Changes)…” | Tài liệu đang có revision chưa duyệt — của lần Gọt trước (khi bật **Theo dõi thay đổi**) hoặc của chính Word | Mở thẻ **Review**, dùng **Accept/Reject** cho hết các thay đổi (hoặc **Accept All / Reject All**) rồi chạy Gọt lại. Gọt Chữ dừng trước khi sửa để không chồng revision lên nhau. |
 | Bật **Theo dõi thay đổi** nhưng không thấy revision / không đổi được thiết lập | Tài liệu đang được bảo vệ (Protect Document), hoặc lần Gọt chỉ đổi thiết lập trang/định dạng mà Word không ghi nhận | Gỡ bảo vệ tài liệu (**Review → Restrict Editing → Stop Protection**) rồi thử lại. Tài liệu bảo vệ sẽ báo lỗi như cũ và không bị đổi Track Changes. Đọc mục **GHI CHÚ** trong hộp thoại Kết quả. |
 | Word báo “Bad bookmark name” khi đặt bookmark `gotchu-skip` | Word không cho phép dấu gạch nối `-` trong tên bookmark (chỉ chữ, số, dấu gạch dưới) | Đặt tên bookmark là **`gotchu_skip`** (gạch dưới). Gọt Chữ cũng nhận `gotchu-skip` nếu tài liệu đã có sẵn bookmark đó. |
 | Đoạn tô nền vàng / bookmark `gotchu_skip` vẫn bị sửa | Tùy chọn bỏ qua tương ứng đang tắt trong **Tùy chọn & Xem trước**, hoặc màu tô không phải vàng chuẩn (Highlight = Yellow) | Mở **Tùy chọn & Xem trước → BỎ QUA**, tích lại ô tương ứng. Với bookmark, kiểm tra đúng tên `gotchu_skip` và bookmark có giao với đoạn (nên chọn cả đoạn rồi đặt bookmark). |
 | Báo lỗi “Tất cả đoạn trong phạm vi đã chọn đều bị bỏ qua…” | Mọi đoạn trong phạm vi đang được tô nền vàng hoặc nằm trong bookmark `gotchu_skip` | Bỏ tô vàng/bookmark cho các đoạn cần Gọt, hoặc tắt tùy chọn bỏ qua tương ứng trong Tùy chọn. |
 | Từ/cụm trong **Từ điển bảo vệ** vẫn bị đổi | Chưa lưu từ điển, hoặc cụm chứa ký tự khác với văn bản (khoảng trắng thừa), hoặc đang sửa trên máy khác | Mở **Tùy chọn & Xem trước** kiểm tra danh sách (mỗi dòng một cụm, không phân biệt hoa/thường; dòng bắt đầu bằng `#` bị bỏ qua) rồi bấm **Xem trước** để đối chiếu. Từ điển được lưu tự động khi đóng hộp thoại (kể cả **Đóng**). Kiểm tra tệp `%LOCALAPPDATA%\Gotchu\protected-terms.txt`. |
-| **Gọt nhanh** không tự nhận diện chuẩn / luôn áp một chuẩn khác | Mặc định đã lưu (hoặc preset vừa chọn) có `standard` cố định (general/admin/apa) thay vì `auto` | Đây là hành vi đúng của thiết lập mặc định. Mở **Tùy chọn & Xem trước**, chọn **PRESET → Mặc định** rồi đặt chuẩn về **Tự động nhận diện** và bấm **Lưu làm mặc định**; hoặc chọn preset có `standard=auto`. |
+| **Gọt nhanh** không tự nhận diện chuẩn / luôn áp một chuẩn khác | (1) Tài liệu đã ghi nhớ chuẩn cũ trong document variable `GotchuStandard` (từ 3.0.0); (2) mặc định/preset đã lưu có `standard` cố định thay vì `auto` | (1) Mở **Tùy chọn & Xem trước**, chọn **Tự động nhận diện (khuyên dùng)** rồi **Áp dụng** để nhận diện lại và ghi đè chuẩn đã nhớ; hoặc xóa document variable `GotchuStandard` trong Word. (2) Chọn **PRESET → Mặc định**, đặt chuẩn **Tự động nhận diện** rồi **Lưu làm mặc định**, hoặc dùng preset `standard=auto`. |
+| Quên/không thấy nút cũ trên tab Home | Từ 3.0.0 đã bỏ 3 nút ở tab Home, gom hết vào tab **Gọt Chữ** | Bấm tab **Gọt Chữ** trên ribbon; mọi nút (Gọt nhanh, Chỉ vùng chọn, Tùy chọn, Preset, chuẩn, Thông tin) đều ở đó. |
+| Xuất/Nhập thiết lập báo tệp không hợp lệ | Tệp không có mục `[default]` hoặc `[preset]` (hoặc quá 512 KB) | Chỉ nhập tệp do **Xuất…** tạo ra (hoặc tệp cùng định dạng `presets.txt` có `[default]`/`[preset]` hợp lệ). |
+| Nút Quy tắc & giới hạn / Hướng dẫn sử dụng không mở được PDF | Máy chưa có trình xem PDF mặc định | Cài Microsoft Edge/Adobe Reader hoặc mở trực tiếp `%LOCALAPPDATA%\Gotchu\docs\quy-tac.pdf` / `huong-dan-su-dung.pdf`. Hai tệp này được trích từ resource nhúng trong DLL, không cần mạng. |
+| Tự động kiểm tra cập nhật không báo gì | Đang dùng bản mới nhất, mất mạng, hoặc đã kiểm tra trong 24 giờ qua (hoặc `AutoUpdateCheck=0`) | Mở **Gọt Chữ → Kiểm tra cập nhật…**: bật lại ô tự động, hoặc bấm **Mở trang Releases (kiểm tra thủ công)**. Kiểm tra `AutoUpdateCheck`/`LastUpdateCheck` trong registry. |
+| Báo lỗi / đề xuất mở trình duyệt nhưng chưa thấy issue | Thiết kế: hộp thoại chỉ mở trang GitHub với nội dung điền sẵn; bạn cần đăng nhập GitHub, dán ảnh (nếu có) bằng `Ctrl+V` rồi bấm **Submit new issue** | Đăng nhập GitHub trên trang vừa mở, kiểm tra tiêu đề/nội dung, dán ảnh nếu có, rồi bấm **Submit new issue**. Nếu ảnh chưa dán được, kéo-thả tệp ảnh vào ô nội dung issue. |
 | Đã tạo/sửa preset nhưng menu **Áp dụng preset** không thấy hoặc không cập nhật | Preset chưa được lưu (đã bấm Đóng trước khi tạo?), tệp `presets.txt` không ghi được, hoặc đang sửa tệp ngoài khi Word mở | Đóng hẳn Word rồi mở lại; kiểm tra `%LOCALAPPDATA%\Gotchu\presets.txt` có khối `[preset]` + `name=…`; xóa tệp để quay về mặc định kèm 2 preset mẫu. |
 | Menu **Áp dụng preset** / nút Gọt nhanh báo “Chưa có vùng chọn nào…” | Preset hoặc thiết lập mặc định có `scope=selection` (phạm vi vùng chọn) nhưng chưa bôi đen đoạn nào | Bôi đen đoạn cần xử lý, hoặc tắt nút **Chỉ vùng chọn** trên tab **Gọt Chữ** (hoặc đặt lại phạm vi **Toàn bộ tài liệu** trong Tùy chọn → Lưu làm mặc định). |
 | Muốn bỏ toàn bộ preset/mặc định đã tùy chỉnh | — | Đóng Word, xóa `%LOCALAPPDATA%\Gotchu\presets.txt` (giữ nguyên `protected-terms.txt` nếu muốn). Lần mở sau Gọt Chữ tạo lại mặc định nhà máy + 2 preset mẫu. |
@@ -228,7 +275,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 | Dấu nháy bị đóng/mở sai trong đoạn trích lồng phức tạp | Trạng thái nháy là heuristic theo ngữ cảnh | Xem trước đoạn đó; tách câu hoặc sửa tay; báo lỗi. |
 | Bấm **Gọt nhanh** nhưng báo “Chưa có vùng chọn nào…” | Nút **Chỉ vùng chọn** đang bật (pressed) | Bôi đen đoạn cần xử lý, hoặc bấm lại **Chỉ vùng chọn** để tắt (chuyển sang toàn bộ tài liệu). |
 | Nút không phản hồi / có lỗi lạ | Xem log chẩn đoán | Mở `%LOCALAPPDATA%\Gotchu\addin.log` (chỉ ghi thời điểm nạp, lỗi; không có nội dung tài liệu) và gửi kèm khi báo lỗi. |
-| Giao diện vẫn là tiếng Việt (hoặc tiếng Anh) dù đã đổi ngôn ngữ | Đổi ngôn ngữ lúc Word đang mở, hoặc registry chưa đổi | Đóng hẳn Word rồi mở lại. Kiểm tra `HKCU\Software\BeSuaIT\Gotchu\Language` là `vi` hoặc `en`; hoặc mở bộ cài, chọn ngôn ngữ rồi bấm **Cài đặt lại**. |
+| Giao diện vẫn là tiếng Việt (hoặc tiếng Anh) dù đã đổi ngôn ngữ | Chưa đóng hẳn Word sau khi đổi trong Tùy chọn, hoặc registry chưa đổi | Đóng hẳn Word (không chỉ đóng tài liệu) rồi mở lại. Kiểm tra `HKCU\Software\BeSuaIT\Gotchu\Language` là `vi` hoặc `en`; có thể đổi lại trong **Tùy chọn & Xem trước** hoặc mở bộ cài, chọn ngôn ngữ rồi bấm **Cài đặt lại**. |
 | Sau khi cập nhật mã nguồn, hành vi vẫn như cũ | DLL cũ còn trong `%LOCALAPPDATA%\Gotchu` do Word đang chạy lúc cài | Đóng hẳn Word (kiểm tra Task Manager không còn `WINWORD.EXE`), chạy lại bộ cài hoặc `install.ps1`, mở lại Word. |
 | **Gọt hàng loạt** báo `✗ … Tệp đang được mở trong Word` | Tệp đang mở trong chính phiên Word đang chạy lệnh (kể cả bản sao `-gotchu.docx`) | Đóng tệp đó trong Word rồi bấm **Gọt hàng loạt** lại; hoặc tạm bỏ tệp khỏi danh sách (bấm **Xóa hết** rồi thêm lại các tệp khác). |
 | **Gọt hàng loạt** báo `✗ … Không phải tệp .docx hợp lệ (hoặc tệp đã đặt mật khẩu / bị mã hóa)` | Tệp hỏng, không phải gói ZIP/OOXML thật, hoặc tệp `.docx` đã đặt mật khẩu/mã hóa | Mở thử tệp trong Word để kiểm tra; bỏ mật khẩu (nếu có) hoặc tải lại tệp gốc rồi thêm lại. |
@@ -239,7 +286,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 | Tệp không đổi có được tạo bản sao/ghi đè không? | Thiết kế cố ý: tệp không có thay đổi được bỏ qua để không tạo bản sao/ghi đè thừa | Báo cáo ghi `• … (không có thay đổi — bỏ qua)` và vẫn tính vào số tệp “thành công”. Nếu muốn có bản sao y nguyên, hãy sao chép thủ công. |
 | Gọt hàng loạt chạy lâu, giao diện Word tạm không phản hồi | Các tệp được mở/Gọt/lưu tuần tự trên luồng Word; mỗi tệp vài giây tùy kích thước/tệp nhiều hình | Chờ dòng trạng thái `Đang xử lý i/N: …` chạy hết và báo `Xong: N tệp — X thành công, Y lỗi.`; không đóng Word/hộp thoại giữa chừng. Với thư mục lớn, chia nhỏ theo nhóm tệp. |
 | Báo lỗi `Giá trị ở mục “Rộng (cm)” không hợp lệ…` / `Lề quá lớn so với khổ giấy…` / `Hãy nhập tên phông chữ…` | Giá trị Thể thức riêng sai định dạng hoặc ngoài khoảng; tổng lề vượt khổ giấy; phông để trống | Sửa đúng ô được thông báo: rộng/cao 5–60 cm, lề 0–10 cm, cỡ chữ 6–72 pt, giãn dòng 0,8–5,0 lần, thụt dòng −5…5 cm, khoảng cách đoạn 0–100 pt; chừa ít nhất 1 cm nội dung theo cả hai chiều; nhập tên phông. Số thập phân dùng dấu chấm hoặc phẩy đều được. |
-| Thể thức riêng không thêm số trang | Vùng đích (đầu hoặc chân trang) đang có nội dung, tài liệu nhiều section, hoặc đang chọn **Không đánh số trang** | Đọc mục **GHI CHÚ** trong Kết quả (thông báo `Vùng đầu/chân trang dành cho số trang đang có nội dung…`); xoá nội dung vùng đó rồi Áp dụng lại, hoặc chọn vị trí số trang khác (vd chân trang khi đầu trang có tên trường). Tài liệu nhiều section chỉ được áp khổ giấy/lề, không tự thêm số trang. |
+| Thể thức riêng không thêm số trang | Vùng đích (đầu hoặc chân trang) đang có nội dung, tài liệu nhiều section, hoặc đang chọn **Không đánh số trang** | Đọc mục **GHI CHÚ** trong Kết quả (thông báo `Vùng đầu/chân trang dành cho số trang đang có nội dung…`); bật **Chèn thêm số trang (giữ nội dung cũ)** để chỉ chèn thêm số trang mà vẫn giữ nội dung cũ, hoặc xoá nội dung vùng đó rồi Áp dụng lại, hoặc chọn vị trí số trang khác. Tài liệu nhiều section chỉ được áp khổ giấy/lề, không tự thêm số trang. |
 | Đoạn tiêu đề trong Thể thức riêng bị canh theo lề thân bài | Đoạn đó chưa được canh giữa (chỉ đoạn có thuộc tính canh giữa sẵn mới được giữ canh giữa, không thụt dòng) | Canh giữa đoạn tiêu đề trong Word trước (hoặc đặt canh lề Giữa nếu muốn cả tài liệu canh giữa) rồi Áp dụng lại. |
 | Thể thức riêng không đổi phông/cỡ của bảng, footnote, hộp chữ | Thiết kế cố ý: Thể thức riêng chỉ áp cho đoạn cấp thân bài (bỏ qua đoạn trong bảng và đoạn tô vàng/bookmark); footnote/endnote/hộp chữ chỉ được sửa ký tự | Định dạng bảng/chú thích/hộp chữ thủ công nếu cần; muốn bỏ qua đoạn nào trong thân bài, tô vàng hoặc đặt bookmark `gotchu_skip`. |
 | Đã chọn preset “Đại học X” nhưng Gọt hàng loạt dùng thể thức khác | Gọt hàng loạt dùng `Thể thức riêng` của **thiết lập hiện tại**, không tự chọn preset đã lưu | Chọn preset “Đại học X” trong **Tùy chọn & Xem trước** (hoặc menu **Áp dụng preset**, hoặc **Lưu làm mặc định**) trước khi mở **Gọt hàng loạt**, rồi chọn chuẩn `Thể thức riêng (tùy chỉnh)` trong hộp thoại Gọt hàng loạt. |
@@ -255,26 +302,32 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 ## 5. Quyền riêng tư & bảo mật
 
 - Add-in chạy hoàn toàn trong tiến trình Word trên máy bạn; **không có backend, không telemetry, không gửi nội dung tài liệu ra ngoài**.
-- Add-in không tự kết nối mạng. Chỉ khi bạn bấm các nút **Quy tắc & giới hạn / Hướng dẫn cài đặt / Báo lỗi**, add-in mới mở URL tương ứng trên GitHub bằng trình duyệt mặc định.
-- **Bộ cài** có kết nối mạng duy nhất: kiểm tra bản phát hành mới nhất trên GitHub API và (nếu có bản mới) tải bộ cài mới cùng tệp `.sha256` từ GitHub Releases (hoặc từ URL trong biến môi trường `GOTCHU_UPDATE_FEED`) qua WinHTTP, hoặc qua TLS nội bộ (mbedTLS + bộ CA gốc nhúng sẵn) khi WinHTTP lỗi. Bộ cài không gửi dữ liệu tài liệu; yêu cầu chỉ gồm `User-Agent` và header HTTP thông thường.
+- **Tài liệu PDF offline** (`Quy tắc & giới hạn`, `Hướng dẫn sử dụng`) được đọc từ tài nguyên nhúng trong DLL, ghi ra `%LOCALAPPDATA%\Gotchu\docs` rồi mở bằng trình xem PDF mặc định — **không truy cập mạng**.
+- **Kiểm tra cập nhật tự động (từ 3.0.0):** khi bật `AutoUpdateCheck` (mặc định bật), add-in gọi HTTPS `GET https://api.github.com/repos/BeSuaIT/gotchu/releases/latest` bằng WinHTTP, tối đa một lần mỗi 24 giờ; yêu cầu chỉ gồm `User-Agent: Gotchu/<phiên bản>`, `Accept` và `X-GitHub-Api-Version`, **không gửi tài liệu hay dữ liệu cá nhân**. Có thể tắt trong **Kiểm tra cập nhật…**.
+- **Báo lỗi / đề xuất:** không có dữ liệu nào được gửi đi trước khi bạn bấm **Submit new issue** trên trang GitHub; hộp thoại chỉ mở trình duyệt với URL `github.com/BeSuaIT/gotchu/issues/new?...` chứa nội dung bạn nhập. Ảnh đính kèm không được tải lên từ add-in — chỉ được sao chép vào clipboard để bạn tự dán vào trang GitHub.
+- **Bộ cài** có kết nối mạng: kiểm tra bản phát hành mới nhất trên GitHub API và (nếu có bản mới) tải bộ cài mới cùng tệp `.sha256` từ GitHub Releases (hoặc từ URL trong biến môi trường `GOTCHU_UPDATE_FEED`) qua WinHTTP, hoặc qua TLS nội bộ (mbedTLS + bộ CA gốc nhúng sẵn) khi WinHTTP lỗi. Bộ cài không gửi dữ liệu tài liệu; yêu cầu chỉ gồm `User-Agent` và header HTTP thông thường.
 - Bộ cài và add-in không dùng .NET Framework, không tải DLL phụ từ mạng, không dùng `eval`/script động. Helper cập nhật chỉ là bản sao tạm của chính bộ cài, chạy ẩn để chờ/xóa tệp cũ/mở tệp mới.
 - Log `%LOCALAPPDATA%\Gotchu\addin.log` chỉ ghi thời điểm nạp/ngắt add-in và thông báo lỗi kỹ thuật; **không ghi văn bản tài liệu**.
 - `%LOCALAPPDATA%\Gotchu\protected-terms.txt` chỉ chứa danh sách từ/cụm do chính bạn nhập vào Từ điển bảo vệ (và ghi chú `#` nếu bạn tự thêm); tệp nằm trên máy, không được gửi đi đâu. Gỡ cài đặt sẽ xoá tệp này.
 - `%LOCALAPPDATA%\Gotchu\presets.txt` chỉ chứa thiết lập mặc định và các preset do chính bạn đặt tên (chuẩn, phạm vi, bật/tắt quy tắc — không chứa nội dung tài liệu); tệp nằm trên máy, không được gửi đi đâu. Gỡ cài đặt sẽ xoá tệp này.
-- Khi báo lỗi trên GitHub Issues, hãy xóa thông tin cá nhân, bí mật công vụ và nội dung nhạy cảm khỏi văn bản mẫu.
+- Khi báo lỗi trên GitHub Issues, hãy xóa thông tin cá nhân, bí mật công vụ và nội dung nhạy cảm khỏi văn bản mẫu (kể cả email liên hệ nếu không muốn công khai).
+- `%LOCALAPPDATA%\Gotchu\docs\*.pdf` chỉ là bản PDF trích từ tài nguyên nhúng của DLL, không chứa nội dung tài liệu của bạn; gỡ cài đặt sẽ xóa cả thư mục này.
 
 ## 6. Ghi chú cho nhà phát triển
 
 - Kiến trúc và luồng dữ liệu: [KIEN-TRUC.md](KIEN-TRUC.md).
-- Quy tắc và giới hạn: [QUY-TAC.md](QUY-TAC.md).
+- Quy tắc và giới hạn: [QUY-TAC.md](QUY-TAC.md) (cũng là PDF nhúng `quy-tac.pdf`).
+- Hướng dẫn sử dụng đầy đủ: [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md) (cũng là PDF nhúng `huong-dan-su-dung.pdf`).
 - Mã nguồn native nằm trong `src\native\`:
   - `core\` — logic thuần C++ (không phụ thuộc Word): `normalizer.cpp`, `diff.cpp`, `detector.cpp`, `format_planner.cpp`, `presets.cpp`, `apa.cpp` (gợi ý Heading + kiểm tra danh mục/trích dẫn), `text_util.h`.
-  - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks gồm `GetPresetMenu` cho menu động; ghi nhớ `TrackChanges`, đọc/ghi `protected-terms.txt` & `presets.txt`; chạy `runProfile` theo mặc định/preset; `showBatch` mở dialog Gọt hàng loạt; `showApaAssistant` mở Trợ lý APA 7), `batch.cpp` (dialog Gọt hàng loạt: chọn tệp/thư mục, thiết lập, kiểm tra trước, mở/Gọt/lưu/đóng từng tệp qua `wd::readSnapshot`/`wd::apply`, báo cáo từng tệp), `apa_assistant.cpp` (dialog Trợ lý APA 7: tạo trang bìa, gán Heading 1–5, kiểm tra danh mục tham khảo — chỉ báo cáo), `word_adapter.cpp` (late-bound Word Object Model; kiểm tra revision chưa duyệt; bật/khôi phục `TrackRevisions`/`TrackFormatting` khi ghi; nhận diện đoạn tô vàng / bookmark `gotchu_skip` và đánh dấu bỏ qua; story mở rộng footnote/endnote/hộp chữ/header-footer; đọc thêm `isItalic` và cờ `ignorePendingRevisions`), `dialogs.cpp` (dialog Kết quả, Tùy chọn & Xem trước với thanh preset + quản lý preset + tab Thể thức riêng, dialog đặt tên preset), `localization.cpp` (chuỗi vi/en, gồm `batch.*`, `options.custom.*`, `custom.summary.*`, `apa.*`, `apa.report.*`), `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc` (gồm `IDD_BATCH`, `IDD_APA`), `addin.def`.
-  - `core\normalizer.cpp` — V01–V05/APA + Từ điển bảo vệ (che vùng khớp bằng ký tự Private Use rồi khôi phục nguyên văn) + đọc/ghi danh sách từ điển; `core\format_planner.cpp` bỏ qua đoạn `skipped` (không tạo style, không tính vào counts); `core\presets.h/.cpp` — `Profile`, `PresetStore`, `parsePresetStore`, `serializePresetStore`, `factoryProfile`; `core\apa.h/.cpp` — `suggestApaHeadings`, `checkApaReferences`, `apaSortKey`, `isApaReferenceHeading`.
-  - `setup\` — bộ cài native: `setup_ui.cpp` (giao diện + luồng cập nhật), `installer.cpp` (cài/gỡ registry 2 view), `update.cpp` (WinHTTP + JSON + SHA-256 + helper thay thế), `tls_client.cpp` (HTTPS dự phòng bằng mbedTLS + CA nhúng), `setup_strings.cpp`, `setup.rc`, `setup.manifest`, `resources\cacert.pem`.
+  - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks gồm `GetPresetMenu` cho menu động; ghi nhớ `TrackChanges`, `Language`, đọc/ghi `protected-terms.txt` & `presets.txt`; chạy `runProfile` theo mặc định/preset + ưu tiên chuẩn đã nhớ trong tài liệu; mở PDF nhúng; `showBatch` mở dialog Gọt hàng loạt; `showApaAssistant` mở Trợ lý APA 7; `showUpdateDialogFromRibbon`, `showReportFromRibbon`), `addin_update.cpp/.h` (kiểm tra cập nhật tự động WinHTTP tối đa 1 lần/24 giờ + hộp thoại `IDD_UPDATE`), `report.cpp/.h` (hộp thoại `IDD_REPORT`: validate, dựng URL GitHub Issues, sao chép ảnh CF_DIB/PNG vào clipboard), `batch.cpp` (dialog Gọt hàng loạt: chọn tệp/thư mục, thiết lập, kiểm tra trước, mở/Gọt/lưu/đóng từng tệp qua `wd::readSnapshot`/`wd::apply`, ghi nhớ chuẩn, báo cáo từng tệp), `apa_assistant.cpp` (dialog Trợ lý APA 7: tạo trang bìa, gán Heading 1–5, kiểm tra danh mục tham khảo — chỉ báo cáo), `word_adapter.cpp` (late-bound Word Object Model; kiểm tra revision chưa duyệt; bật/khôi phục `TrackRevisions`/`TrackFormatting` khi ghi; nhận diện đoạn tô vàng / bookmark `gotchu_skip` và đánh dấu bỏ qua; story mở rộng footnote/endnote/hộp chữ/header-footer; thêm số trang không xóa nội dung cũ (`addPageNumberWhenHeaderNotEmpty`); document variable `GotchuStandard`; đọc thêm `isItalic` và cờ `ignorePendingRevisions`), `dialogs.cpp` (dialog Kết quả, Tùy chọn & Xem trước với thanh preset + quản lý preset + xuất/nhập `.gotchu` + chọn ngôn ngữ + tab Thể thức riêng, dialog đặt tên preset), `localization.cpp` (chuỗi vi/en, gồm `batch.*`, `options.custom.*`, `custom.summary.*`, `apa.*`, `apa.report.*`, `update.*`, `report.*`, `docs.*`), `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc` (gồm `IDD_BATCH`, `IDD_APA`, `IDD_UPDATE`, `IDD_REPORT`, `IDR_PDF_RULES`, `IDR_PDF_GUIDE`), `addin.def`.
+  - `core\normalizer.cpp` — V01–V05/APA + Từ điển bảo vệ (che vùng khớp bằng ký tự Private Use rồi khôi phục nguyên văn) + đọc/ghi danh sách từ điển; `core\format_planner.cpp` bỏ qua đoạn `skipped` (không tạo style, không tính vào counts); `core\presets.h/.cpp` — `Profile` (gồm `addPageNumberWhenHeaderNotEmpty`), `PresetStore`, `parsePresetStore`, `serializePresetStore`, `factoryProfile`; `core\apa.h/.cpp` — `suggestApaHeadings`, `checkApaReferences`, `apaSortKey`, `isApaReferenceHeading`.
+  - `setup\` — bộ cài native: `setup_ui.cpp` (giao diện + luồng cập nhật + xử lý `/silent`, `/lang=`, `/uninstall`), `installer.cpp` (cài/gỡ registry 2 view), `update.cpp` (WinHTTP + JSON + SHA-256 + helper thay thế), `tls_client.cpp` (HTTPS dự phòng bằng mbedTLS + CA nhúng), `setup_strings.cpp`, `setup.rc`, `setup.manifest`, `resources\cacert.pem`.
+  - `assets\docs\quy-tac.pdf`, `huong-dan-su-dung.pdf` — PDF offline nhúng vào DLL; dựng lại bằng `python scripts\build_pdf_docs.py` (Edge headless + CSS) từ `docs\QUY-TAC.md` và `docs\HUONG-DAN-SU-DUNG.md`.
+  - `scripts\install.ps1`, `scripts\uninstall.ps1`, `scripts\package.ps1`, `scripts\build_pdf_docs.py` — đóng gói, cài dự phòng, tạo PDF offline.
   - `third_party\mbedtls\` — mbedTLS 2.28.8 (giấy phép Apache-2.0/GPL-2.0-or-later, dùng Apache-2.0) cho TLS nội bộ của bộ cài; không liên quan add-in.
   - `common\` — tiện ích dùng chung (`util.cpp`, `ui.cpp`).
-  - `tests\tests.cpp` — 59 kiểm thử lõi native (gồm 2 kiểm thử Thể thức riêng và 2 kiểm thử Trợ lý APA 7).
+  - `tests\tests.cpp` — 60 kiểm thử lõi native (gồm Thể thức riêng, Trợ lý APA 7 và tùy chọn chèn thêm số trang khi đầu/chân trang đã có nội dung).
   - `version.h` — phiên bản dùng chung.
 - Khi thêm tệp `.cpp` mới trong `core\`, `addin\` hoặc `setup\`, cập nhật danh sách nguồn trong `scripts\build.ps1` / `scripts\build-setup.ps1`.
 - Khi sửa `ribbon.xml` / `ribbon.en.xml` (đặt trong `src\native\addin\resources\`), giữ namespace `http://schemas.microsoft.com/office/2006/01/customui` và cơ chế `loadImage="LoadImage"` + `image="icon-32.png"` để tương thích **cả Word 2007 lẫn 2010–365**; giữ đúng tên callback trong `addin.cpp` (`OnRibbonLoaded`, `GetPressed`, `LoadImage`, `OnAction`, `OnToggle`) và giữ nguyên `id` giữa hai ngôn ngữ.

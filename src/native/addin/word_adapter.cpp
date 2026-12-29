@@ -140,6 +140,87 @@ static Var activeDocument(IDispatch* app)
     }
 }
 
+const wchar_t* const kStandardVariableName = L"GotchuStandard";
+
+std::wstring readDocumentStandard(IDispatch* app)
+{
+    if (!app) return L"";
+    try
+    {
+        Var docVar = activeDocument(app);
+        IDispatch* doc = requireObj(docVar);
+        Var varsVar = disp::getProp(doc, L"Variables");
+        IDispatch* vars = disp::asDispatch(varsVar.v);
+        if (!vars) return L"";
+        long count = disp::toLong(disp::getProp(vars, L"Count"));
+        for (long i = 1; i <= count; i++)
+        {
+            Var itemVar = disp::call(vars, L"Item", { Var::fromLong(i) });
+            IDispatch* item = disp::asDispatch(itemVar.v);
+            if (!item) continue;
+            std::wstring name = trim(disp::toString(disp::getProp(item, L"Name")));
+            if (_wcsicmp(name.c_str(), kStandardVariableName) == 0)
+                return toLower(trim(disp::toString(disp::getProp(item, L"Value"))));
+        }
+    }
+    catch (...)
+    {
+    }
+    return L"";
+}
+
+void writeDocumentStandard(IDispatch* app, const std::wstring& key)
+{
+    if (!app) return;
+    try
+    {
+        Var docVar = activeDocument(app);
+        IDispatch* doc = requireObj(docVar);
+        Var varsVar = disp::getProp(doc, L"Variables");
+        IDispatch* vars = disp::asDispatch(varsVar.v);
+        if (!vars) return;
+        IDispatch* existing = nullptr;
+        Var existingVar;
+        long count = disp::toLong(disp::getProp(vars, L"Count"));
+        for (long i = 1; i <= count; i++)
+        {
+            Var itemVar = disp::call(vars, L"Item", { Var::fromLong(i) });
+            IDispatch* item = disp::asDispatch(itemVar.v);
+            if (!item) continue;
+            std::wstring name = trim(disp::toString(disp::getProp(item, L"Name")));
+            if (_wcsicmp(name.c_str(), kStandardVariableName) == 0)
+            {
+                existing = item;
+                existingVar = itemVar;
+                break;
+            }
+        }
+        if (existing)
+        {
+            if (key.empty())
+            {
+                // Xóa biến nếu Word cho phép; nếu không, để giá trị rỗng (đọc lên coi như chưa lưu).
+                try { disp::call(existing, L"Delete"); }
+                catch (...) { try { disp::putProp(existing, L"Value", Var::fromBstr(L"")); } catch (...) {} }
+            }
+            else
+            {
+                disp::putProp(existing, L"Value", Var::fromBstr(key));
+            }
+            return;
+        }
+        if (key.empty()) return;
+        disp::call(vars, L"Add", { Var::fromBstr(kStandardVariableName), Var::fromBstr(key) });
+    }
+    catch (const std::exception& ex)
+    {
+        logx::error(L"Không ghi được document variable", util::utf8ToWide(ex.what()));
+    }
+    catch (...)
+    {
+    }
+}
+
 struct TextSpan { int start; int end; };
 
 // Các vùng bookmark đánh dấu bỏ qua. Word không cho đặt tên bookmark có dấu gạch nối,
@@ -764,7 +845,8 @@ static bool headerFooterBlank(IDispatch* section, const wchar_t* collectionName)
 
 ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout,
                    bool trackChanges, const SkipOptions& skip, const std::vector<std::wstring>& protectedTerms,
-                   const RuleOptions& rules, bool fixHeadersFooters, const CustomLayout& customLayout)
+                   const RuleOptions& rules, bool fixHeadersFooters, const CustomLayout& customLayout,
+                   bool addPageNumberWhenHeaderNotEmpty)
 {
     if (!app) throw AppError(loc::t(L"err.not_connected"));
     bool wantsLayout = applyLayout && standardHasLayout(standard);
@@ -912,7 +994,9 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
         else page = PageLayoutSpec::forStandard(standard);
     }
     bool pageSetup = wantsLayout && !isSelection;
-    bool headerEligible = false;
+    bool headerEligible = false;        // vùng đích trống: chèn số trang như cũ (định dạng cả đoạn)
+    bool headerAppendEligible = false;  // đã có nội dung + tùy chọn chèn thêm: chỉ chèn thêm, giữ nội dung cũ
+    bool headerTargetHadContent = false;
     int sectionCount = 0;
 
     if (pageSetup)
@@ -924,11 +1008,13 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
         {
             Var sectionVar = disp::call(sectionsCol, L"Item", { Var::fromLong(1) });
             IDispatch* section = requireObj(sectionVar);
+            const wchar_t* targetCollection = page.pageNumber.inFooter ? L"Footers" : L"Headers";
+            bool targetBlank = headerFooterBlank(section, targetCollection);
             bool anyHeaderFooter;
             if (standard == StandardId::Custom)
             {
                 // Thể thức riêng: chỉ kiểm tra vùng sẽ chèn số trang (đầu HOẶC chân trang) để không ghi đè vùng kia.
-                anyHeaderFooter = !headerFooterBlank(section, page.pageNumber.inFooter ? L"Footers" : L"Headers");
+                anyHeaderFooter = !targetBlank;
             }
             else
             {
@@ -936,7 +1022,16 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
             }
             if (anyHeaderFooter)
             {
-                summary.notes.push_back(loc::t(standard == StandardId::Custom ? L"note.page_number_area_present" : L"note.header_footer_present"));
+                headerTargetHadContent = !targetBlank;
+                if (addPageNumberWhenHeaderNotEmpty)
+                {
+                    headerAppendEligible = true;
+                    summary.notes.push_back(loc::t(L"note.page_number_appended"));
+                }
+                else
+                {
+                    summary.notes.push_back(loc::t(standard == StandardId::Custom ? L"note.page_number_area_present" : L"note.header_footer_present"));
+                }
             }
             else
             {
@@ -1090,52 +1185,105 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
                 wrote = true;
             }
 
-            if (sectionCount == 1 && headerEligible)
+            if (sectionCount == 1 && (headerEligible || headerAppendEligible))
             {
                 Var sectionVar = disp::call(sectionsCol, L"Item", { Var::fromLong(1) });
                 IDispatch* section = requireObj(sectionVar);
-                Var setupVar = disp::getProp(section, L"PageSetup");
-                IDispatch* setup = requireObj(setupVar);
-                disp::putProp(setup, L"DifferentFirstPageHeaderFooter", Var::fromLong(page.pageNumber.hideFirstPage ? -1 : 0));
+                if (headerEligible)
+                {
+                    Var setupVar = disp::getProp(section, L"PageSetup");
+                    IDispatch* setup = requireObj(setupVar);
+                    disp::putProp(setup, L"DifferentFirstPageHeaderFooter", Var::fromLong(page.pageNumber.hideFirstPage ? -1 : 0));
+                }
 
                 const wchar_t* collectionName = page.pageNumber.inFooter ? L"Footers" : L"Headers";
                 Var collVar = disp::getProp(section, collectionName);
                 IDispatch* coll = requireObj(collVar);
                 Var headerVar = disp::call(coll, L"Item", { Var::fromLong(1) });
                 IDispatch* header = requireObj(headerVar);
+
+                auto styleFieldRange = [&page](IDispatch* range)
+                {
+                    if (!range) return;
+                    Var fontVar = disp::getProp(range, L"Font");
+                    IDispatch* font = requireObj(fontVar);
+                    disp::putProp(font, L"Name", Var::fromBstr(page.fontName));
+                    putFloat(font, L"Size", page.pageNumber.fontSize);
+                    disp::putProp(font, L"Color", Var::fromLong(page.color));
+                    disp::putProp(font, L"Bold", Var::fromLong(0));
+                    disp::putProp(font, L"Italic", Var::fromLong(0));
+                };
+                auto styleBlankHeaderParagraph = [&](IDispatch* headerObj)
+                {
+                    Var headerRangeVar = disp::getProp(headerObj, L"Range");
+                    IDispatch* headerRange2 = requireObj(headerRangeVar);
+                    Var paragraphsVar = disp::getProp(headerRange2, L"Paragraphs");
+                    IDispatch* hpParagraphs = requireObj(paragraphsVar);
+                    Var hpVar = disp::call(hpParagraphs, L"Item", { Var::fromLong(1) });
+                    IDispatch* hp = requireObj(hpVar);
+                    Var hpFormatVar = disp::getProp(hp, L"Format");
+                    IDispatch* hpFormat = requireObj(hpFormatVar);
+                    disp::putProp(hpFormat, L"Alignment", Var::fromLong(alignToWord(page.pageNumber.align)));
+                    putFloat(hpFormat, L"FirstLineIndent", 0);
+                    putFloat(hpFormat, L"LeftIndent", 0);
+                    putFloat(hpFormat, L"RightIndent", 0);
+                    putFloat(hpFormat, L"SpaceBefore", 0);
+                    putFloat(hpFormat, L"SpaceAfter", 0);
+                    disp::putProp(hpFormat, L"LineSpacingRule", Var::fromLong(0));
+
+                    Var hpRangeVar = disp::getProp(hp, L"Range");
+                    IDispatch* hpRange = requireObj(hpRangeVar);
+                    styleFieldRange(hpRange);
+                };
+
                 Var headerRangeVar = disp::getProp(header, L"Range");
                 IDispatch* headerRange = requireObj(headerRangeVar);
-                disp::call(headerRange, L"Collapse", { Var::fromLong(1) });
-
-                Var headerRange2Var = disp::getProp(header, L"Range");
-                IDispatch* headerRange2 = requireObj(headerRange2Var);
-                Var fieldsVar = disp::getProp(headerRange2, L"Fields");
-                IDispatch* fields = requireObj(fieldsVar);
-                disp::call(fields, L"Add", { Var::fromDispatch(headerRange), Var::fromLong(33), Var::fromBstr(L""), Var::fromBool(false) });
-
-                Var paragraphsVar = disp::getProp(headerRange2, L"Paragraphs");
-                IDispatch* hpParagraphs = requireObj(paragraphsVar);
-                Var hpVar = disp::call(hpParagraphs, L"Item", { Var::fromLong(1) });
-                IDispatch* hp = requireObj(hpVar);
-                Var hpFormatVar = disp::getProp(hp, L"Format");
-                IDispatch* hpFormat = requireObj(hpFormatVar);
-                disp::putProp(hpFormat, L"Alignment", Var::fromLong(alignToWord(page.pageNumber.align)));
-                putFloat(hpFormat, L"FirstLineIndent", 0);
-                putFloat(hpFormat, L"LeftIndent", 0);
-                putFloat(hpFormat, L"RightIndent", 0);
-                putFloat(hpFormat, L"SpaceBefore", 0);
-                putFloat(hpFormat, L"SpaceAfter", 0);
-                disp::putProp(hpFormat, L"LineSpacingRule", Var::fromLong(0));
-
-                Var hpRangeVar = disp::getProp(hp, L"Range");
-                IDispatch* hpRange = requireObj(hpRangeVar);
-                Var hpFontVar = disp::getProp(hpRange, L"Font");
-                IDispatch* hpFont = requireObj(hpFontVar);
-                disp::putProp(hpFont, L"Name", Var::fromBstr(page.fontName));
-                putFloat(hpFont, L"Size", page.pageNumber.fontSize);
-                disp::putProp(hpFont, L"Color", Var::fromLong(page.color));
-                disp::putProp(hpFont, L"Bold", Var::fromLong(0));
-                disp::putProp(hpFont, L"Italic", Var::fromLong(0));
+                if (headerEligible)
+                {
+                    disp::call(headerRange, L"Collapse", { Var::fromLong(1) });
+                    Var headerRange2Var = disp::getProp(header, L"Range");
+                    IDispatch* headerRange2 = requireObj(headerRange2Var);
+                    Var fieldsVar = disp::getProp(headerRange2, L"Fields");
+                    IDispatch* fields = requireObj(fieldsVar);
+                    disp::call(fields, L"Add", { Var::fromDispatch(headerRange), Var::fromLong(33), Var::fromBstr(L""), Var::fromBool(false) });
+                    styleBlankHeaderParagraph(header);
+                }
+                else if (headerTargetHadContent)
+                {
+                    // Đã có nội dung ở vùng đích: chèn thêm tab + trường số trang ngay trước dấu đoạn cuối,
+                    // không xóa/sửa nội dung cũ và không đổi định dạng đoạn hiện có.
+                    long endPos = disp::toLong(disp::getProp(headerRange, L"End"));
+                    long insertPos = endPos > 0 ? endPos - 1 : 0;
+                    disp::call(headerRange, L"SetRange", { Var::fromLong(insertPos), Var::fromLong(insertPos) });
+                    disp::call(headerRange, L"InsertAfter", { Var::fromBstr(L"\t") });
+                    disp::call(headerRange, L"Collapse", { Var::fromLong(0) });
+                    Var headerRange2Var = disp::getProp(header, L"Range");
+                    IDispatch* headerRange2 = requireObj(headerRange2Var);
+                    Var fieldsVar = disp::getProp(headerRange2, L"Fields");
+                    IDispatch* fields = requireObj(fieldsVar);
+                    Var fieldVar = disp::call(fields, L"Add", { Var::fromDispatch(headerRange), Var::fromLong(33), Var::fromBstr(L""), Var::fromBool(false) });
+                    IDispatch* field = disp::asDispatch(fieldVar.v);
+                    if (field)
+                    {
+                        try
+                        {
+                            Var resultVar = disp::getProp(field, L"Result");
+                            styleFieldRange(disp::asDispatch(resultVar.v));
+                        }
+                        catch (...) {}
+                    }
+                }
+                else
+                {
+                    // Vùng đích trống nhưng vùng kia có nội dung: chèn số trang vào vùng trống, không đụng vùng kia.
+                    disp::call(headerRange, L"Collapse", { Var::fromLong(1) });
+                    Var headerRange2Var = disp::getProp(header, L"Range");
+                    IDispatch* headerRange2 = requireObj(headerRange2Var);
+                    Var fieldsVar = disp::getProp(headerRange2, L"Fields");
+                    IDispatch* fields = requireObj(fieldsVar);
+                    disp::call(fields, L"Add", { Var::fromDispatch(headerRange), Var::fromLong(33), Var::fromBstr(L""), Var::fromBool(false) });
+                    styleBlankHeaderParagraph(header);
+                }
                 wrote = true;
             }
         }

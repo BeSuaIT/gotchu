@@ -21,7 +21,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $versionHeader = Join-Path $root 'src\native\version.h'
-$version3 = '2.9.0'
+$version3 = '3.0.0'
 if (Test-Path -LiteralPath $versionHeader) {
     $text = Get-Content -LiteralPath $versionHeader -Raw -Encoding UTF8
     if ($text -match 'GOTCHU_VERSION_STRING\s+"([^"]+)"') { $version3 = $Matches[1] }
@@ -107,7 +107,7 @@ Write-Host "  Add-in:     HKCU\Software\Microsoft\Office\Word\Addins\$progId (Lo
 Write-Host ''
 Write-Host 'Bước tiếp theo:'
 Write-Host '  1. Đóng hẳn Word nếu đang mở, rồi mở lại Word.'
-Write-Host '  2. Tab Home sẽ có nhóm “Gọt Chữ” (Gọt nhanh / Chỉ vùng chọn / Tùy chọn…) và tab ribbon “Gọt Chữ”.'
+Write-Host '  2. Mọi công cụ nằm trên một tab ribbon duy nhất “Gọt Chữ” (không còn nhóm nút trên tab Home).'
 Write-Host '  3. Kiểm tra trong File → Options → Add-ins → Manage: COM Add-ins → Go…: “Gọt Chữ” đã được tích.'
 Write-Host ''
 Write-Host 'Gỡ cài đặt: powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1'

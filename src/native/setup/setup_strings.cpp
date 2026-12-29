@@ -55,7 +55,7 @@ const Entry kEntries[] = {
     { L"btn.close", L"Đóng", L"Close" },
     { L"install.word_running", L"Microsoft Word đang mở. Vui lòng đóng hẳn Word rồi bấm Cài đặt lại.", L"Microsoft Word is running. Please close Word completely, then click Install again." },
     { L"install.busy", L"Đang cài đặt…", L"Installing…" },
-    { L"install.success", L"Đã cài đặt Gọt Chữ v{0} (hỗ trợ cả Word 32-bit và 64-bit).\r\n\r\nHãy mở Microsoft Word: công cụ nằm trên tab Home (nhóm “Gọt Chữ”) và tab ribbon “Gọt Chữ”.", L"Gọt Chữ v{0} installed (supports both 32-bit and 64-bit Word).\r\n\r\nOpen Microsoft Word: the tools are on the Home tab (Gọt Chữ group) and on the “Gọt Chữ” ribbon tab." },
+    { L"install.success", L"Đã cài đặt Gọt Chữ v{0} (hỗ trợ cả Word 32-bit và 64-bit).\r\n\r\nHãy mở Microsoft Word: mọi công cụ nằm trên tab ribbon “Gọt Chữ”.", L"Gọt Chữ v{0} installed (supports both 32-bit and 64-bit Word).\r\n\r\nOpen Microsoft Word: all tools are on the “Gọt Chữ” ribbon tab." },
     { L"install.failed", L"Cài đặt thất bại: {0}", L"Installation failed: {0}" },
     { L"uninstall.confirm", L"Gỡ cài đặt Gọt Chữ khỏi Microsoft Word?", L"Uninstall Gọt Chữ from Microsoft Word?" },
     { L"uninstall.word_running", L"Microsoft Word đang mở. Vui lòng đóng hẳn Word rồi bấm Gỡ cài đặt lại.", L"Microsoft Word is running. Please close Word completely, then click Uninstall again." },

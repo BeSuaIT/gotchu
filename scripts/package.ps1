@@ -48,12 +48,22 @@ CÁCH CÀI (KHUYÊN DÙNG)
 1. Chạy:  Gotchu-Setup-$Version.exe
 2. Chọn ngôn ngữ giao diện (Tiếng Việt / English) ở góc trên bên phải.
 3. Bấm "Cài đặt". Không cần quyền Administrator.
-4. Mở Microsoft Word: nhóm "Gọt Chữ" nằm trên tab Home và có thêm tab ribbon "Gọt Chữ".
+4. Mở Microsoft Word: mọi công cụ nằm trên một tab ribbon duy nhất tên "Gọt Chữ"
+   (đã bỏ nhóm nút trên tab Home).
+
+CÀI ĐẶT IM LẶNG / TRIỂN KHAI HÀNG LOẠT (vẫn ghi HKCU, không cần Administrator)
+- Cài đặt:  Gotchu-Setup-3.0.0.exe /silent /lang=vi    (hoặc /lang=en)
+- Gỡ cài:   Gotchu-Setup-3.0.0.exe /uninstall /silent
+- Mã thoát: 0 thành công; 1 lỗi cài/gỡ; 2 Microsoft Word đang mở; 3 tham số không hợp lệ.
+- Có thể dùng /s thay cho /silent và /u thay cho /uninstall.
 
 BỘ CÀI TỰ KIỂM TRA CẬP NHẬT
 - Khi mở, bộ cài kiểm tra bản phát hành mới nhất trên GitHub.
 - Nếu có bản mới: thông báo, tải ngầm bộ cài mới vào cùng thư mục, tự đóng,
   tự xóa bản cũ và tự mở bộ cài mới lên. Có thể bấm "Kiểm tra cập nhật" để kiểm tra thủ công.
+- Trong Word, nút "Kiểm tra cập nhật…" trên tab Gọt Chữ có 2 mục: bật/tắt tự động kiểm tra
+  khi mở Word (tối đa 1 lần/24 giờ, chỉ báo nếu có bản mới hơn) và mở trang Releases để
+  kiểm tra thủ công. Không gửi tài liệu hay dữ liệu cá nhân.
 
 YÊU CẦU
 - Windows 7 SP1 trở lên (32-bit hoặc 64-bit); Windows 10/11 được khuyến nghị.
@@ -63,7 +73,9 @@ YÊU CẦU
 - Trên Windows 7/8 cũ, bộ cài tự chuyển sang TLS nội bộ khi WinHTTP thiếu TLS 1.2 (không cần cài KB3140245).
 
 GỠ CÀI ĐẶT
-- Mở lại bộ cài và bấm "Gỡ cài đặt" (hoặc chạy uninstall.ps1).
+- Mở lại bộ cài và bấm "Gỡ cài đặt", hoặc chạy Gotchu-Setup-3.0.0.exe /uninstall /silent,
+  hoặc chạy uninstall.ps1. Hãy xuất thiết lập/preset (nút "Xuất…" trong Tùy chọn) trước
+  nếu muốn giữ lại khi gỡ cài đặt.
 
 CÀI BẰNG SCRIPT (DỰ PHÒNG — cần Windows PowerShell 5.1)
 - Giải nén tệp zip, mở PowerShell tại thư mục vừa giải nén và chạy:
@@ -111,12 +123,24 @@ LƯU Ý AN TOÀN
   dòng đôi; Cấp 1 canh giữa đậm; Cấp 2 trái đậm; Cấp 3 trái đậm nghiêng; Cấp 4/5 thụt 1,27 cm, kết thúc bằng dấu chấm);
   (3) kiểm tra danh mục tham khảo: thứ tự ABC (bỏ dấu tiếng Việt) và đối chiếu trích dẫn trong bài ↔ danh mục (thiếu, sai
   năm, không được trích dẫn) — CHỈ BÁO CÁO, KHÔNG sửa nội dung, có nút Sao chép báo cáo. Ctrl+Z hoàn tác trang bìa/Heading.
-- Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
+- [3.0.0] Đổi ngôn ngữ Việt/Anh ngay trong Tùy chọn (lưu registry Language, áp dụng sau khi mở lại Word);
+  xuất/nhập thiết lập & preset ra tệp .gotchu; ghi nhớ chuẩn theo từng tài liệu bằng document variable
+  GotchuStandard; tùy chọn "Chèn thêm số trang (giữ nội dung cũ)" khi đầu/chân trang đã có nội dung;
+  tài liệu "Quy tắc & giới hạn" và "Hướng dẫn sử dụng" là PDF nhúng sẵn (mở offline, không cần mạng);
+  nút "Báo lỗi / đề xuất…" (email, tên issue, chi tiết, ảnh đính kèm) điền sẵn issue GitHub và sao chép
+  ảnh vào clipboard để dán Ctrl+V; nút "Kiểm tra cập nhật…" (tự động/thủ công); chỉ còn một tab ribbon
+  "Gọt Chữ" (không còn nhóm nút trên tab Home).
+- Không gửi nội dung tài liệu ra ngoài máy. Khi bật tự động kiểm tra cập nhật, add-in chỉ đọc thông tin
+  bản phát hành mới nhất trên api.github.com (tối đa 1 lần/24 giờ). Hộp thoại báo lỗi chỉ mở trang tạo
+  issue trên GitHub với nội dung được điền sẵn; dữ liệu chỉ được gửi khi bạn bấm "Submit new issue".
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 
 TÀI LIỆU & GIẤY PHÉP
+- Hướng dẫn sử dụng đầy đủ: https://github.com/BeSuaIT/gotchu/blob/main/docs/HUONG-DAN-SU-DUNG.md
+  (trong Word: tab Gọt Chữ > Hướng dẫn sử dụng — PDF nhúng sẵn, offline)
 - Quy tắc & giới hạn: https://github.com/BeSuaIT/gotchu/blob/main/docs/QUY-TAC.md
-- Hướng dẫn đầy đủ:  https://github.com/BeSuaIT/gotchu/blob/main/docs/CAI-DAT.md
+  (trong Word: tab Gọt Chữ > Quy tắc & giới hạn — PDF nhúng sẵn, offline)
+- Cài đặt & xử lý sự cố: https://github.com/BeSuaIT/gotchu/blob/main/docs/CAI-DAT.md
 - Gọt Chữ © 2026 Bé Sữa (BeSuaIT). Phỏng theo viet-style © 2026 Sefxvn16 (CC BY-NC 4.0).
   Toàn bộ phát hành theo CC BY-NC 4.0 (phi thương mại). Xem LICENSE và NOTICE.md.
 "@

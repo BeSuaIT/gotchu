@@ -15,7 +15,7 @@
 
 Tiếng Việt · [English](README.en.md)
 
-[**Tải & cài đặt**](#cài-đặt) · [Cách dùng](#cách-dùng) · [Quy tắc & giới hạn](docs/QUY-TAC.md) · [Hướng dẫn chi tiết](docs/CAI-DAT.md) · [Báo lỗi](https://github.com/BeSuaIT/gotchu/issues)
+[**Tải & cài đặt**](#cài-đặt) · [Cách dùng](#cách-dùng) · [Hướng dẫn sử dụng](docs/HUONG-DAN-SU-DUNG.md) · [Quy tắc & giới hạn](docs/QUY-TAC.md) · [Cài đặt & xử lý sự cố](docs/CAI-DAT.md) · [Báo lỗi](https://github.com/BeSuaIT/gotchu/issues)
 
 </div>
 
@@ -37,9 +37,11 @@ Bạn viết xong một văn bản, nhưng vẫn lẫn gạch dài `–`, nháy 
 - **Gọt hàng loạt cả thư mục** — nút **Gọt hàng loạt…** trên tab *Gọt Chữ*: chọn nhiều tệp `.docx` hoặc cả thư mục (tùy chọn gồm thư mục con), chọn chuẩn/quy tắc rồi Gọt và lưu bản sao cạnh tệp gốc (hậu tố `-gotchu`) hoặc ghi đè có xác nhận; báo cáo từng tệp thành công / không đổi / lỗi.
 - **Thể thức riêng của trường/cơ quan** — ngoài NĐ 30 và APA 7, tự định nghĩa **khổ giấy** (A4/A5/Letter/Legal hoặc kích thước cm, kể cả khổ ngang), **lề**, **phông & cỡ chữ**, **giãn dòng**, **thụt đầu dòng** (kể cả thụt treo), **canh lề**, **khoảng cách đoạn**, **vị trí số trang** (đầu/chân trang, trái/giữa/phải hoặc không đánh số) và **ẩn số trang ở trang đầu** trong tab **Thể thức riêng**; lưu thành nhiều preset riêng (“Đại học X”, “Cơ quan Y”…) để dùng cho **Gọt nhanh**, **Áp dụng preset** và **Gọt hàng loạt**. Đoạn đã canh giữa được giữ canh giữa; đoạn trong bảng/đoạn bỏ qua không bị áp thể thức.
 - **Trợ lý APA 7** — ba việc hỗ trợ bài luận APA 7 ngay trong Word: **tạo trang bìa** từ biểu mẫu (tiêu đề, tác giả, đơn vị, môn học, giảng viên, ngày); **gợi ý các dòng tiêu đề** để bạn chọn cấp và gán **Heading 1–5** theo APA (Times New Roman 12, đen, giãn dòng đôi; cấp 1 canh giữa đậm, cấp 2 trái đậm, cấp 3 trái đậm nghiêng, cấp 4/5 thụt 1,27 cm và kết thúc bằng dấu chấm); **kiểm tra danh mục tham khảo** (thứ tự ABC bỏ dấu tiếng Việt, đối chiếu trích dẫn trong bài ↔ danh mục để cảnh báo thiếu/sai năm/không được trích dẫn — **chỉ báo cáo, không tự sửa nội dung**, có nút Sao chép báo cáo).
+- **Một tab “Gọt Chữ” duy nhất (3.0.0)** — bỏ 3 nút trên tab Home, gom mọi công cụ vào một tab ribbon riêng; đổi **ngôn ngữ Việt/Anh** ngay trong Tùy chọn (áp dụng sau khi mở lại Word); **xuất/nhập thiết lập & preset** ra tệp `.gotchu` để sao lưu/chia sẻ; **ghi nhớ chuẩn theo từng tài liệu** bằng document variable để Gọt nhanh lần sau không nhận diện lệch; tùy chọn **Chèn thêm số trang (giữ nội dung cũ)** khi đầu/chân trang đã có nội dung.
+- **Tài liệu offline, kiểm tra cập nhật & báo lỗi ngay trong add-in (3.0.0)** — **Quy tắc & giới hạn** và **Hướng dẫn sử dụng** là **PDF nhúng sẵn** (không cần mạng, không sửa trực tiếp như Word); **Kiểm tra cập nhật…** có tự động khi mở Word (tối đa 1 lần/24 giờ) và mở trang Releases thủ công; **Báo lỗi / đề xuất…** nhập email, tên issue, chi tiết, ảnh đính kèm rồi mở trang GitHub Issues với nội dung điền sẵn (ảnh được sao chép vào clipboard để dán `Ctrl+V`); bộ cài hỗ trợ **`/silent /lang=vi`**, **`/uninstall /silent`** cho phòng máy.
 - **Một lần `Ctrl+Z` là xong** — mỗi lần Gọt được gom vào một bước hoàn tác duy nhất (trên Word 2010 trở lên; Word 2007 không có tính năng này của Word).
 - **Chạy nhẹ, không cần cài thêm gì** — viết native C++, không cần .NET Framework hay Visual C++ Runtime; chạy trên Word 2007–365 (cả 32-bit và 64-bit) và Windows 7 trở lên.
-- **Riêng tư tuyệt đối** — mọi xử lý diễn ra trên máy bạn; không gửi tài liệu đi đâu, không thu thập dữ liệu.
+- **Riêng tư** — mọi xử lý văn bản diễn ra trên máy bạn; add-in không gửi nội dung tài liệu đi đâu. Khi bật tự động kiểm tra cập nhật, add-in chỉ đọc thông tin bản phát hành mới nhất trên `api.github.com` (tối đa 1 lần/24 giờ). Hộp thoại báo lỗi chỉ mở trang GitHub với nội dung điền sẵn; dữ liệu chỉ được gửi khi bạn bấm **Submit new issue** trên GitHub.
 
 | Chuẩn | Dùng cho | Gọt Chữ làm gì |
 | --- | --- | --- |
@@ -99,6 +101,14 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 | :---: | :---: |
 | <img src="docs/screenshots/preset-menu.png" width="520" alt="Menu Áp dụng preset trên tab Gọt Chữ"> | <img src="docs/screenshots/options-presets.png" width="360" alt="Thanh preset, tab Xem trước tô màu và Từ điển bảo vệ trong Tùy chọn &amp; Xem trước"> |
 
+| **3.0.0** — Tùy chọn & Xem trước (ngôn ngữ, xuất/nhập, chèn thêm số trang) | **Kiểm tra cập nhật** — tự động & thủ công |
+| :---: | :---: |
+| <img src="docs/screenshots/options-30.png" width="520" alt="Hộp thoại Tùy chọn &amp; Xem trước 3.0.0 với chọn ngôn ngữ, nút Xuất/Nhập thiết lập và tùy chọn Chèn thêm số trang (giữ nội dung cũ)"> | <img src="docs/screenshots/update-check.png" width="360" alt="Hộp thoại Kiểm tra cập nhật với ô tự động kiểm tra khi mở Word và nút Mở trang Releases"> |
+
+| **3.0.0** — Báo lỗi / đề xuất tới GitHub (email, tên issue, chi tiết, ảnh) |
+| :---: |
+| <img src="docs/screenshots/report-form.png" width="420" alt="Hộp thoại Báo lỗi / đề xuất với các ô email, tên issue, chi tiết và chọn ảnh đính kèm"> |
+
 | Bộ cài (Tiếng Việt) | Bộ cài (English) |
 | :---: | :---: |
 | <img src="docs/screenshots/setup-vi.png" width="300" alt="Bộ cài Gọt Chữ — Tiếng Việt"> | <img src="docs/screenshots/setup-en.png" width="300" alt="Gọt Chữ installer — English"> |
@@ -111,10 +121,19 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 - **Không cần .NET Framework, không cần Visual C++ Runtime, không cần quyền Administrator.** Bộ cài và add-in đều là ứng dụng native.
 - Không hỗ trợ Word trên web hay Word cho Mac.
 
-1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-2.9.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
-2. Chạy `Gotchu-Setup-2.9.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
-3. Ở góc trên bên phải bộ cài, chọn **Tiếng Việt** hoặc **English** — ngôn ngữ này dùng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word.
-4. Bấm **Cài đặt**. Bộ cài tự nhận biết Word 32-bit hay 64-bit và cài đúng phiên bản add-in (thực chất cài sẵn cả hai để dùng được với mọi bản Office). Xong! Mở Microsoft Word là dùng được ngay.
+1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-3.0.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
+2. Chạy `Gotchu-Setup-3.0.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
+3. Ở góc trên bên phải bộ cài, chọn **Tiếng Việt** hoặc **English** — ngôn ngữ này dùng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (có thể đổi lại bất cứ lúc nào trong Tùy chọn).
+4. Bấm **Cài đặt**. Bộ cài tự nhận biết Word 32-bit hay 64-bit và cài đúng phiên bản add-in (thực chất cài sẵn cả hai để dùng được với mọi bản Office). Xong! Mở Microsoft Word là dùng được ngay — mọi công cụ nằm trên **một tab ribbon duy nhất “Gọt Chữ”**.
+
+**Cài đặt im lặng / triển khai phòng máy** (vẫn ghi HKCU, không cần Administrator; không hiện giao diện, không tự kiểm tra cập nhật):
+
+```powershell
+Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # hoặc /lang=en
+Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+```
+
+Mã thoát: `0` thành công, `1` lỗi cài/gỡ, `2` Microsoft Word đang mở, `3` tham số không hợp lệ.
 
 > Bộ cài này dùng chung cho **cả Windows/Word cũ và mới** — không cần chọn bản riêng cho Win7/Word 2007 hay Win11/Word 365.
 >
@@ -122,27 +141,24 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 
 ## Cách dùng
 
-Sau khi cài, Gọt Chữ xuất hiện ở hai nơi trong Word:
-
-- **Tab Home → nhóm “Gọt Chữ”**: `Gọt nhanh`, `Chỉ vùng chọn`, `Tùy chọn…`
-
-  ![Nhóm Gọt Chữ trên tab Home](docs/screenshots/ribbon-home-vi.png)
-
-- **Tab ribbon riêng “Gọt Chữ”** (xem ảnh ở mục [Ảnh minh họa](#ảnh-minh-họa)):
+Sau khi cài, mọi công cụ của Gọt Chữ nằm trên **một tab ribbon duy nhất “Gọt Chữ”** (từ 3.0.0 đã bỏ nhóm nút trên tab Home; xem ảnh ở mục [Ảnh minh họa](#ảnh-minh-họa)):
 
 | Nút | Tác dụng |
 | --- | --- |
 | **Gọt nhanh** | Tự nhận diện chuẩn phù hợp rồi sửa ký tự, dấu câu và thể thức (nếu là Hành chính hoặc APA 7). |
 | **Chỉ vùng chọn** | Bật/tắt. Bật: chỉ xử lý các đoạn giao với phần bạn bôi đen. Tắt: toàn bộ tài liệu. |
 | **Theo dõi thay đổi** | Bật/tắt (chỉ có trên tab **Gọt Chữ**, cũng có trong **Tùy chọn & Xem trước**; ghi nhớ lựa chọn, mặc định tắt). Bật: mọi thay đổi của Gọt Chữ (ký tự lẫn định dạng) được ghi thành revision của Word để duyệt **Accept/Reject** trong thẻ Review; trạng thái Track Changes của Word được khôi phục như cũ sau khi Gọt. |
-| **Tùy chọn & Xem trước…** | Chọn chuẩn, phạm vi, quy tắc, Theo dõi thay đổi, **Từ điển bảo vệ**, **Quy tắc thêm (V06–V10)**, **Thể thức riêng** (khổ giấy, lề, phông, cỡ, giãn dòng, thụt dòng, canh lề, vị trí số trang…), tùy chọn **Sửa chữ trong đầu/chân trang có sẵn** và tùy chọn bỏ qua; bấm **Xem trước** để xem thay đổi tô màu ngay trong văn bản (kể cả footnote/endnote/hộp chữ/header/footer), mở tab **Chi tiết thay đổi** để xem Trước → Sau theo đoạn & quy tắc, rồi **Áp dụng** hoặc **Sao chép báo cáo**. |
+| **Tùy chọn & Xem trước…** | Chọn chuẩn, phạm vi, quy tắc, Theo dõi thay đổi, **Từ điển bảo vệ**, **Quy tắc thêm (V06–V10)**, **Thể thức riêng** (khổ giấy, lề, phông, cỡ, giãn dòng, thụt dòng, canh lề, vị trí số trang…), tùy chọn **Sửa chữ trong đầu/chân trang có sẵn**, tùy chọn **Chèn thêm số trang (giữ nội dung cũ)** và tùy chọn bỏ qua; chọn **ngôn ngữ giao diện** (áp dụng sau khi mở lại Word); **Xuất…/Nhập…** thiết lập & preset ra tệp `.gotchu`; bấm **Xem trước** để xem thay đổi tô màu ngay trong văn bản (kể cả footnote/endnote/hộp chữ/header/footer), mở tab **Chi tiết thay đổi** để xem Trước → Sau theo đoạn & quy tắc, rồi **Áp dụng** hoặc **Sao chép báo cáo**. |
 | **Gọt hàng loạt…** | Mở hộp thoại **Gọt hàng loạt** cho nhiều tệp `.docx` hoặc cả thư mục: chọn chuẩn, tùy chọn sửa ký tự/thể thức/đầu-chân trang/quy tắc V06–V10, kiểu lưu bản sao (`-gotchu`) hoặc ghi đè có xác nhận, rồi xem báo cáo từng tệp. |
 | **Quy định chung** | Áp dụng ngay Quy định chung (ký tự & dấu câu). |
 | **Hành chính (NĐ 30)** | Áp dụng ngay Hành chính theo Nghị định 30. |
 | **APA 7** | Áp dụng ngay Học thuật APA 7. |
 | **Trợ lý APA 7…** | Mở **Trợ lý APA 7** gồm 3 tab: tạo **trang bìa** từ biểu mẫu; **gợi ý dòng tiêu đề** và gán **Heading 1–5** theo APA; **kiểm tra danh mục tham khảo** (thứ tự ABC + đối chiếu trích dẫn ↔ danh mục, chỉ báo cáo không sửa nội dung, có Sao chép báo cáo). |
 | **Áp dụng preset** | Menu chuyển nhanh: *Áp dụng thiết lập mặc định*, các preset đã lưu (“Văn bản cơ quan”, “Tiểu luận APA”… do bạn tạo) và *Quản lý preset…*. Chọn preset để Gọt ngay theo đúng thiết lập của preset (chuẩn, phạm vi, sửa ký tự/thể thức, bỏ qua). |
-| **Quy tắc & giới hạn**, **Hướng dẫn cài đặt**, **Báo lỗi** | Mở tài liệu hoặc trang báo lỗi trên GitHub. |
+| **Quy tắc & giới hạn** | Mở `quy-tac.pdf` — **PDF nhúng sẵn** trong add-in, không cần mạng, không sửa trực tiếp như tệp Word. |
+| **Hướng dẫn sử dụng** | Mở `huong-dan-su-dung.pdf` — hướng dẫn đầy đủ mọi tính năng (PDF nhúng sẵn, offline). |
+| **Kiểm tra cập nhật…** | 2 mục: bật/tắt **tự động kiểm tra khi mở Word** (tối đa 1 lần/24 giờ, chỉ báo nếu có bản mới hơn) và **mở trang Releases** để kiểm tra thủ công. |
+| **Báo lỗi / đề xuất…** | Mở biểu mẫu nhập email (không bắt buộc), tên issue, chi tiết, ảnh đính kèm; mở trang tạo issue GitHub với nội dung điền sẵn (kèm phiên bản Gọt Chữ, phiên bản Word, ngôn ngữ). Ảnh được sao chép vào clipboard để dán `Ctrl+V` vào issue; dữ liệu chỉ gửi khi bạn bấm **Submit new issue** trên GitHub. |
 
 Sau mỗi lần Gọt, hộp thoại **Kết quả** tóm tắt chuẩn đã dùng, số thay đổi, các khối thể thức đã định dạng, số đoạn bỏ qua và ghi chú. Khi **Theo dõi thay đổi** đang bật (hoặc Word đang bật Track Changes), hộp thoại cũng ghi rõ số revision đã tạo — hãy duyệt **Accept/Reject** trong thẻ **Review** trước khi Gọt tiếp. Không hài lòng? Nhấn **`Ctrl+Z`** một lần để trở về nguyên trạng (Word 2010 trở lên; kể cả khi đang ghi revision). Với văn bản quan trọng, hãy lưu bản sao trước khi Gọt.
 
@@ -163,15 +179,23 @@ Sau mỗi lần Gọt, hộp thoại **Kết quả** tóm tắt chuẩn đã dù
 
 **Gọt hàng loạt (.docx):** bấm **Gọt hàng loạt…** trên tab **Gọt Chữ** để chọn nhiều tệp `.docx` (**Thêm tệp…**) hoặc cả thư mục (**Thêm thư mục…**; bật **Gồm cả thư mục con khi thêm thư mục** nếu muốn lấy cả thư mục con). Chọn chuẩn (Tự động nhận diện / Quy định chung / Hành chính NĐ 30 / APA 7), các tùy chọn sửa ký tự, áp thể thức, sửa chữ trong đầu/chân trang và quy tắc V06–V10 như trong Tùy chọn, rồi chọn **Lưu bản sao cạnh tệp gốc (hậu tố -gotchu)** (bản sao đặt tên `<tên>-gotchu.docx` cùng thư mục) hoặc **Ghi đè tệp gốc (có xác nhận)**. Mỗi tệp được mở trong Word, Gọt rồi lưu và đóng lại tuần tự; tài liệu đang mở của bạn được giữ nguyên. Báo cáo ghi rõ từng tệp: ✓ đã sửa (kèm số vị trí và “có áp thể thức” nếu có), • không có thay đổi (bỏ qua — không tạo bản sao/không ghi đè), ✗ lỗi (kèm lý do: tệp đang mở trong Word, tệp chỉ đọc khi ghi đè, tệp không phải `.docx` hợp lệ hoặc đặt mật khẩu, tệp đang bị chương trình khác chiếm dụng…). Chỉ xử lý `.docx` (bỏ qua `~$…`, `.doc`, `.docm`, `.pdf`); tệp ghi đè được lưu sạch không kèm revision dù tệp gốc đang bật Track Changes. Ở chế độ ghi đè, hãy sao lưu trước vì không thể hoàn tác bằng `Ctrl+Z`. Chi tiết xem [QUY-TAC.md](docs/QUY-TAC.md) mục 14.
 
-Giao diện tiếng Anh: trong Word, nút và hộp thoại tự đổi theo ngôn ngữ bạn chọn lúc cài (hoặc theo ngôn ngữ Windows nếu chưa chọn).
+**3.0.0 — Ngôn ngữ, ghi nhớ chuẩn, xuất/nhập & chèn thêm số trang:**
+
+- **Đổi ngôn ngữ Việt/Anh trong Tùy chọn:** chọn ở cuối cột trái hộp thoại; lựa chọn ghi ngay vào registry `Language` và **áp dụng sau khi đóng hẳn Word rồi mở lại**. Trước đây ngôn ngữ chỉ đổi được lúc cài hoặc theo ngôn ngữ Windows.
+- **Ghi nhớ chuẩn theo từng tài liệu:** sau mỗi lần Gọt thành công, chuẩn đã áp dụng được lưu vào **document variable `GotchuStandard`** (`general`/`admin`/`apa`/`custom`) trong chính tệp `.docx`. Lần **Gọt nhanh** sau dùng đúng chuẩn đã nhớ thay vì nhận diện lại; mở Tùy chọn cũng thấy đúng chuẩn của tài liệu. Muốn nhận diện lại: chọn **Tự động nhận diện (khuyên dùng)** rồi **Áp dụng**.
+- **Xuất/Nhập thiết lập & preset:** nút **Xuất…** lưu thiết lập mặc định + toàn bộ preset ra tệp `.gotchu` (UTF-8, cùng định dạng `presets.txt`); **Nhập…** thay thế mặc định + preset hiện tại từ tệp đã xuất (kiểm tra tệp hợp lệ trước khi hỏi xác nhận). Dùng để sao lưu, khôi phục hoặc chia sẻ giữa các máy.
+- **Chèn thêm số trang khi đầu/chân trang đã có nội dung:** bật ô **Chèn thêm số trang (giữ nội dung cũ)** (lưu trong preset/mặc định). Khi vùng đích đã có nội dung, Gọt Chữ **chỉ chèn thêm** tab + trường số trang vào cuối nội dung cũ, **không xóa/không sửa nội dung hay định dạng đoạn hiện có**; nếu vùng đích trống nhưng vùng kia có nội dung thì chèn vào vùng trống. Tài liệu nhiều section vẫn giữ nguyên header/footer.
+
+Giao diện tiếng Anh: chọn trong Tùy chọn (hoặc lúc cài); nút và hộp thoại tự đổi theo ngôn ngữ đã lưu sau khi mở lại Word, hoặc theo ngôn ngữ Windows nếu chưa từng chọn.
 
 **Xem trước tô màu, Chi tiết thay đổi & Sao chép báo cáo:** mở **Tùy chọn & Xem trước** rồi bấm **Xem trước**. Tab **Xem trước** hiển thị ngay chỗ sửa trong văn bản — phần bị bỏ tô **đỏ gạch ngang**, phần được thêm tô **xanh đậm**, phần giữ nguyên không đổi màu (tối đa 30.000 ký tự đầu, có ghi chú nếu văn bản dài hơn). Tab **Chi tiết thay đổi** liệt kê từng thay đổi **Trước → Sau** theo đoạn kèm nhãn quy tắc (V01–V05, APA hoặc Khác) và — khi có áp thể thức — danh sách **Thể thức dự kiến** theo từng đoạn (tối đa 500 thay đổi + 500 dòng thể thức). Nút **Sao chép báo cáo** chép toàn bộ tóm tắt, chi tiết và **văn bản sau khi Gọt** (không còn phần cũ bị gạch) vào clipboard để bạn dán vào email/ghi chú. Bản xem trước chỉ đọc — không sửa tài liệu; đổi bất kỳ thiết lập nào sẽ xóa bản xem trước cũ, hãy bấm **Xem trước** lại trước khi **Áp dụng** hoặc sao chép. Chi tiết xem [QUY-TAC.md](docs/QUY-TAC.md) mục 11.
 
 ## Cập nhật & gỡ cài đặt
 
-- **Tự cập nhật:** mỗi khi mở bộ cài, Gọt Chữ kiểm tra bản mới trên GitHub. Nếu có bản mới, bộ cài thông báo, tải ngầm bộ cài mới vào cùng thư mục, xác minh SHA-256 (nếu bản phát hành có `.sha256`), rồi tự đóng, tự xóa bản cũ và mở bản mới. Bạn cũng có thể bấm **Kiểm tra cập nhật** bất cứ lúc nào.
+- **Tự cập nhật của bộ cài:** mỗi khi mở bộ cài, Gọt Chữ kiểm tra bản mới trên GitHub. Nếu có bản mới, bộ cài thông báo, tải ngầm bộ cài mới vào cùng thư mục, xác minh SHA-256 (nếu bản phát hành có `.sha256`), rồi tự đóng, tự xóa bản cũ và mở bản mới. Bạn cũng có thể bấm **Kiểm tra cập nhật** bất cứ lúc nào.
   - Bộ cài dùng WinHTTP trước; nếu Windows cũ thiếu TLS 1.2 (lỗi 12175), bộ cài tự động thử lại bằng **TLS nội bộ (mbedTLS + bộ chứng chỉ CA nhúng sẵn)**, nên tự cập nhật vẫn hoạt động trên Windows 7/8 cũ mà không cần cài KB3140245.
-- **Gỡ cài đặt:** mở lại bộ cài và bấm **Gỡ cài đặt**. (Không cần mở Word khi cài/gỡ; nếu Word đang mở, bộ cài sẽ nhắc bạn đóng Word trước.)
+- **Kiểm tra cập nhật từ add-in:** nút **Kiểm tra cập nhật…** trên tab Gọt Chữ có 2 mục — **Tự động kiểm tra cập nhật khi mở Word** (mặc định bật, tối đa 1 lần/24 giờ, chỉ gọi `api.github.com/repos/BeSuaIT/gotchu/releases/latest`, báo nếu có bản mới hơn; lỗi/mất mạng thất bại im lặng) và **Mở trang Releases (kiểm tra thủ công)**. Trạng thái lưu ở `HKCU\Software\BeSuaIT\Gotchu\AutoUpdateCheck`.
+- **Gỡ cài đặt:** mở lại bộ cài và bấm **Gỡ cài đặt**, hoặc chạy `Gotchu-Setup-3.0.0.exe /uninstall /silent`, hoặc `uninstall.ps1`. (Không cần mở Word khi cài/gỡ; nếu Word đang mở, bộ cài sẽ nhắc bạn đóng Word trước — ở chế độ `/silent` mã thoát là `2`.) Nên **Xuất…** thiết lập/preset trước khi gỡ nếu muốn giữ lại.
 
 ## Giới hạn cần biết
 
@@ -181,10 +205,13 @@ Giao diện tiếng Anh: trong Word, nút và hộp thoại tự đổi theo ng�
 - **Từ điển bảo vệ** chỉ giữ nguyên ký tự của từ/cụm (không ngăn việc áp thể thức cho đoạn); muốn bỏ qua cả đoạn, hãy tô nền vàng hoặc đặt bookmark `gotchu_skip`. Word không cho dấu `-` trong tên bookmark nên tên đúng là `gotchu_skip` (Gọt Chữ cũng nhận `gotchu-skip` nếu tài liệu đã có sẵn). Nếu tất cả đoạn trong phạm vi đều bị bỏ qua, Gọt Chữ báo “không có gì để Gọt”.
 - Bản xem trước chỉ đọc và chỉ hiển thị tối đa 30.000 ký tự đầu (phần dư được ghi chú); màu/cỡ chữ trong khung xem trước chỉ để minh họa. Danh sách **Chi tiết thay đổi** tối đa 500 thay đổi ký tự + 500 dòng thể thức; nhãn quy tắc (V01–V05/APA/V06–V10/Khác) mang tính heuristic theo cặp cũ → mới, nên đôi khi một thay đổi có thể mang nhiều nhãn hoặc nhãn “Khác” dù kết quả cuối vẫn đúng.
 - Quy tắc tùy chọn **V06–V10 mặc định tắt** và có giới hạn riêng: V09 không đổi `qu` (`quý`, `quỳ`) hay vần có phụ âm cuối (`hoàn`, `hoàng`); V10 chỉ nhận dạng `ngày D tháng M năm YYYY` có năm đủ 4 chữ số; V08 không đổi `+84…`/phép cộng giữa dòng; V06 giữ khoảng trắng thụt lề đầu đoạn — xem chi tiết ở [docs/QUY-TAC.md](docs/QUY-TAC.md) mục 12.
-- **Vùng mở rộng:** footnote, endnote và hộp chữ/hình khối chỉ được **sửa ký tự/dấu câu** (không áp thể thức NĐ 30/APA 7); header/footer có sẵn chỉ sửa ký tự khi bật tùy chọn **Sửa chữ trong đầu/chân trang có sẵn** (không đổi bố cục/số trang). Không xử lý comment, tracked changes có sẵn, hộp chữ nằm trong header/footer hay hình nội tuyến; **Chỉ vùng chọn** chỉ áp dụng cho bài chính; bookmark `gotchu_skip` chỉ áp dụng bài chính (đoạn tô vàng trong vùng mở rộng vẫn được bỏ qua). Đoạn trong bảng bài chính chỉ được sửa ký tự, không áp bố cục.
+- **Vùng mở rộng:** footnote, endnote và hộp chữ/hình khối chỉ được **sửa ký tự/dấu câu** (không áp thể thức NĐ 30/APA 7); header/footer có sẵn chỉ sửa ký tự khi bật tùy chọn **Sửa chữ trong đầu/chân trang có sẵn** (không đổi bố cục/số trang). Với tùy chọn **Chèn thêm số trang (giữ nội dung cũ)**, Gọt Chữ chỉ chèn thêm tab + trường `PAGE` vào cuối nội dung hiện có ở vùng đích (hoặc vào vùng trống nếu vùng kia có nội dung) và giữ nguyên nội dung/định dạng cũ; tài liệu nhiều section vẫn không tự thêm số trang. Không xử lý comment, tracked changes có sẵn, hộp chữ nằm trong header/footer hay hình nội tuyến; **Chỉ vùng chọn** chỉ áp dụng cho bài chính; bookmark `gotchu_skip` chỉ áp dụng bài chính (đoạn tô vàng trong vùng mở rộng vẫn được bỏ qua). Đoạn trong bảng bài chính chỉ được sửa ký tự, không áp bố cục.
 - Việc nhận diện chuẩn, tên riêng tiếng Anh và khối thể thức là tự động theo dấu hiệu; với văn bản nhiều tên riêng hoặc trích dẫn phức tạp, hãy dùng **Tùy chọn & Xem trước**.
 - **Trợ lý APA 7** chỉ hỗ trợ thêm, không thay thế chuẩn APA 7 đầy đủ: trang bìa là mẫu sinh viên (không tự tạo trang bìa chuyên nghiệp); gợi ý Heading dựa trên tín hiệu hình thức/từ khóa nên có thể bỏ sót tiêu đề không định dạng hoặc gợi ý nhầm dòng in đậm — luôn xem lại danh sách và dùng **Bỏ qua**; kiểm tra danh mục mang tính heuristic (quét từng đoạn sau tiêu đề “Tài liệu tham khảo”/“References”, một mục một đoạn, đến “Phụ lục”/“Appendix”), nhận diện trích dẫn `(Tác giả, năm)`/`Tác giả (năm)` phổ biến — không hỗ trợ đầy đủ trích dẫn tổ chức phức tạp, nhiều tác giả viết tắt khác lạ hay cách ghi ngoài mẫu; **chỉ báo cáo, không tự sửa nội dung, thứ tự hay trích dẫn** — bạn tự sửa trong Word theo báo cáo.
-- **Thể thức riêng** chỉ áp một kiểu thân bài (giữ riêng đoạn đã canh giữa), không nhận diện khối tiêu đề/trích yếu như NĐ 30 hay tiêu đề/mục tham khảo như APA; không áp thể thức cho footnote/endnote/hộp chữ; số trang chỉ thêm khi tài liệu một section và vùng đầu/chân trang đích còn trống; dùng quy tắc ký tự Quy định chung (không dùng kiểu APA). Giới hạn nhập: rộng/cao 5–60 cm, lề 0–10 cm, cỡ chữ 6–72 pt, giãn dòng 0,8–5,0 lần, thụt dòng −5…5 cm, khoảng cách đoạn 0–100 pt. Word có thể làm tròn nhẹ theo đơn vị twip; phông phải có trên máy.
+- **Thể thức riêng** chỉ áp một kiểu thân bài (giữ riêng đoạn đã canh giữa), không nhận diện khối tiêu đề/trích yếu như NĐ 30 hay tiêu đề/mục tham khảo như APA; không áp thể thức cho footnote/endnote/hộp chữ; số trang chỉ thêm khi tài liệu một section (vùng đích trống, hoặc đã có nội dung nếu bật **Chèn thêm số trang (giữ nội dung cũ)** — khi đó chỉ chèn thêm, giữ nguyên nội dung cũ); dùng quy tắc ký tự Quy định chung (không dùng kiểu APA). Giới hạn nhập: rộng/cao 5–60 cm, lề 0–10 cm, cỡ chữ 6–72 pt, giãn dòng 0,8–5,0 lần, thụt dòng −5…5 cm, khoảng cách đoạn 0–100 pt. Word có thể làm tròn nhẹ theo đơn vị twip; phông phải có trên máy.
+- **Ghi nhớ chuẩn theo tài liệu** (document variable `GotchuStandard`): Gọt nhanh ưu tiên chuẩn đã lưu trong tệp thay vì nhận diện lại; muốn nhận diện lại, chọn **Tự động nhận diện (khuyên dùng)** trong Tùy chọn rồi **Áp dụng**. Gỡ cài đặt add-in không xóa biến này khỏi tệp.
+- **Báo lỗi / đề xuất & kiểm tra cập nhật:** không có dữ liệu nào được gửi đi khi bạn chưa bấm **Submit new issue** trên trang GitHub; ảnh đính kèm được sao chép vào clipboard để dán `Ctrl+V` (GitHub không cho đính kèm ảnh trực tiếp qua liên kết URL). Tự động kiểm tra cập nhật cần mạng tới `api.github.com`, tối đa 1 lần/24 giờ, không gửi tài liệu/dữ liệu cá nhân.
+- **Tài liệu offline:** PDF **Quy tắc & giới hạn** và **Hướng dẫn sử dụng** nhúng trong DLL, ghi ra `%LOCALAPPDATA%\Gotchu\docs` và mở bằng trình xem PDF mặc định; nội dung PDF là tiếng Việt. Máy cần có trình xem PDF (Edge/Adobe Reader…).
 - **Gọt hàng loạt** chỉ nhận `.docx` (không `.doc`, `.docm`, `.pdf`), không xử lý tệp đang mở trong Word và không có nút tạm dừng/hủy giữa chừng; ở chế độ ghi đè cần tệp không chỉ-đọc và có quyền ghi (nên sao lưu trước — ghi đè không thể hoàn tác bằng `Ctrl+Z`). Tệp có mật khẩu/mã hóa, tệp hỏng hoặc đang bị chương trình khác chiếm dụng sẽ được báo lỗi riêng và bỏ qua; tệp không có thay đổi không được tạo bản sao/ghi đè.
 - Không tự dựng trang bìa, không vẽ đường kẻ/khung, không dàn lại bảng, không sửa nội dung danh mục tài liệu tham khảo.
 - Quy tắc Nghị định 30 và APA 7 trong Gọt Chữ là phần tóm tắt hướng dẫn áp dụng, không thay thế văn bản pháp quy hay cẩm nang chính thức.
@@ -193,8 +220,9 @@ Xem đầy đủ tại [docs/QUY-TAC.md](docs/QUY-TAC.md).
 
 ## Dành cho người muốn tìm hiểu sâu
 
-- [docs/CAI-DAT.md](docs/CAI-DAT.md) — hướng dẫn cài đặt chi tiết, bộ cài ghi gì vào máy, xử lý sự cố, cài bằng script dự phòng.
-- [docs/QUY-TAC.md](docs/QUY-TAC.md) — toàn bộ quy tắc ký tự, dấu câu và thể thức của ba chuẩn.
+- [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md) — **Hướng dẫn sử dụng đầy đủ** mọi tính năng (cũng là nội dung PDF nhúng sẵn trong add-in).
+- [docs/CAI-DAT.md](docs/CAI-DAT.md) — hướng dẫn cài đặt chi tiết, bộ cài ghi gì vào máy, cài im lặng, xử lý sự cố, cài bằng script dự phòng.
+- [docs/QUY-TAC.md](docs/QUY-TAC.md) — toàn bộ quy tắc ký tự, dấu câu và thể thức của ba chuẩn (cũng là PDF nhúng **Quy tắc & giới hạn**).
 - [docs/KIEN-TRUC.md](docs/KIEN-TRUC.md) — kiến trúc native, kiểm thử, quy trình build & phát hành.
 - [skill/](skill/) — skill văn bản độc lập (chỉ Markdown) dành cho trợ lý AI khi soạn và rà văn bản tiếng Việt.
 

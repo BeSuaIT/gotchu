@@ -5,12 +5,15 @@
 #include "dialogs.h"
 #include "batch.h"
 #include "apa_assistant.h"
+#include "addin_update.h"
+#include "report.h"
 #include "localization.h"
 #include "log.h"
 #include "app_error.h"
 #include "../common/util.h"
 #include "../core/gotchu_core.h"
 #include "../core/presets.h"
+#include "../core/text_util.h"
 #include "../version.h"
 
 using namespace gotchu;
@@ -183,9 +186,41 @@ bool profileStandardId(const Profile& profile, StandardId& out)
     }
 }
 
-const wchar_t* kRulesUrl = L"https://github.com/BeSuaIT/gotchu/blob/main/docs/QUY-TAC.md";
-const wchar_t* kGuideUrl = L"https://github.com/BeSuaIT/gotchu/blob/main/docs/CAI-DAT.md";
-const wchar_t* kIssuesUrl = L"https://github.com/BeSuaIT/gotchu/issues";
+const wchar_t* standardToDocumentKey(StandardId standard)
+{
+    switch (standard)
+    {
+    case StandardId::Admin: return L"admin";
+    case StandardId::Apa: return L"apa";
+    case StandardId::Custom: return L"custom";
+    default: return L"general";
+    }
+}
+
+bool documentKeyToStandard(const std::wstring& key, StandardId& out)
+{
+    StandardChoice choice = parseStandardChoice(key);
+    switch (choice)
+    {
+    case StandardChoice::General: out = StandardId::General; return true;
+    case StandardChoice::Admin: out = StandardId::Admin; return true;
+    case StandardChoice::Apa: out = StandardId::Apa; return true;
+    case StandardChoice::Custom: out = StandardId::Custom; return true;
+    default: return false;
+    }
+}
+
+int standardToComboChoice(StandardId standard, int fallback = 0)
+{
+    switch (standard)
+    {
+    case StandardId::General: return 1;
+    case StandardId::Admin: return 2;
+    case StandardId::Apa: return 3;
+    case StandardId::Custom: return 4;
+    default: return fallback;
+    }
+}
 
 const wchar_t* const kCallbackNames[] = {
     L"OnRibbonLoaded",
@@ -200,9 +235,8 @@ const wchar_t* const kCallbackNames[] = {
 bool isLargeControl(const std::wstring& id)
 {
     static const wchar_t* const ids[] = {
-        L"btnHomeQuick", L"btnHomeSelection", L"btnHomeOptions",
         L"btnQuick", L"btnToggleSelection", L"btnToggleTrack", L"btnOptions", L"btnBatch", L"mnuPresets",
-        L"btnGeneral", L"btnAdmin", L"btnApa", L"btnApaAssistant", L"btnRules", L"btnGuide", L"btnIssues"
+        L"btnGeneral", L"btnAdmin", L"btnApa", L"btnApaAssistant", L"btnRules", L"btnGuide", L"btnIssues", L"btnUpdate"
     };
     for (const wchar_t* x : ids) if (id == x) return true;
     return false;
@@ -397,15 +431,25 @@ void runProfile(const Profile& profile, bool updateRuntime)
         DetectionResult detection;
         if (!profileStandardId(p, resolved))
         {
-            wd::WordSnapshot snapshot = wd::readSnapshot(g_app, useSelection, false, skip, p.fixHeadersFooters);
-            detection = detect(snapshot.processableText);
-            resolved = detection.standard;
-            autoDetect = true;
+            // Ưu tiên chuẩn đã ghi nhớ trong tài liệu (document variable) để không nhận diện lệch.
+            StandardId saved = StandardId::General;
+            if (!documentKeyToStandard(wd::readDocumentStandard(g_app), saved))
+            {
+                wd::WordSnapshot snapshot = wd::readSnapshot(g_app, useSelection, false, skip, p.fixHeadersFooters);
+                detection = detect(snapshot.processableText);
+                resolved = detection.standard;
+                autoDetect = true;
+            }
+            else
+            {
+                resolved = saved;
+            }
         }
         bool layout = p.applyLayout && standardHasLayout(resolved);
         if (!p.fixText && !layout) throw AppError(loc::t(L"err.no_action"));
         wd::ApplySummary summary = wd::apply(g_app, useSelection, resolved, p.fixText, layout, g_trackChanges, skip, g_protectedTerms,
-                                             p.rules, p.fixHeadersFooters, p.custom);
+                                             p.rules, p.fixHeadersFooters, p.custom, p.addPageNumberWhenHeaderNotEmpty);
+        wd::writeDocumentStandard(g_app, standardToDocumentKey(resolved));
         showResult(owner, resolved, autoDetect, autoDetect ? &detection : nullptr, summary, useSelection);
     }
     catch (const AppError& ex) { showErrorBox(owner, ex.wideMessage); }
@@ -427,7 +471,9 @@ void runPreset(StandardId standard)
         bool useSelection = g_useSelection;
         bool layout = standardHasLayout(standard);
         wd::ApplySummary summary = wd::apply(g_app, useSelection, standard, true, layout, g_trackChanges, currentSkipOptions(), g_protectedTerms,
-                                             g_currentProfile.rules, g_currentProfile.fixHeadersFooters);
+                                             g_currentProfile.rules, g_currentProfile.fixHeadersFooters, g_currentProfile.custom,
+                                             g_currentProfile.addPageNumberWhenHeaderNotEmpty);
+        wd::writeDocumentStandard(g_app, standardToDocumentKey(standard));
         showResult(owner, standard, false, nullptr, summary, useSelection);
     }
     catch (const AppError& ex) { showErrorBox(owner, ex.wideMessage); }
@@ -446,9 +492,24 @@ void showOptions()
     OptionsDialogData data;
     data.app = g_app;
     data.initialStandardChoice = (int)g_currentProfile.standard;
+    if (g_currentProfile.standard == StandardChoice::Auto)
+    {
+        StandardId saved = StandardId::General;
+        if (documentKeyToStandard(wd::readDocumentStandard(g_app), saved))
+            data.initialStandardChoice = standardToComboChoice(saved, 0);
+    }
     data.initialFixText = g_currentProfile.fixText;
     data.initialApplyLayout = g_currentProfile.applyLayout;
     data.initialFixHeadersFooters = g_currentProfile.fixHeadersFooters;
+    data.initialAddPageNumber = g_currentProfile.addPageNumberWhenHeaderNotEmpty;
+    {
+        // Hiển thị ngôn ngữ đang chờ áp dụng trong registry (nếu có), để mở lại hộp thoại
+        // trước khi khởi động lại Word không vô tình ghi đè lựa chọn vừa đổi.
+        data.initialLanguage = loc::g_lang;
+        bool langFound = false;
+        std::wstring langReg = toLower(trim(util::getRegString(HKEY_CURRENT_USER, kSettingsPath, L"Language", 0, &langFound)));
+        if (langFound && (langReg == L"vi" || langReg == L"en")) data.initialLanguage = langReg;
+    }
     data.initialRules = g_currentProfile.rules;
     data.initialSelection = g_useSelection;
     data.initialTrackChanges = g_trackChanges;
@@ -458,6 +519,15 @@ void showOptions()
     data.initialCustomLayout = g_currentProfile.custom;
     data.presetStore = g_presetStore;
     showOptionsDialog(g_hInst, owner, data);
+
+    // Đổi ngôn ngữ giao diện: ghi registry Language, áp dụng sau khi đóng và mở lại Word.
+    if (data.selectedLanguage == L"vi" || data.selectedLanguage == L"en")
+    {
+        bool found = false;
+        std::wstring current = util::getRegString(HKEY_CURRENT_USER, kSettingsPath, L"Language", 0, &found);
+        if (!found || toLower(trim(current)) != data.selectedLanguage)
+            util::setRegString(HKEY_CURRENT_USER, kSettingsPath, L"Language", data.selectedLanguage);
+    }
 
     // Từ điển bảo vệ được lưu ngay khi đóng hộp thoại (kể cả Đóng/Hủy).
     std::vector<std::wstring> newTerms = parseProtectedTerms(data.protectedText);
@@ -515,6 +585,7 @@ void showOptions()
     applied.skipYellow = data.skipYellow;
     applied.skipBookmark = data.skipBookmark;
     applied.fixHeadersFooters = data.fixHeadersFooters;
+    applied.addPageNumberWhenHeaderNotEmpty = data.addPageNumberWhenHeaderNotEmpty;
     applied.rules = data.rules;
     applied.custom = data.customLayout;
     applyRuntimeProfile(applied);
@@ -530,7 +601,8 @@ void showOptions()
     {
         wd::ApplySummary summary = wd::apply(g_app, data.useSelection, data.resolvedStandard, data.applyTextRules, data.applyLayoutRules,
                                              data.trackChanges, currentSkipOptions(), g_protectedTerms, data.rules, data.fixHeadersFooters,
-                                             data.customLayout);
+                                             data.customLayout, data.addPageNumberWhenHeaderNotEmpty);
+        wd::writeDocumentStandard(g_app, standardToDocumentKey(data.resolvedStandard));
         showResult(applyOwner, data.resolvedStandard, data.autoDetected, data.hasDetection ? &data.detection : nullptr, summary, data.useSelection);
     }
     catch (const AppError& ex) { showErrorBox(applyOwner, ex.wideMessage); }
@@ -569,6 +641,58 @@ void openUrl(const wchar_t* url)
         DWORD err = GetLastError();
         showErrorBox(owner, loc::f(L"err.browser_open", { util::win32ErrorText(err) }));
     }
+}
+
+// Mở tài liệu PDF nhúng sẵn trong DLL (không cần mạng, người dùng không sửa như văn bản Word).
+// Ghi ra %LOCALAPPDATA%\Gotchu\docs\<tên>.pdf (chỉ ghi lại khi nội dung thay đổi) rồi mở bằng trình xem PDF mặc định.
+void openEmbeddedPdf(int resourceId, const wchar_t* fileName)
+{
+    HWND owner = wd::ownerWindow(g_app);
+    std::vector<unsigned char> bytes;
+    if (!loadResourceBytes(resourceId, bytes) || bytes.empty())
+    {
+        showErrorBox(owner, loc::f(L"docs.open_failed", { loc::t(L"err.pdf_resource_missing") }));
+        return;
+    }
+    std::wstring baseDir = util::pathJoin(util::getLocalAppData(), L"Gotchu");
+    std::wstring docsDir = util::pathJoin(baseDir, L"docs");
+    if (!util::ensureDir(docsDir))
+    {
+        showErrorBox(owner, loc::f(L"docs.write_failed", { util::win32ErrorText(GetLastError()) }));
+        return;
+    }
+    std::wstring path = util::pathJoin(docsDir, fileName);
+    std::vector<unsigned char> existing;
+    bool same = util::readFileBytes(path, existing) && existing == bytes;
+    if (!same && !util::writeFileBytes(path, bytes.data(), bytes.size()))
+    {
+        showErrorBox(owner, loc::f(L"docs.write_failed", { util::win32ErrorText(GetLastError()) + L"\r\n" + path }));
+        return;
+    }
+    HINSTANCE result = ShellExecuteW(nullptr, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if ((INT_PTR)result <= 32)
+    {
+        showErrorBox(owner, loc::f(L"docs.open_failed", { util::win32ErrorText(GetLastError()) + L"\r\n" + path }));
+    }
+}
+
+void showUpdateDialogFromRibbon()
+{
+    HWND owner = wd::ownerWindow(g_app);
+    bool current = addin_update::autoCheckEnabled();
+    bool selected = current;
+    addin_update::showUpdateDialog(g_hInst, owner, current, selected);
+    if (selected != current)
+    {
+        addin_update::setAutoCheckEnabled(selected);
+        if (selected) addin_update::startAutoCheck();
+    }
+}
+
+void showReportFromRibbon()
+{
+    HWND owner = wd::ownerWindow(g_app);
+    showReportDialog(g_hInst, owner, g_app);
 }
 
 std::wstring xmlEscape(const std::wstring& s)
@@ -613,17 +737,18 @@ std::wstring buildPresetMenuXml()
 
 void executeAction(const std::wstring& id)
 {
-    if (id == L"btnQuick" || id == L"btnHomeQuick") runQuick();
+    if (id == L"btnQuick") runQuick();
     else if (id == L"btnGeneral") runPreset(StandardId::General);
     else if (id == L"btnAdmin") runPreset(StandardId::Admin);
     else if (id == L"btnApa") runPreset(StandardId::Apa);
-    else if (id == L"btnOptions" || id == L"btnHomeOptions") showOptions();
+    else if (id == L"btnOptions") showOptions();
     else if (id == L"btnBatch") showBatch();
     else if (id == L"btnApaAssistant") showApaAssistant();
-    else if (id == L"btnToggleSelection" || id == L"btnHomeSelection") toggleSelection();
-    else if (id == L"btnRules") openUrl(kRulesUrl);
-    else if (id == L"btnGuide") openUrl(kGuideUrl);
-    else if (id == L"btnIssues") openUrl(kIssuesUrl);
+    else if (id == L"btnToggleSelection") toggleSelection();
+    else if (id == L"btnRules") openEmbeddedPdf(IDR_PDF_RULES, L"quy-tac.pdf");
+    else if (id == L"btnGuide") openEmbeddedPdf(IDR_PDF_GUIDE, L"huong-dan-su-dung.pdf");
+    else if (id == L"btnIssues") showReportFromRibbon();
+    else if (id == L"btnUpdate") showUpdateDialogFromRibbon();
     else if (id == L"preset_manage") showOptions();
     else if (id == L"preset_default")
     {
@@ -855,6 +980,7 @@ public:
     {
         (void)custom;
         logx::info(L"OnStartupComplete");
+        addin_update::startAutoCheck();
         return S_OK;
     }
     HRESULT __stdcall OnBeginShutdown(SAFEARRAY** custom) override { (void)custom; return S_OK; }

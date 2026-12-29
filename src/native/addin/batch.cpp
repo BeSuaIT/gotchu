@@ -90,6 +90,7 @@ struct BatchSettings
     RuleOptions rules;
     CustomLayout customLayout; // dùng khi chọn Thể thức riêng (theo thiết lập hiện tại)
     bool overwrite = false;
+    bool addPageNumber = false; // theo tùy chọn chèn thêm số trang của thiết lập hiện tại
 };
 
 struct BatchFileResult
@@ -378,6 +379,29 @@ IDispatch* requireObj(const disp::Var& holder)
     return o;
 }
 
+const wchar_t* standardDocumentKey(StandardId standard)
+{
+    switch (standard)
+    {
+    case StandardId::Admin: return L"admin";
+    case StandardId::Apa: return L"apa";
+    case StandardId::Custom: return L"custom";
+    default: return L"general";
+    }
+}
+
+bool documentStandardKey(const std::wstring& key, StandardId& out)
+{
+    switch (parseStandardChoice(key))
+    {
+    case StandardChoice::General: out = StandardId::General; return true;
+    case StandardChoice::Admin: out = StandardId::Admin; return true;
+    case StandardChoice::Apa: out = StandardId::Apa; return true;
+    case StandardChoice::Custom: out = StandardId::Custom; return true;
+    default: return false;
+    }
+}
+
 std::wstring copyPathFor(const std::wstring& src)
 {
     size_t slash = src.find_last_of(L"\\/");
@@ -474,9 +498,17 @@ BatchFileResult processOneFile(IDispatch* app, const std::wstring& path, const B
         StandardId resolved = StandardId::General;
         if (s.standard == StandardChoice::Auto)
         {
-            wd::WordSnapshot snap = wd::readSnapshot(app, false, false, skip, s.fixHeaders);
-            DetectionResult det = detect(snap.processableText);
-            resolved = det.standard;
+            StandardId saved = StandardId::General;
+            if (documentStandardKey(wd::readDocumentStandard(app), saved))
+            {
+                resolved = saved;
+            }
+            else
+            {
+                wd::WordSnapshot snap = wd::readSnapshot(app, false, false, skip, s.fixHeaders);
+                DetectionResult det = detect(snap.processableText);
+                resolved = det.standard;
+            }
         }
         else if (s.standard == StandardChoice::Admin)
         {
@@ -494,7 +526,8 @@ BatchFileResult processOneFile(IDispatch* app, const std::wstring& path, const B
         if (!s.fixText && !wantsLayout) throw AppError(loc::t(L"batch.err_no_action_file"));
 
         wd::ApplySummary summary = wd::apply(app, false, resolved, s.fixText, wantsLayout, false, skip, terms, s.rules, s.fixHeaders,
-                                             s.standard == StandardChoice::Custom ? s.customLayout : CustomLayout());
+                                             s.standard == StandardChoice::Custom ? s.customLayout : CustomLayout(), s.addPageNumber);
+        wd::writeDocumentStandard(app, standardDocumentKey(resolved));
         res.changes = summary.replacements;
         res.changed = summary.wroteChanges;
         res.layoutApplied = wantsLayout && summary.layoutApplied;
@@ -560,6 +593,7 @@ void runBatch(HWND dlg, BatchState* st)
     }
     BatchSettings s = readSettings(dlg);
     s.customLayout = st->initial.custom;
+    s.addPageNumber = st->initial.addPageNumberWhenHeaderNotEmpty;
     if (s.overwrite)
     {
         std::wstring question = loc::f(L"batch.confirm_overwrite", { std::to_wstring(st->files.size()) });

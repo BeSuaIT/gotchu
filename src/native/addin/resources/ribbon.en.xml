@@ -2,24 +2,11 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="OnRibbonLoaded" loadImage="LoadImage">
   <ribbon>
     <tabs>
-      <tab idMso="TabHome">
-        <group id="GotchuHomeGroup" label="Gọt Chữ">
-          <button id="btnHomeQuick" label="Quick normalize" size="large" image="icon-32.png" onAction="OnAction"
-                  screentip="Quick normalize (auto-detect)"
-                  supertip="Auto-detects the standard (General rules / Decree 30 administrative / APA 7), fixes characters and punctuation, and applies suitable formatting to the whole document (or the selection if &quot;Selection only&quot; is on)."/>
-          <toggleButton id="btnHomeSelection" label="Selection only" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
-                        screentip="Apply to the selection only"
-                        supertip="On: normalize only the selected paragraphs. Off: normalize the whole document."/>
-          <button id="btnHomeOptions" label="Options…" size="large" image="icon-32.png" onAction="OnAction"
-                  screentip="Options &amp; Preview"
-                  supertip="Choose standard, scope and rules, and preview the result before normalizing."/>
-        </group>
-      </tab>
       <tab id="tabGotchu" label="Gọt Chữ" insertAfterMso="TabHome">
         <group id="grpQuick" label="Quick normalize">
           <button id="btnQuick" label="Quick normalize" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Quick normalize (auto-detect)"
-                  supertip="Auto-detects the standard, then fixes characters and punctuation and applies suitable formatting. Whole document or selection depending on &quot;Selection only&quot;."/>
+                  supertip="Auto-detects the standard, then fixes characters and punctuation and applies suitable formatting. Whole document or selection depending on &quot;Selection only&quot;. If this document already remembers a standard, Quick normalize uses it."/>
           <toggleButton id="btnToggleSelection" label="Selection only" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Apply to the selection only"
                         supertip="On: normalize only the selected paragraphs. Off: normalize the whole document."/>
@@ -28,7 +15,7 @@
                         supertip="On: every Gọt Chữ change (text and formatting) is recorded as a revision for you to Accept/Reject on the Review tab; Word's Track Changes state is restored afterwards. Off (default): edit directly as usual."/>
           <button id="btnOptions" label="Options &amp; Preview…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Options &amp; Preview"
-                  supertip="Choose standard, scope and rules; preview the normalized text and the formatting blocks that will be applied."/>
+                  supertip="Choose standard, scope and rules; preview the normalized text and expected formatting; switch language; export/import settings &amp; presets."/>
           <button id="btnBatch" label="Batch normalize…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Batch normalize .docx files"
                   supertip="Pick multiple .docx files or a folder, choose a standard, then normalize and save copies (-gotchu suffix) or overwrite with confirmation; see a per-file report."/>
@@ -55,13 +42,16 @@
         <group id="grpHelp" label="Help">
           <button id="btnRules" label="Rules &amp; limits" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Rules &amp; limits"
-                  supertip="Open the detailed rules document on GitHub (docs/QUY-TAC.md, in Vietnamese)."/>
-          <button id="btnGuide" label="Install guide" size="large" image="icon-32.png" onAction="OnAction"
-                  screentip="Installation &amp; usage guide"
-                  supertip="Open the installation and troubleshooting guide on GitHub (docs/CAI-DAT.md, in Vietnamese)."/>
-          <button id="btnIssues" label="Report an issue" size="large" image="icon-32.png" onAction="OnAction"
+                  supertip="Open the Rules &amp; limits document (PDF embedded in the add-in, no network required; Vietnamese)."/>
+          <button id="btnGuide" label="User guide" size="large" image="icon-32.png" onAction="OnAction"
+                  screentip="Full user guide"
+                  supertip="Open the full User guide for every feature (PDF embedded in the add-in, no network required; Vietnamese)."/>
+          <button id="btnUpdate" label="Check for updates…" size="large" image="icon-32.png" onAction="OnAction"
+                  screentip="Check for updates"
+                  supertip="Turn automatic update checks on/off when Word starts, or open the GitHub Releases page to check manually."/>
+          <button id="btnIssues" label="Report an issue…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Report an issue / request a feature"
-                  supertip="Open the project Issues page on GitHub. Never post personal or sensitive information."/>
+                  supertip="Open the report form (email, issue title, details, image attachment) and send it to GitHub Issues. Nothing is sent until you submit on GitHub."/>
         </group>
       </tab>
     </tabs>

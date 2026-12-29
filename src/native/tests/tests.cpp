@@ -847,6 +847,31 @@ int main()
         True(parseToneStyle(L"khác") == ToneStyle::Keep, L"parseToneStyle unknown");
     });
 
+    Test(L"Preset — tùy chọn chèn thêm số trang khi đầu/chân trang đã có nội dung", [] {
+        True(!factoryProfile().addPageNumberWhenHeaderNotEmpty, L"add page number option default off");
+        PresetStore store;
+        store.defaultProfile.addPageNumberWhenHeaderNotEmpty = true;
+        Preset p;
+        p.name = L"Giữ đầu trang";
+        p.profile.addPageNumberWhenHeaderNotEmpty = true;
+        p.profile.addPageNumberWhenHeaderNotEmpty = true;
+        store.presets.push_back(p);
+        std::wstring text = serializePresetStore(store);
+        True(text.find(L"addPageNumberWhenHeaderNotEmpty=1") != std::wstring::npos, L"serialize add page number option");
+        PresetStore back = parsePresetStore(text);
+        True(back.defaultProfile.addPageNumberWhenHeaderNotEmpty, L"default add page number roundtrip");
+        True(back.presets.size() == 1 && back.presets[0].profile.addPageNumberWhenHeaderNotEmpty, L"preset add page number roundtrip");
+        True(back.defaultProfile == store.defaultProfile, L"profile equality includes add page number option");
+        PresetStore legacy = parsePresetStore(L"[default]\r\nheadersFooters=1\r\n");
+        True(!legacy.defaultProfile.addPageNumberWhenHeaderNotEmpty, L"legacy add page number off");
+        PresetStore parsed = parsePresetStore(L"[default]\r\naddPageNumberWhenHeaderNotEmpty=yes\r\n");
+        True(parsed.defaultProfile.addPageNumberWhenHeaderNotEmpty, L"parse add page number bool");
+        Profile a = factoryProfile();
+        Profile b = factoryProfile();
+        b.addPageNumberWhenHeaderNotEmpty = true;
+        True(a != b, L"profile inequality detects add page number option");
+    });
+
     Test(L"Thể thức riêng — preset roundtrip, chuẩn custom & tương thích presets.txt cũ", [] {
         True(standardChoiceKey(StandardChoice::Custom) == std::wstring(L"custom"), L"key custom");
         True(parseStandardChoice(L"CUSTOM") == StandardChoice::Custom, L"parse custom upper");

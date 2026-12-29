@@ -2,24 +2,11 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="OnRibbonLoaded" loadImage="LoadImage">
   <ribbon>
     <tabs>
-      <tab idMso="TabHome">
-        <group id="GotchuHomeGroup" label="Gọt Chữ">
-          <button id="btnHomeQuick" label="Gọt nhanh" size="large" image="icon-32.png" onAction="OnAction"
-                  screentip="Gọt nhanh (tự động nhận diện)"
-                  supertip="Tự nhận diện chuẩn (Quy định chung / Hành chính NĐ 30 / APA 7), sửa ký tự, dấu câu và áp dụng thể thức phù hợp cho toàn bộ tài liệu (hoặc vùng chọn nếu bật &quot;Chỉ vùng chọn&quot;)."/>
-          <toggleButton id="btnHomeSelection" label="Chỉ vùng chọn" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
-                        screentip="Chỉ áp dụng cho vùng chọn"
-                        supertip="Bật: các nút Gọt chỉ xử lý vùng đang bôi đen. Tắt: xử lý toàn bộ tài liệu."/>
-          <button id="btnHomeOptions" label="Tùy chọn…" size="large" image="icon-32.png" onAction="OnAction"
-                  screentip="Tùy chọn &amp; Xem trước"
-                  supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng và xem trước kết quả trước khi Gọt."/>
-        </group>
-      </tab>
       <tab id="tabGotchu" label="Gọt Chữ" insertAfterMso="TabHome">
         <group id="grpQuick" label="Gọt nhanh">
           <button id="btnQuick" label="Gọt nhanh" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Gọt nhanh (tự động nhận diện)"
-                  supertip="Tự nhận diện chuẩn rồi sửa ký tự, dấu câu và áp dụng thể thức phù hợp. Toàn bộ tài liệu hoặc vùng chọn tùy nút &quot;Chỉ vùng chọn&quot;."/>
+                  supertip="Tự nhận diện chuẩn rồi sửa ký tự, dấu câu và áp dụng thể thức phù hợp. Toàn bộ tài liệu hoặc vùng chọn tùy nút &quot;Chỉ vùng chọn&quot;. Nếu tài liệu đã ghi nhớ chuẩn, Gọt nhanh dùng chuẩn đã ghi nhớ."/>
           <toggleButton id="btnToggleSelection" label="Chỉ vùng chọn" size="large" image="icon-32.png" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Chỉ áp dụng cho vùng chọn"
                         supertip="Bật: các nút Gọt chỉ xử lý vùng đang bôi đen. Tắt: xử lý toàn bộ tài liệu."/>
@@ -28,7 +15,7 @@
                         supertip="Bật: mọi thay đổi của Gọt Chữ (ký tự và định dạng) được ghi thành revision để bạn duyệt Accept/Reject trong thẻ Review; trạng thái Track Changes của Word được khôi phục như cũ sau khi Gọt. Tắt (mặc định): sửa trực tiếp như bình thường."/>
           <button id="btnOptions" label="Tùy chọn &amp; Xem trước…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Tùy chọn &amp; Xem trước"
-                  supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được."/>
+                  supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được; đổi ngôn ngữ, xuất/nhập thiết lập &amp; preset."/>
           <button id="btnBatch" label="Gọt hàng loạt…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Gọt hàng loạt tệp .docx"
                   supertip="Chọn nhiều tệp .docx hoặc cả thư mục, chọn chuẩn rồi Gọt và lưu bản sao (hậu tố -gotchu) hoặc ghi đè có xác nhận; xem báo cáo từng tệp."/>
@@ -55,13 +42,16 @@
         <group id="grpHelp" label="Thông tin">
           <button id="btnRules" label="Quy tắc &amp; giới hạn" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Quy tắc &amp; giới hạn"
-                  supertip="Mở tài liệu quy tắc chi tiết trên GitHub (docs/QUY-TAC.md)."/>
-          <button id="btnGuide" label="Hướng dẫn cài đặt" size="large" image="icon-32.png" onAction="OnAction"
-                  screentip="Hướng dẫn cài đặt &amp; sử dụng"
-                  supertip="Mở hướng dẫn cài đặt, xử lý sự cố trên GitHub (docs/CAI-DAT.md)."/>
-          <button id="btnIssues" label="Báo lỗi" size="large" image="icon-32.png" onAction="OnAction"
+                  supertip="Mở tài liệu Quy tắc &amp; giới hạn (PDF nhúng sẵn trong add-in, không cần mạng)."/>
+          <button id="btnGuide" label="Hướng dẫn sử dụng" size="large" image="icon-32.png" onAction="OnAction"
+                  screentip="Hướng dẫn sử dụng đầy đủ"
+                  supertip="Mở Hướng dẫn sử dụng đầy đủ các tính năng (PDF nhúng sẵn trong add-in, không cần mạng)."/>
+          <button id="btnUpdate" label="Kiểm tra cập nhật…" size="large" image="icon-32.png" onAction="OnAction"
+                  screentip="Kiểm tra cập nhật"
+                  supertip="Bật/tắt tự động kiểm tra cập nhật khi mở Word hoặc mở trang Releases trên GitHub để kiểm tra thủ công."/>
+          <button id="btnIssues" label="Báo lỗi / đề xuất…" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Báo lỗi / đề xuất"
-                  supertip="Mở trang Issues của dự án trên GitHub. Đừng đăng thông tin cá nhân hoặc văn bản nhạy cảm."/>
+                  supertip="Mở biểu mẫu báo lỗi/đề xuất (email, tên issue, chi tiết, ảnh đính kèm) rồi chuyển tới GitHub Issues. Không gửi dữ liệu khi bạn chưa bấm gửi trên GitHub."/>
         </group>
       </tab>
     </tabs>

@@ -93,6 +93,12 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
                    bool trackChanges = false, const SkipOptions& skip = SkipOptions(),
                    const std::vector<std::wstring>& protectedTerms = {},
                    const RuleOptions& rules = RuleOptions(), bool fixHeadersFooters = false,
-                   const CustomLayout& customLayout = CustomLayout());
+                   const CustomLayout& customLayout = CustomLayout(),
+                   bool addPageNumberWhenHeaderNotEmpty = false);
+
+// Ghi nhớ chuẩn theo từng tài liệu bằng document variable "GotchuStandard"
+// (giá trị: general | admin | apa | custom; rỗng = chưa lưu / đã xóa).
+std::wstring readDocumentStandard(IDispatch* app);
+void writeDocumentStandard(IDispatch* app, const std::wstring& key);
 
 } // namespace wd

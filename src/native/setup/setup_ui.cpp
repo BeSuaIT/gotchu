@@ -23,6 +23,8 @@
 
 namespace {
 
+std::wstring g_cmdLanguage; // /lang=vi|en (dùng cho cả GUI lẫn /silent)
+
 #define WM_APP_START_CHECK (WM_APP + 1)
 #define WM_APP_CHECK_DONE (WM_APP + 2)
 #define WM_APP_PROGRESS_UPDATE (WM_APP + 3)
@@ -420,9 +422,10 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         st->footerTop = 640 - 96;
         st->initGfx();
 
-        // Ngôn ngữ ban đầu: theo bản đã cài (nếu có), nếu chưa thì theo ngôn ngữ Windows.
+        // Ngôn ngữ ban đầu: ưu tiên /lang=…; nếu không có thì theo bản đã cài, rồi theo ngôn ngữ Windows.
         install::InstalledInfo initial = install::installedInfo();
-        std::wstring lang = initial.language;
+        std::wstring lang = g_cmdLanguage;
+        if (lang != L"vi" && lang != L"en") lang = initial.language;
         if (lang != L"vi" && lang != L"en")
         {
             LANGID uiLang = GetUserDefaultUILanguage();
@@ -583,11 +586,100 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return FALSE;
 }
 
+struct CommandLineOptions
+{
+    bool silent = false;
+    bool uninstall = false;
+    bool help = false;
+    bool bad = false;
+    std::wstring lang;
+};
+
+CommandLineOptions parseCommandLine()
+{
+    CommandLineOptions opt;
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv) return opt;
+    for (int i = 1; i < argc; i++)
+    {
+        std::wstring arg = argv[i] ? argv[i] : L"";
+        std::wstring lower = arg;
+        for (wchar_t& c : lower) if (c >= L'A' && c <= L'Z') c = (wchar_t)(c - L'A' + L'a');
+        if (lower == L"/silent" || lower == L"-silent" || lower == L"--silent" || lower == L"/s" || lower == L"-s")
+        {
+            opt.silent = true;
+        }
+        else if (lower == L"/uninstall" || lower == L"-uninstall" || lower == L"--uninstall" || lower == L"/u" || lower == L"-u")
+        {
+            opt.uninstall = true;
+        }
+        else if (lower == L"/help" || lower == L"-help" || lower == L"--help" || lower == L"/?" || lower == L"-h")
+        {
+            opt.help = true;
+        }
+        else if (lower.compare(0, 6, L"/lang=") == 0 || lower.compare(0, 6, L"-lang=") == 0 ||
+                 lower.compare(0, 7, L"--lang=") == 0)
+        {
+            size_t eq = lower.find(L'=');
+            std::wstring value = lower.substr(eq + 1);
+            if (value == L"vi" || value == L"en") opt.lang = value;
+            else opt.bad = true;
+        }
+        else if ((lower == L"/lang" || lower == L"-lang" || lower == L"--lang") && i + 1 < argc)
+        {
+            std::wstring value = argv[++i] ? argv[i] : L"";
+            for (wchar_t& c : value) if (c >= L'A' && c <= L'Z') c = (wchar_t)(c - L'A' + L'a');
+            if (value == L"vi" || value == L"en") opt.lang = value;
+            else opt.bad = true;
+        }
+        else
+        {
+            opt.bad = true;
+        }
+    }
+    LocalFree(argv);
+    return opt;
+}
+
+std::wstring silentLanguage(const CommandLineOptions& opt)
+{
+    if (opt.lang == L"vi" || opt.lang == L"en") return opt.lang;
+    install::InstalledInfo info = install::installedInfo();
+    if (info.language == L"vi" || info.language == L"en") return info.language;
+    LANGID uiLang = GetUserDefaultUILanguage();
+    return ((uiLang & 0x3FF) == 0x2A) ? L"vi" : L"en";
+}
+
+// Chế độ /silent: không hiện giao diện, không kiểm tra cập nhật.
+// Mã thoát: 0 thành công; 1 lỗi cài/gỡ; 2 Microsoft Word đang mở; 3 tham số không hợp lệ.
+int runSilent(const CommandLineOptions& opt)
+{
+    if (opt.bad || opt.help) return 3;
+    std::wstring lang = silentLanguage(opt);
+    setup_loc::g_lang = lang;
+    if (install::isWordRunning()) return 2;
+    try
+    {
+        if (opt.uninstall) install::uninstall();
+        else install::install(lang);
+        return 0;
+    }
+    catch (...)
+    {
+        return 1;
+    }
+}
+
 } // namespace
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR, int)
 {
     if (updater::handleApplyUpdateArgs()) return 0;
+
+    CommandLineOptions opt = parseCommandLine();
+    g_cmdLanguage = opt.lang;
+    if (opt.silent) return runSilent(opt);
 
     INITCOMMONCONTROLSEX icc;
     icc.dwSize = sizeof(icc);

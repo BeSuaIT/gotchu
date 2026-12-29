@@ -15,7 +15,7 @@
 
 [Tiếng Việt](README.md) · English
 
-[**Download & install**](#installation) · [How to use](#how-to-use) · [Rules & limits](docs/QUY-TAC.md) · [Full guide (Vietnamese)](docs/CAI-DAT.md) · [Report an issue](https://github.com/BeSuaIT/gotchu/issues)
+[**Download & install**](#installation) · [How to use](#how-to-use) · [User guide (Vietnamese)](docs/HUONG-DAN-SU-DUNG.md) · [Rules & limits](docs/QUY-TAC.md) · [Install & troubleshooting](docs/CAI-DAT.md) · [Report an issue](https://github.com/BeSuaIT/gotchu/issues)
 
 </div>
 
@@ -37,9 +37,11 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 - **Batch normalize a whole folder** — the **Batch normalize…** button on the *Gọt Chữ* tab lets you pick many `.docx` files or a folder (optionally including subfolders), choose a standard/rules, then normalize and save copies next to the originals (`-gotchu` suffix) or overwrite with confirmation; get a per-file report of success / unchanged / errors.
 - **Custom layout for your school or agency** — beyond Decree 30 and APA 7, define your own **paper size** (A4/A5/Letter/Legal or custom cm, including landscape), **margins**, **font & size**, **line spacing**, **first-line indent** (including hanging indent), **alignment**, **paragraph spacing**, **page-number position** (header/footer left/centre/right or none) and **hide the page number on the first page** in the **Custom layout** tab; save as many presets as you like (“University X”, “Agency Y”…) for **Quick normalize**, **Apply preset** and **Batch normalize**. Already-centred paragraphs stay centred; table/skipped paragraphs are left unformatted.
 - **APA 7 assistant** — three helpers for an APA 7 paper right in Word: **build a title page** from a template (title, author, affiliation, course, instructor, date); **suggest heading lines** so you can pick a level and assign **Heading 1–5** per APA (Times New Roman 12, black, double-spaced; level 1 centred bold, level 2 flush left bold, level 3 flush left bold italic, levels 4/5 indented 1.27 cm and ending with a period); and **check the reference list** (ABC order ignoring Vietnamese diacritics, match in-text citations ↔ reference list to warn about missing entries, year mismatches and uncited entries — **report only, never edits content**, with a Copy report button).
+- **One “Gọt Chữ” tab only (3.0.0)** — removed the three Home-tab buttons and gathered everything on one ribbon tab; switch **Vietnamese/English** in Options (applies after reopening Word); **export/import settings & presets** as a `.gotchu` file; **remember the standard per document** via a document variable so later Quick normalize runs do not mis-detect; optional **Add page number (keep existing content)** for headers/footers that already have content.
+- **Offline docs, update check & issue report inside the add-in (3.0.0)** — **Rules & limits** and **User guide** are **PDFs embedded in the add-in** (no network, not directly editable like Word); **Check for updates…** offers automatic checks on Word startup (at most once every 24 hours) and opening the Releases page manually; **Report an issue…** collects email, issue title, details and an image, opens the GitHub new-issue page prefilled (the image is copied to the clipboard for `Ctrl+V`); the installer supports **`/silent /lang=vi`** and **`/uninstall /silent`** for lab deployment.
 - **One `Ctrl+Z` to undo** — each run is grouped into a single undo step (Word 2010 and later; Word 2007 does not have Word's UndoRecord feature).
 - **Lightweight, nothing else to install** — native C++, no .NET Framework or Visual C++ Runtime; runs on Word 2007–365 (both 32-bit and 64-bit) and Windows 7 or later.
-- **Completely private** — everything runs on your PC; no document is sent anywhere, no data collection.
+- **Private by design** — all document processing runs on your PC; the add-in never sends document content anywhere. When automatic update checks are on, it only reads the latest release metadata from `api.github.com` (at most once every 24 hours). The report dialog only opens a prefilled GitHub page; data is sent only when you click **Submit new issue** on GitHub.
 
 | Standard | Best for | What Gọt Chữ does |
 | --- | --- | --- |
@@ -99,6 +101,14 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 | :---: | :---: |
 | <img src="docs/screenshots/preset-menu.png" width="520" alt="Apply preset menu on the Gọt Chữ tab"> | <img src="docs/screenshots/options-presets.png" width="360" alt="Preset bar, coloured preview tab and protected terms in Options & Preview"> |
 
+| **3.0.0** — Options & Preview (language, export/import, add page number) | **Check for updates** — automatic & manual |
+| :---: | :---: |
+| <img src="docs/screenshots/options-30.png" width="520" alt="Options &amp; Preview 3.0.0 with language selector, Export/Import settings buttons and Add page number (keep existing content) option"> | <img src="docs/screenshots/update-check.png" width="360" alt="Check for updates dialog with automatic check on Word startup and Open Releases page button"> |
+
+| **3.0.0** — Report an issue to GitHub (email, issue title, details, image) |
+| :---: |
+| <img src="docs/screenshots/report-form.png" width="420" alt="Report an issue dialog with email, issue title, details and image attachment fields"> |
+
 | Installer (Vietnamese) | Installer (English) |
 | :---: | :---: |
 | <img src="docs/screenshots/setup-vi.png" width="300" alt="Gọt Chữ installer — Vietnamese"> | <img src="docs/screenshots/setup-en.png" width="300" alt="Gọt Chữ installer — English"> |
@@ -111,10 +121,19 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 - **No .NET Framework, no Visual C++ Runtime, no Administrator rights needed.** Both the installer and the add-in are native.
 - Word on the web and Word for Mac are not supported.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.9.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-2.9.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
-3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word.
-4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-3.0.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-3.0.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word (you can change it later in Options).
+4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go; every tool is on a **single “Gọt Chữ” ribbon tab** (the old Home-tab group has been removed in 3.0.0).
+
+**Silent install / lab deployment** (still HKCU only, no Administrator; no UI, no automatic update check):
+
+```powershell
+Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # or /lang=en
+Start-Process .\Gotchu-Setup-3.0.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+```
+
+Exit codes: `0` success, `1` install/uninstall error, `2` Microsoft Word is running, `3` invalid arguments.
 
 > The same installer works for **both old and new Windows/Word** — there is no separate build for Windows 7/Word 2007 versus Windows 11/Word 365.
 >
@@ -122,27 +141,24 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 
 ## How to use
 
-After installation, Gọt Chữ appears in two places in Word:
-
-- **Home tab → “Gọt Chữ” group**: `Quick normalize`, `Selection only`, `Options…`
-
-  ![Gọt Chữ group on the Home tab](docs/screenshots/ribbon-home-en.png)
-
-- **Dedicated “Gọt Chữ” ribbon tab** (see the screenshot above):
+After installation, every Gọt Chữ tool lives on a **single “Gọt Chữ” ribbon tab** (3.0.0 removed the Home-tab group; see the screenshot above):
 
 | Button | What it does |
 | --- | --- |
 | **Quick normalize** | Detects the right standard, then fixes characters, punctuation and layout (for Administrative or APA 7). |
 | **Selection only** | Toggle. On: only paragraphs touched by your selection are processed. Off: the whole document. |
 | **Track changes** | Toggle (on the **Gọt Chữ** tab only; also available in **Options & Preview**; remembered, off by default). On: every Gọt Chữ change (text and formatting) is recorded as Word revisions to accept/reject on the Review tab; Word's Track Changes state is restored afterwards. |
-| **Options & Preview…** | Choose standard, scope, rules, Track changes, **Protected terms**, **Extra rules (V06–V10)**, **Custom layout** (paper, margins, font, size, line spacing, indent, alignment, page numbers…), the **Fix text in existing headers/footers** option and skip options; click **Preview** to see changes coloured in the text (including footnotes/endnotes/text boxes/headers/footers), open **Change details** for a Before → After list by paragraph & rule, then **Apply** or **Copy report**. |
+| **Options & Preview…** | Choose standard, scope, rules, Track changes, **Protected terms**, **Extra rules (V06–V10)**, **Custom layout** (paper, margins, font, size, line spacing, indent, alignment, page numbers…), the **Fix text in existing headers/footers** option, **Add page number (keep existing content)** and skip options; choose the **interface language** (applies after reopening Word); **Export…/Import…** settings & presets as a `.gotchu` file; click **Preview** to see changes coloured in the text (including footnotes/endnotes/text boxes/headers/footers), open **Change details** for a Before → After list by paragraph & rule, then **Apply** or **Copy report**. |
 | **Batch normalize…** | Opens the **Batch normalize** dialog for many `.docx` files or a folder: choose the standard, character/layout/header-footer toggles and V06–V10 rules, pick copy mode (`-gotchu` suffix) or overwrite with confirmation, then review the per-file report. |
 | **General rules** | Immediately applies the General rules (characters & punctuation). |
 | **Administrative (Decree 30)** | Immediately applies Decree 30 administrative layout. |
 | **APA 7** | Immediately applies APA 7 academic layout. |
 | **APA 7 assistant…** | Opens the **APA 7 assistant** with 3 tabs: build a **title page** from a template; **suggest heading lines** and assign **Heading 1–5**; **check the reference list** (ABC order + in-text citations ↔ reference list, report only, Copy report). |
 | **Apply preset** | Quick-switch menu: *Apply default settings*, your saved presets (“Office documents”, “APA paper”…) and *Manage presets…*. Pick a preset to normalize right away with that preset’s standard, scope, character/layout toggles and skip options. |
-| **Rules & limits**, **Install guide**, **Report an issue** | Open the documentation or the GitHub issues page. |
+| **Rules & limits** | Opens `quy-tac.pdf` — **PDF embedded in the add-in**, no network required, not directly editable like a Word file. |
+| **User guide** | Opens `huong-dan-su-dung.pdf` — the full guide for every feature (embedded PDF, offline; Vietnamese). |
+| **Check for updates…** | Two items: toggle **automatic update check on Word startup** (at most once every 24 hours, only notifies when a newer release exists) and **Open Releases page** for a manual check. |
+| **Report an issue…** | Opens a form for email (optional), issue title, details and an image attachment, then opens the GitHub new-issue page prefilled with your content (plus app version, Word version, UI language). The image is copied to the clipboard for pasting with `Ctrl+V`; nothing is sent until you click **Submit new issue** on GitHub. |
 
 After each run, a **Result** dialog summarises the standard used, the number of changes, the layout blocks formatted, skipped paragraphs and any notes. When **Track changes** is on (or Word's own Track Changes is on), the dialog also states how many revisions were recorded — review them with **Accept/Reject** on the **Review** tab before running Gọt Chữ again. Not happy with the result? Press **`Ctrl+Z`** once to restore everything (Word 2010 and later; this also works when changes were recorded as revisions). For important documents, save a copy before running Gọt Chữ.
 
@@ -165,11 +181,19 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 
 **Batch normalize (.docx):** click **Batch normalize…** on the **Gọt Chữ** tab to pick many `.docx` files (**Add files…**) or a folder (**Add folder…**; tick **Include subfolders when adding a folder** to include nested folders). Choose the standard (Auto-detect / General rules / Administrative Decree 30 / APA 7), the character, layout, header/footer and V06–V10 options just like in Options, then choose **Save a copy next to the original (-gotchu suffix)** (writes `<name>-gotchu.docx` in the same folder) or **Overwrite the original file (with confirmation)**. Each file is opened in Word, normalized, saved and closed one after another; your own open document is left untouched. The report lists every file: ✓ changed (with replacement count and “layout applied” when relevant), • no changes (skipped — no copy, no overwrite), ✗ error (with reason: file open in Word, read-only file in overwrite mode, not a valid `.docx` or password-protected, file locked by another program…). Only `.docx` files are accepted (`~$…`, `.doc`, `.docm`, `.pdf` are ignored); overwritten files are saved clean without revisions even if the original had Track Changes on. In overwrite mode, keep a backup first — overwriting cannot be undone with `Ctrl+Z`. See [QUY-TAC.md](docs/QUY-TAC.md) section 14 (Vietnamese) for details.
 
+**3.0.0 — Language, per-document standard memory, export/import & extra page number:**
+
+- **Switch Vietnamese/English in Options:** choose it at the bottom of the left column; the choice is written immediately to the registry value `Language` and **applies after closing Word completely and reopening it**. Previously the language could only be chosen during setup or followed Windows.
+- **Remember the standard per document:** after every successful run, the applied standard is stored in the document variable **`GotchuStandard`** (`general`/`admin`/`apa`/`custom`) inside that `.docx`. The next **Quick normalize** reuses that remembered standard instead of re-detecting; Options also shows it for the document. To re-detect, choose **Auto-detect (recommended)** and click **Apply**.
+- **Export/Import settings & presets:** **Export…** saves the default settings + all presets to a `.gotchu` file (UTF-8, same layout as `presets.txt`); **Import…** validates the file, asks for confirmation and replaces the current default + presets. Useful for backup, restore or sharing between machines.
+- **Add page number when the header/footer already has content:** enable **Add page number (keep existing content)** (stored in presets/defaults). When the target header/footer already has content, Gọt Chữ **only appends** a tab + `PAGE` field before the final paragraph mark, **keeping the old content and its paragraph formatting unchanged**; when the target area is empty but the other area has content, the number is added to the empty target area. Multi-section documents still keep their headers/footers untouched.
+
 ## Updates & uninstall
 
-- **Self-update:** whenever the installer is opened, it checks GitHub for a newer release. If one exists, it notifies you, downloads the new installer in the background into the same folder, verifies its SHA-256 if the release provides `.sha256`, then closes itself, deletes the old installer and launches the new one. You can also click **Check for updates** at any time.
+- **Installer self-update:** whenever the installer is opened, it checks GitHub for a newer release. If one exists, it notifies you, downloads the new installer in the background into the same folder, verifies its SHA-256 if the release provides `.sha256`, then closes itself, deletes the old installer and launches the new one. You can also click **Check for updates** at any time.
   - The installer tries WinHTTP first; if an old Windows lacks TLS 1.2 (error 12175), it automatically retries with a **bundled TLS client (mbedTLS + embedded CA bundle)**, so self-update still works on old Windows 7/8 without installing KB3140245.
-- **Uninstall:** open the installer again and click **Uninstall**. (Word does not need to be open to install or uninstall; if Word is running, the installer will ask you to close it first.)
+- **Update check from the add-in:** the **Check for updates…** button on the Gọt Chữ tab offers two items — **Automatically check for updates when Word starts** (on by default, at most once every 24 hours, only queries `api.github.com/repos/BeSuaIT/gotchu/releases/latest`, notifies when a newer version exists; network errors fail silently) and **Open Releases page (manual check)**. The toggle is stored at `HKCU\Software\BeSuaIT\Gotchu\AutoUpdateCheck`.
+- **Uninstall:** open the installer again and click **Uninstall**, or run `Gotchu-Setup-3.0.0.exe /uninstall /silent`, or `uninstall.ps1`. (Word does not need to be open to install or uninstall; if Word is running, the installer will ask you to close it first — in `/silent` mode the exit code is `2`.) Use **Export…** before uninstalling if you want to keep your settings/presets (uninstall removes the registry key and `%LOCALAPPDATA%\Gotchu`).
 
 ## Known limitations
 
@@ -179,10 +203,13 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 - **Protected terms** only keep the characters of the matched phrase unchanged (they do not prevent layout formatting of the paragraph); to skip a whole paragraph, use a yellow highlight or the `gotchu_skip` bookmark. Word does not allow `-` in bookmark names, so the bookmark is `gotchu_skip` (Gọt Chữ also recognises `gotchu-skip` if a document already contains it). If every paragraph in the scope is skipped, Gọt Chữ reports that there is nothing to normalize.
 - The preview is read-only and shows at most the first 30,000 characters (the rest is noted as truncated); colours/font in the preview box are illustrative only. **Change details** lists at most 500 text changes + 500 formatting lines; rule labels (V01–V05/APA/V06–V10/Other) are heuristic guesses from the old → new characters, so a change may carry several labels or “Other” even though the final result is correct.
 - Optional rules **V06–V10 are off by default** and have their own limits: V09 does not touch `qu` (`quý`, `quỳ`) or closed syllables (`hoàn`, `hoàng`); V10 only recognises `ngày D tháng M năm YYYY` with a 4-digit year; V08 leaves `+84…`/mid-line plus signs alone; V06 keeps leading indentation — see [docs/QUY-TAC.md](docs/QUY-TAC.md) section 12 (Vietnamese) for details.
-- **Extra areas:** footnotes, endnotes and text boxes/shapes only get **character/punctuation fixes** (no Decree 30 / APA 7 layout formatting); existing headers/footers get character fixes only when **Fix text in existing headers/footers** is enabled (no layout/page-number changes). Comments, existing tracked changes, text boxes inside headers/footers and inline shapes are not processed; **Selection only** applies to the main body; the `gotchu_skip` bookmark applies to the main body (yellow-highlighted paragraphs in extra areas are still skipped). Paragraphs inside main-body tables only get character fixes, not layout formatting.
+- **Extra areas:** footnotes, endnotes and text boxes/shapes only get **character/punctuation fixes** (no Decree 30 / APA 7 layout formatting); existing headers/footers get character fixes only when **Fix text in existing headers/footers** is enabled (no layout changes). With **Add page number (keep existing content)**, Gọt Chữ only appends a tab + `PAGE` field to the existing target header/footer (or fills a blank target area when the other area has content) and keeps all old content/formatting; multi-section documents still get no automatic page numbers. Comments, existing tracked changes, text boxes inside headers/footers and inline shapes are not processed; **Selection only** applies to the main body; the `gotchu_skip` bookmark applies to the main body (yellow-highlighted paragraphs in extra areas are still skipped). Paragraphs inside main-body tables only get character fixes, not layout formatting.
 - Standard detection, English proper-noun detection and layout block detection are heuristic; for documents with many proper nouns or complex quotations, use **Options & Preview**.
 - **APA 7 assistant** is an extra helper, not a full APA 7 replacement: the title page uses the student template (no professional title page); heading suggestions rely on visual/keyword signals, so unformatted headings may be missed and bold lines may be suggested — review the list and use **Skip**; the reference check is heuristic (reads one paragraph per entry after the “Tài liệu tham khảo”/“References” heading until “Phụ lục”/“Appendix”, recognises common `(Author, year)` / `Author (year)` citations and does not fully cover complex organisation authors, unusual abbreviations or other citation styles); it **reports only and never fixes content, order or citations** — edit the document in Word yourself using the report.
-- **Custom layout** applies one body style only (already-centred paragraphs stay centred); it does not detect Decree 30 header blocks or APA headings/references, does not format footnotes/endnotes/text boxes, only adds page numbers for single-section documents when the target header/footer area is empty, and uses the General character rules (not APA text rules). Input limits: width/height 5–60 cm, margins 0–10 cm, font size 6–72 pt, line spacing 0.8–5.0×, first-line indent −5…5 cm, paragraph spacing 0–100 pt. Word may round values slightly (twips); fonts must be installed.
+- **Custom layout** applies one body style only (already-centred paragraphs stay centred); it does not detect Decree 30 header blocks or APA headings/references, does not format footnotes/endnotes/text boxes, only adds page numbers for single-section documents when the target header/footer area is empty (or already has content if **Add page number (keep existing content)** is enabled — append only), and uses the General character rules (not APA text rules). Input limits: width/height 5–60 cm, margins 0–10 cm, font size 6–72 pt, line spacing 0.8–5.0×, first-line indent −5…5 cm, paragraph spacing 0–100 pt. Word may round values slightly (twips); fonts must be installed.
+- **Per-document standard memory** (`GotchuStandard` document variable): Quick normalize prefers the remembered standard over re-detection; to re-detect, choose **Auto-detect (recommended)** in Options and **Apply**. Uninstalling the add-in does not remove the variable from saved documents.
+- **Report an issue & update check:** nothing is transmitted until you click **Submit new issue** on the GitHub page; the attached image is copied to the clipboard for pasting with `Ctrl+V` (GitHub does not accept image attachments through a prefilled URL). Automatic update checks require network access to `api.github.com`, run at most once every 24 hours and never send documents or personal data.
+- **Offline docs:** the **Rules & limits** and **User guide** PDFs are embedded in the DLL, extracted to `%LOCALAPPDATA%\Gotchu\docs` and opened in the default PDF viewer; PDF content is in Vietnamese. A PDF viewer (Edge/Adobe Reader…) must be available.
 - **Batch normalize** only accepts `.docx` (not `.doc`, `.docm`, `.pdf`), refuses files currently open in Word and has no pause/cancel button mid-run; overwrite mode requires writable, non-read-only files (keep a backup — overwriting cannot be undone with `Ctrl+Z`). Password-protected/encrypted, corrupt or locked files are reported individually and skipped; files with no changes are neither copied nor overwritten.
 - Does not create cover pages, draw decorative borders, reformat tables or rewrite reference-list content.
 - The Decree 30 and APA 7 rules bundled with Gọt Chữ are practical summaries, not a substitute for the official legal text or the APA manual.
@@ -191,8 +218,9 @@ See the full list in [docs/QUY-TAC.md](docs/QUY-TAC.md) (Vietnamese).
 
 ## Learn more
 
-- [docs/CAI-DAT.md](docs/CAI-DAT.md) — detailed installation guide, what the installer writes, troubleshooting, fallback script install (Vietnamese).
-- [docs/QUY-TAC.md](docs/QUY-TAC.md) — all character, punctuation and layout rules for the three standards (Vietnamese).
+- [docs/HUONG-DAN-SU-DUNG.md](docs/HUONG-DAN-SU-DUNG.md) — full **user guide** for every feature (also the PDF embedded in the add-in; Vietnamese).
+- [docs/CAI-DAT.md](docs/CAI-DAT.md) — detailed installation guide, what the installer writes, silent install, troubleshooting, fallback script install (Vietnamese).
+- [docs/QUY-TAC.md](docs/QUY-TAC.md) — all character, punctuation and layout rules for the three standards (also the embedded **Rules & limits** PDF; Vietnamese).
 - [docs/KIEN-TRUC.md](docs/KIEN-TRUC.md) — native architecture, tests, build & release process (Vietnamese).
 - [skill/](skill/) — a standalone Markdown-only writing skill for AI assistants drafting and reviewing Vietnamese documents.
 
