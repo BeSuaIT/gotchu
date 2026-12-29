@@ -104,6 +104,13 @@ LƯU Ý AN TOÀN
   Chỉnh xong bấm "Lưu thành preset..." để tạo nhiều preset riêng (vd. "Đại học X", "Cơ quan Y") hoặc "Lưu làm mặc định";
   chọn lại preset ở thanh PRESET / menu "Áp dụng preset" để Gọt ngay (kể cả Gọt nhanh và Gọt hàng loạt với thể thức hiện tại).
   Đoạn đã canh giữa được giữ canh giữa, không thụt đầu dòng; đoạn trong bảng/đoạn bỏ qua không bị áp thể thức.
+- Trợ lý APA 7 (nút "Trợ lý APA 7…" trên tab Gọt Chữ): (1) tạo trang bìa APA 7 sinh viên từ biểu mẫu (tiêu đề, tác giả,
+  đơn vị, môn học, giảng viên, ngày) — chèn vào đầu tài liệu, Times New Roman 12 canh giữa giãn dòng đôi, tiêu đề in đậm,
+  ngắt trang trước nội dung cũ, đặt A4/lề 2,54 cm và số trang góc trên phải; (2) gợi ý các dòng tiêu đề (in đậm/nghiêng/canh
+  giữa, in hoa, đánh số 1., 1.1... hoặc từ khóa) để chọn cấp và gán Heading 1–5 theo APA (Times New Roman 12, đen, giãn
+  dòng đôi; Cấp 1 canh giữa đậm; Cấp 2 trái đậm; Cấp 3 trái đậm nghiêng; Cấp 4/5 thụt 1,27 cm, kết thúc bằng dấu chấm);
+  (3) kiểm tra danh mục tham khảo: thứ tự ABC (bỏ dấu tiếng Việt) và đối chiếu trích dẫn trong bài ↔ danh mục (thiếu, sai
+  năm, không được trích dẫn) — CHỈ BÁO CÁO, KHÔNG sửa nội dung, có nút Sao chép báo cáo. Ctrl+Z hoàn tác trang bìa/Heading.
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 

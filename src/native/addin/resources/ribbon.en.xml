@@ -48,6 +48,9 @@
           <button id="btnApa" label="APA 7" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Academic — APA 7"
                   supertip="Curly quotes, en dashes for numeric ranges, “&amp;” kept in citations; A4, 2.54 cm margins, Times New Roman 12, double spacing, hanging-indent reference entries, page number at top right."/>
+          <button id="btnApaAssistant" label="APA 7 assistant…" size="large" image="icon-32.png" onAction="OnAction"
+                  screentip="APA 7 assistant (title page, Heading 1–5, reference list check)"
+                  supertip="Build an APA 7 title page from a template (title, author, affiliation, course, instructor, date); get heading line suggestions to assign Heading 1–5; check the reference list (ABC order, in-text citations ↔ reference list — report only, never edits content)."/>
         </group>
         <group id="grpHelp" label="Help">
           <button id="btnRules" label="Rules &amp; limits" size="large" image="icon-32.png" onAction="OnAction"

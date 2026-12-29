@@ -4,6 +4,7 @@
 #include "word_adapter.h"
 #include "dialogs.h"
 #include "batch.h"
+#include "apa_assistant.h"
 #include "localization.h"
 #include "log.h"
 #include "app_error.h"
@@ -201,7 +202,7 @@ bool isLargeControl(const std::wstring& id)
     static const wchar_t* const ids[] = {
         L"btnHomeQuick", L"btnHomeSelection", L"btnHomeOptions",
         L"btnQuick", L"btnToggleSelection", L"btnToggleTrack", L"btnOptions", L"btnBatch", L"mnuPresets",
-        L"btnGeneral", L"btnAdmin", L"btnApa", L"btnRules", L"btnGuide", L"btnIssues"
+        L"btnGeneral", L"btnAdmin", L"btnApa", L"btnApaAssistant", L"btnRules", L"btnGuide", L"btnIssues"
     };
     for (const wchar_t* x : ids) if (id == x) return true;
     return false;
@@ -548,6 +549,17 @@ void showBatch()
     showBatchDialog(g_hInst, owner, g_app, g_protectedTerms, g_currentProfile);
 }
 
+void showApaAssistant()
+{
+    HWND owner = wd::ownerWindow(g_app);
+    if (!g_app)
+    {
+        showErrorBox(owner, loc::t(L"err.not_connected"));
+        return;
+    }
+    showApaAssistantDialog(g_hInst, owner, g_app);
+}
+
 void openUrl(const wchar_t* url)
 {
     HWND owner = wd::ownerWindow(g_app);
@@ -607,6 +619,7 @@ void executeAction(const std::wstring& id)
     else if (id == L"btnApa") runPreset(StandardId::Apa);
     else if (id == L"btnOptions" || id == L"btnHomeOptions") showOptions();
     else if (id == L"btnBatch") showBatch();
+    else if (id == L"btnApaAssistant") showApaAssistant();
     else if (id == L"btnToggleSelection" || id == L"btnHomeSelection") toggleSelection();
     else if (id == L"btnRules") openUrl(kRulesUrl);
     else if (id == L"btnGuide") openUrl(kGuideUrl);

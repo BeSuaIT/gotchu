@@ -48,6 +48,9 @@
           <button id="btnApa" label="APA 7" size="large" image="icon-32.png" onAction="OnAction"
                   screentip="Học thuật — APA 7"
                   supertip="Nháy cong, khoảng số dùng en dash, giữ “&amp;” trong trích dẫn; A4, lề 2,54 cm, Times New Roman 12, giãn dòng đôi, thụt treo mục tài liệu tham khảo, số trang góc trên phải."/>
+          <button id="btnApaAssistant" label="Trợ lý APA 7…" size="large" image="icon-32.png" onAction="OnAction"
+                  screentip="Trợ lý APA 7 (trang bìa, Heading 1–5, kiểm tra danh mục tham khảo)"
+                  supertip="Tạo trang bìa APA 7 từ biểu mẫu (tiêu đề, tác giả, đơn vị, môn học, giảng viên, ngày); gợi ý các dòng tiêu đề để gán Heading 1–5 theo APA; kiểm tra danh mục tham khảo (thứ tự ABC, đối chiếu trích dẫn trong bài ↔ danh mục — chỉ báo cáo, không tự sửa nội dung)."/>
         </group>
         <group id="grpHelp" label="Thông tin">
           <button id="btnRules" label="Quy tắc &amp; giới hạn" size="large" image="icon-32.png" onAction="OnAction"

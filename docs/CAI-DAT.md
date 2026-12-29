@@ -17,8 +17,8 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 
 ### 2.1. Bộ cài `Gotchu-Setup-<version>.exe` (khuyên dùng)
 
-1. Tải `Gotchu-Setup-2.8.0.exe` (và tệp `Gotchu-Setup-2.8.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
-2. Chạy `Gotchu-Setup-2.8.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
+1. Tải `Gotchu-Setup-2.9.0.exe` (và tệp `Gotchu-Setup-2.9.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
+2. Chạy `Gotchu-Setup-2.9.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
    - Bộ cài **chưa được ký số code-signing**, nên Windows SmartScreen có thể hiện cảnh báo. Chọn **More info → Run anyway** nếu bạn tải tệp từ trang Releases chính thức.
    - Có thể đối chiếu mã SHA-256 với nội dung tệp `.sha256` trước khi chạy.
 3. Ở góc trên bên phải bộ cài, chọn ngôn ngữ giao diện **Tiếng Việt** hoặc **English**. Lựa chọn này áp dụng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (lưu trong registry, xem mục 2.4).
@@ -39,13 +39,13 @@ Khi mở, bộ cài tự kiểm tra bản phát hành mới nhất trên GitHub 
 
 ### 2.2. Cài bằng script (dự phòng)
 
-Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.8.0-win.zip` (cũng có trong Releases):
+Nếu không chạy được bộ cài, dùng gói zip `Gotchu-2.9.0-win.zip` (cũng có trong Releases):
 
 1. Giải nén vào một thư mục bất kỳ, ví dụ `C:\Gotchu`. Trong thư mục có:
 
    ```text
-   Gotchu-Setup-2.8.0.exe
-   Gotchu-Setup-2.8.0.exe.sha256
+   Gotchu-Setup-2.9.0.exe
+   Gotchu-Setup-2.9.0.exe.sha256
    Gotchu.AddIn.x86.dll
    Gotchu.AddIn.x64.dll
    install.ps1
@@ -87,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
   - `src\native\core` (logique thuần C++: Normalizer, Diff, Detector, FormatPlanner),
   - `src\native\addin` + `src\native\common` → `dist\Gotchu.AddIn.x86.dll` (32-bit) và `dist\Gotchu.AddIn.x64.dll` (64-bit),
   - `src\native\tests` → `dist\Gotchu.Tests.exe`.
-- `test.ps1` chạy 57 kiểm thử lõi native (không cần Word).
+- `test.ps1` chạy 59 kiểm thử lõi native (không cần Word).
 - `install.ps1` sao chép DLL vào `%LOCALAPPDATA%\Gotchu\` và đăng ký COM cho cả hai view registry.
 - Muốn tạo bộ cài: `powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1` → `dist\Gotchu-Setup-<version>.exe` + `.sha256`.
 - Muốn đóng gói đầy đủ: `powershell -ExecutionPolicy Bypass -File scripts\package.ps1` → `dist\Gotchu-Setup-<version>.exe`, `.sha256` và `dist\Gotchu-<version>-win.zip`.
@@ -116,7 +116,7 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
 
 HKCU\Software\BeSuaIT\Gotchu
     Language            = vi | en          (ngôn ngữ giao diện add-in; thiếu khóa thì theo ngôn ngữ Windows)
-    InstalledVersion    = 2.8.0
+    InstalledVersion    = 2.9.0
     TrackChanges        = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; thiếu khóa = tắt)
     SkipYellowHighlight = 0 | 1             (tùy chọn “Bỏ qua đoạn tô nền vàng” của thiết lập hiện tại — đồng bộ từ presets.txt; thiếu khóa = bật)
     SkipBookmark        = 0 | 1             (tùy chọn “Bỏ qua đoạn có bookmark gotchu_skip” của thiết lập hiện tại; thiếu khóa = bật)
@@ -136,12 +136,12 @@ Tệp trên đĩa:
 %LOCALAPPDATA%\Gotchu\presets.txt             # Thiết lập mặc định [default] và các preset [preset] (UTF-8; chỉ lưu trên máy)
 ```
 
-Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.8.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
+Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-2.9.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài: mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại** (hoặc sửa giá trị `Language` trong registry rồi khởi động lại Word).
 
 ### 2.5. Kiểm tra sau khi cài
 
 1. Mở Word. Trên tab **Home** phải có nhóm **Gọt Chữ** gồm 3 nút: **Gọt nhanh**, **Chỉ vùng chọn**, **Tùy chọn…**.
-2. Cạnh tab Home (sau tab Home) có thêm tab ribbon **Gọt Chữ** với 3 nhóm: **Gọt nhanh** (gồm **Gọt nhanh**, **Chỉ vùng chọn**, **Theo dõi thay đổi**, **Tùy chọn & Xem trước…**, **Gọt hàng loạt…**), **Gọt theo chuẩn**, **Thông tin**.
+2. Cạnh tab Home (sau tab Home) có thêm tab ribbon **Gọt Chữ** với 3 nhóm: **Gọt nhanh** (gồm **Gọt nhanh**, **Chỉ vùng chọn**, **Theo dõi thay đổi**, **Tùy chọn & Xem trước…**, **Gọt hàng loạt…**), **Gọt theo chuẩn** (gồm **Quy định chung**, **Hành chính (NĐ 30)**, **APA 7**, **Trợ lý APA 7…**), **Thông tin**.
 3. Vào **File → Options → Add-ins**. Ở mục **Active Application Add-ins** phải thấy **Gọt Chữ** (Location: `…\AppData\Local\Gotchu\Gotchu.AddIn.x64.dll` với Word 64-bit, hoặc `…\Gotchu.AddIn.x86.dll` với Word 32-bit; Type: **COM Add-in**). Chọn **Manage: COM Add-ins → Go…** sẽ thấy **Gọt Chữ** đã được tích.
 4. Thử nhanh: dán vào Word đoạn
 
@@ -167,6 +167,8 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 
    Thử **Thể thức riêng**: mở **Tùy chọn & Xem trước → Thể thức riêng**, sửa một ô bất kỳ (vd Rộng `16`, Cao `24`, Phông `Arial`, Cỡ `12.5`, Giãn dòng `1.25`, Thụt đầu dòng `0.6`, Canh lề `Phải`, Vị trí số trang `Chân trang — phải`, tích **Ẩn số trang ở trang đầu**) — chuẩn tự chuyển sang **Thể thức riêng (tùy chỉnh)**; bấm **Xem trước** rồi **Áp dụng** để thấy khổ giấy, lề, phông, giãn dòng, thụt dòng, canh lề và số trang đổi theo; `Ctrl+Z` hoàn tác. Bấm **Lưu thành preset…** đặt `Đại học X`, đổi vài ô (vd khổ ngang Rộng `29.7`, Cao `21`, Times New Roman 13, giãn `1.15`, thụt `-1`, số trang `Đầu trang — trái`) rồi lưu tiếp `Cơ quan Y`; chọn lại preset ở thanh PRESET hoặc menu **Áp dụng preset** để Gọt ngay. Chi tiết tại [QUY-TAC.md](QUY-TAC.md) mục 15.
 
+   Thử **Trợ lý APA 7**: bấm **Gọt Chữ → Trợ lý APA 7…**. Tab **Trang bìa**: nhập tiêu đề, tác giả, đơn vị, môn học, giảng viên, ngày rồi bấm **Tạo trang bìa** — trang bìa APA 7 được chèn vào đầu tài liệu, có ngắt trang trước nội dung cũ và số trang góc trên phải (`Ctrl+Z` hoàn tác). Tab **Gán Heading 1–5**: xem danh sách dòng tiêu đề được gợi ý, chọn dòng → đổi **Bỏ qua / Cấp 1–5** → **Áp dụng Heading 1–5**. Tab **Danh mục tham khảo**: bấm **Kiểm tra danh mục & trích dẫn** để xem báo cáo thứ tự ABC, trích dẫn thiếu/sai năm/không được trích dẫn — báo cáo chỉ đọc, **không tự sửa tài liệu**; có nút **Sao chép báo cáo**. Chi tiết tại [QUY-TAC.md](QUY-TAC.md) mục 16.
+
 ### 2.6. Gỡ cài đặt
 
 - **Bộ cài:** mở `Gotchu-Setup-<version>.exe`, bấm **Gỡ cài đặt**, xác nhận. Bộ cài xóa đăng ký COM/Add-in ở cả hai view registry, xóa `HKCU\Software\BeSuaIT\Gotchu` và thư mục `%LOCALAPPDATA%\Gotchu`. Bộ cài không tự xóa chính nó; bạn có thể xóa tệp `.exe` sau đó.
@@ -188,7 +190,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - Nếu không có mạng hoặc GitHub không phản hồi, bộ cài bỏ qua và vẫn dùng bình thường.
 - Nếu cả WinHTTP lẫn TLS nội bộ đều thất bại, thông báo lỗi hiển thị nội dung + mã của cả hai (ví dụ lỗi TLS/SSL 12175 kèm gợi ý KB3140245, hoặc lỗi chứng chỉ/kết nối cụ thể).
 
-> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.8.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
+> Để tự cập nhật hoạt động, bản phát hành trên GitHub phải có tag dạng `v<version>` (ví dụ `v2.9.0`) và đính kèm `Gotchu-Setup-<version>.exe` (nên kèm `<tệp>.sha256`).
 
 ### 3.2. Cập nhật thủ công
 
@@ -242,6 +244,13 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 | Thể thức riêng không đổi phông/cỡ của bảng, footnote, hộp chữ | Thiết kế cố ý: Thể thức riêng chỉ áp cho đoạn cấp thân bài (bỏ qua đoạn trong bảng và đoạn tô vàng/bookmark); footnote/endnote/hộp chữ chỉ được sửa ký tự | Định dạng bảng/chú thích/hộp chữ thủ công nếu cần; muốn bỏ qua đoạn nào trong thân bài, tô vàng hoặc đặt bookmark `gotchu_skip`. |
 | Đã chọn preset “Đại học X” nhưng Gọt hàng loạt dùng thể thức khác | Gọt hàng loạt dùng `Thể thức riêng` của **thiết lập hiện tại**, không tự chọn preset đã lưu | Chọn preset “Đại học X” trong **Tùy chọn & Xem trước** (hoặc menu **Áp dụng preset**, hoặc **Lưu làm mặc định**) trước khi mở **Gọt hàng loạt**, rồi chọn chuẩn `Thể thức riêng (tùy chỉnh)` trong hộp thoại Gọt hàng loạt. |
 | Preset Thể thức riêng không có trong menu **Áp dụng preset** | Preset chưa được lưu (bấm Hủy trước khi đóng?) hoặc tệp `presets.txt` không ghi được | Bấm **Lưu thành preset…** và đóng hộp thoại (kể cả **Đóng**) để ghi tệp; kiểm tra `%LOCALAPPDATA%\Gotchu\presets.txt` có `[preset]` + `name=…` + `standard=custom`; khởi động lại Word. |
+| Trợ lý APA 7 báo `Hãy nhập tiêu đề bài/đề tài.` / `Hãy nhập tên tác giả.` | Ô tiêu đề hoặc tác giả đang trống | Nhập tối thiểu tiêu đề và tác giả (các ô đơn vị/môn học/giảng viên/ngày có thể để trống — dòng đó sẽ không được chèn). |
+| Trang bìa không thêm số trang dù đã bấm Tạo trang bìa | Tài liệu có nhiều section hoặc header chính đang có nội dung — Gọt Chữ không tự thêm số trang để tránh ghi đè/trùng | Đọc lưu ý ở dòng trạng thái; xoá nội dung header (nếu phù hợp) hoặc tự thêm số trang; `Ctrl+Z` để hoàn tác trang bìa. |
+| Trang bìa bị nhân đôi / nội dung cũ không sang trang | Đã bấm Tạo trang bìa nhiều lần, hoặc nội dung cũ trước đó đã có ngắt trang | `Ctrl+Z` một lần để bỏ lần chèn gần nhất (mỗi lần Tạo trang bìa là một `UndoRecord`); trang bìa luôn chèn vào đầu tài liệu và đặt ngắt trang trước đoạn nội dung cũ đầu tiên. |
+| Danh sách gợi ý Heading thiếu tiêu đề / gợi ý nhầm dòng in đậm | Gợi ý dựa trên tín hiệu hình thức/từ khóa; dòng có dấu chấm cuối, gạch đầu dòng, dài >120 ký tự hoặc >18 từ bị bỏ qua; dòng in đậm/canh giữa không phải tiêu đề có thể bị gợi ý | Chọn dòng không phải tiêu đề → đặt **Bỏ qua (không đổi)**; với tiêu đề chưa được gợi ý, bạn vẫn có thể in đậm/canh giữa hoặc thêm số thứ tự rồi bấm **Quét lại gợi ý**. Cấp 4–5 sẽ tự thêm dấu chấm cuối và thụt 1,27 cm; cấp 4–5 theo APA là tiêu đề chạy cùng dòng nên bạn tự gõ tiếp nội dung sau dấu chấm. |
+| Báo cáo kiểm tra danh mục không tìm thấy trích dẫn hoặc báo thiếu/sai | Cách ghi trích dẫn ngoài mẫu (vd. “theo nghiên cứu năm 2020 của Smith”, trích dẫn số `[1]`), tên tổ chức viết tắt, `(Smith 2020)` thiếu dấu phẩy, danh mục không nằm sau mục “Tài liệu tham khảo”/“References”, hoặc mỗi mục trải nhiều đoạn | Đây là công cụ heuristic **chỉ báo cáo**: đọc mục **GHI CHÚ & GIỚI HẠN** trong báo cáo, tự đối chiếu thủ công các trường hợp đặc biệt và tự sửa trong Word. Cấu trúc đúng: tiêu đề mục tham khảo (Tài liệu tham khảo / References / …) + mỗi mục một đoạn, đến Phụ lục/Appendix nếu có; trích dẫn dạng `(Tác giả, năm)` hoặc `Tác giả (năm)`. |
+| Báo cáo kiểm tra báo “Chưa đúng thứ tự ABC” dù tôi đã sắp xếp | Thứ tự ABC bỏ dấu tiếng Việt, không phân biệt hoa/thường, xếp theo họ/tên tác giả đầu tiên (phần trước dấu phẩy), cùng tác giả theo năm tăng dần | Xem danh sách **thứ tự đề xuất** trong báo cáo; công cụ không tự sửa — hãy tự sắp xếp lại trong Word theo danh sách đó. |
+| Sao chép báo cáo Trợ lý APA 7 không thấy gì | Chưa bấm **Kiểm tra danh mục & trích dẫn** (nút Sao chép tắt), hoặc clipboard bị ứng dụng khác giữ | Bấm **Kiểm tra danh mục & trích dẫn** trước rồi bấm **Sao chép báo cáo**; kiểm tra thông báo “Đã sao chép báo cáo vào clipboard.” |
 
 ## 5. Quyền riêng tư & bảo mật
 
@@ -259,13 +268,13 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - Kiến trúc và luồng dữ liệu: [KIEN-TRUC.md](KIEN-TRUC.md).
 - Quy tắc và giới hạn: [QUY-TAC.md](QUY-TAC.md).
 - Mã nguồn native nằm trong `src\native\`:
-  - `core\` — logic thuần C++ (không phụ thuộc Word): `normalizer.cpp`, `diff.cpp`, `detector.cpp`, `format_planner.cpp`, `text_util.h`.
-  - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks gồm `GetPresetMenu` cho menu động; ghi nhớ `TrackChanges`, đọc/ghi `protected-terms.txt` & `presets.txt`; chạy `runProfile` theo mặc định/preset; `showBatch` mở dialog Gọt hàng loạt), `batch.cpp` (dialog Gọt hàng loạt: chọn tệp/thư mục, thiết lập, kiểm tra trước, mở/Gọt/lưu/đóng từng tệp qua `wd::readSnapshot`/`wd::apply`, báo cáo từng tệp), `word_adapter.cpp` (late-bound Word Object Model; kiểm tra revision chưa duyệt; bật/khôi phục `TrackRevisions`/`TrackFormatting` khi ghi; nhận diện đoạn tô vàng / bookmark `gotchu_skip` và đánh dấu bỏ qua; story mở rộng footnote/endnote/hộp chữ/header-footer), `dialogs.cpp` (dialog Kết quả, Tùy chọn & Xem trước với thanh preset + quản lý preset + tab Thể thức riêng, dialog đặt tên preset), `localization.cpp` (chuỗi vi/en, gồm `batch.*`, `options.custom.*`, `custom.summary.*`), `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc` (gồm `IDD_BATCH`), `addin.def`.
-  - `core\normalizer.cpp` — V01–V05/APA + Từ điển bảo vệ (che vùng khớp bằng ký tự Private Use rồi khôi phục nguyên văn) + đọc/ghi danh sách từ điển; `core\format_planner.cpp` bỏ qua đoạn `skipped` (không tạo style, không tính vào counts); `core\presets.h/.cpp` — `Profile`, `PresetStore`, `parsePresetStore`, `serializePresetStore`, `factoryProfile`.
+  - `core\` — logic thuần C++ (không phụ thuộc Word): `normalizer.cpp`, `diff.cpp`, `detector.cpp`, `format_planner.cpp`, `presets.cpp`, `apa.cpp` (gợi ý Heading + kiểm tra danh mục/trích dẫn), `text_util.h`.
+  - `addin\` — COM Add-in: `addin.cpp` (COM object + ribbon callbacks gồm `GetPresetMenu` cho menu động; ghi nhớ `TrackChanges`, đọc/ghi `protected-terms.txt` & `presets.txt`; chạy `runProfile` theo mặc định/preset; `showBatch` mở dialog Gọt hàng loạt; `showApaAssistant` mở Trợ lý APA 7), `batch.cpp` (dialog Gọt hàng loạt: chọn tệp/thư mục, thiết lập, kiểm tra trước, mở/Gọt/lưu/đóng từng tệp qua `wd::readSnapshot`/`wd::apply`, báo cáo từng tệp), `apa_assistant.cpp` (dialog Trợ lý APA 7: tạo trang bìa, gán Heading 1–5, kiểm tra danh mục tham khảo — chỉ báo cáo), `word_adapter.cpp` (late-bound Word Object Model; kiểm tra revision chưa duyệt; bật/khôi phục `TrackRevisions`/`TrackFormatting` khi ghi; nhận diện đoạn tô vàng / bookmark `gotchu_skip` và đánh dấu bỏ qua; story mở rộng footnote/endnote/hộp chữ/header-footer; đọc thêm `isItalic` và cờ `ignorePendingRevisions`), `dialogs.cpp` (dialog Kết quả, Tùy chọn & Xem trước với thanh preset + quản lý preset + tab Thể thức riêng, dialog đặt tên preset), `localization.cpp` (chuỗi vi/en, gồm `batch.*`, `options.custom.*`, `custom.summary.*`, `apa.*`, `apa.report.*`), `dispatch.cpp` (IDispatch helper), `log.cpp`, `resources\` (ribbon XML, icon), `addin.rc` (gồm `IDD_BATCH`, `IDD_APA`), `addin.def`.
+  - `core\normalizer.cpp` — V01–V05/APA + Từ điển bảo vệ (che vùng khớp bằng ký tự Private Use rồi khôi phục nguyên văn) + đọc/ghi danh sách từ điển; `core\format_planner.cpp` bỏ qua đoạn `skipped` (không tạo style, không tính vào counts); `core\presets.h/.cpp` — `Profile`, `PresetStore`, `parsePresetStore`, `serializePresetStore`, `factoryProfile`; `core\apa.h/.cpp` — `suggestApaHeadings`, `checkApaReferences`, `apaSortKey`, `isApaReferenceHeading`.
   - `setup\` — bộ cài native: `setup_ui.cpp` (giao diện + luồng cập nhật), `installer.cpp` (cài/gỡ registry 2 view), `update.cpp` (WinHTTP + JSON + SHA-256 + helper thay thế), `tls_client.cpp` (HTTPS dự phòng bằng mbedTLS + CA nhúng), `setup_strings.cpp`, `setup.rc`, `setup.manifest`, `resources\cacert.pem`.
   - `third_party\mbedtls\` — mbedTLS 2.28.8 (giấy phép Apache-2.0/GPL-2.0-or-later, dùng Apache-2.0) cho TLS nội bộ của bộ cài; không liên quan add-in.
   - `common\` — tiện ích dùng chung (`util.cpp`, `ui.cpp`).
-  - `tests\tests.cpp` — 57 kiểm thử lõi native (gồm 2 kiểm thử Thể thức riêng: preset `custom*` + `planCustom`/`PageLayoutSpec::fromCustom`).
+  - `tests\tests.cpp` — 59 kiểm thử lõi native (gồm 2 kiểm thử Thể thức riêng và 2 kiểm thử Trợ lý APA 7).
   - `version.h` — phiên bản dùng chung.
 - Khi thêm tệp `.cpp` mới trong `core\`, `addin\` hoặc `setup\`, cập nhật danh sách nguồn trong `scripts\build.ps1` / `scripts\build-setup.ps1`.
 - Khi sửa `ribbon.xml` / `ribbon.en.xml` (đặt trong `src\native\addin\resources\`), giữ namespace `http://schemas.microsoft.com/office/2006/01/customui` và cơ chế `loadImage="LoadImage"` + `image="icon-32.png"` để tương thích **cả Word 2007 lẫn 2010–365**; giữ đúng tên callback trong `addin.cpp` (`OnRibbonLoaded`, `GetPressed`, `LoadImage`, `OnAction`, `OnToggle`) và giữ nguyên `id` giữa hai ngôn ngữ.

@@ -568,12 +568,12 @@ static void collectHeadersFooters(IDispatch* doc, const SkipOptions& skip, WordS
     }
 }
 
-WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo, const SkipOptions& skip, bool fixHeadersFooters)
+WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo, const SkipOptions& skip, bool fixHeadersFooters, bool ignorePendingRevisions)
 {
     if (!app) throw AppError(loc::t(L"err.not_connected"));
     Var docVar = activeDocument(app);
     IDispatch* doc = requireObj(docVar);
-    if (revisionCount(doc) > 0) throw AppError(loc::t(L"err.pending_revisions"));
+    if (!ignorePendingRevisions && revisionCount(doc) > 0) throw AppError(loc::t(L"err.pending_revisions"));
 
     WordSnapshot snapshot;
     snapshot.isSelection = useSelection;
@@ -669,7 +669,9 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
             Var fmtVar = disp::getProp(paragraph, L"Format");
             item.isCentered = (int)disp::toLong(disp::getProp(requireObj(fmtVar), L"Alignment")) == 1;
             Var fontVar = disp::getProp(range, L"Font");
-            item.isBold = (int)disp::toLong(disp::getProp(requireObj(fontVar), L"Bold")) == -1;
+            IDispatch* font = requireObj(fontVar);
+            item.isBold = (int)disp::toLong(disp::getProp(font, L"Bold")) == -1;
+            item.isItalic = (int)disp::toLong(disp::getProp(font, L"Italic")) == -1;
         }
 
         snapshot.paragraphs.push_back(item);

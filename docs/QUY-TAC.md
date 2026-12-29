@@ -176,7 +176,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
    - sau đó mới định dạng đoạn, trang và header (chỉ bài chính; đọc lại collection đoạn sau khi sửa chữ).
 5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu (kể cả định dạng trong header/footer hay footnote). Trên Word 2010 trở lên, toàn bộ thay đổi (bài chính + vùng mở rộng: ký tự, định dạng, trang, header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó. **Word 2007 không có `UndoRecord`:** add-in vẫn sửa bình thường nhưng không gom được thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
 
-**Kiểm thử:** `src/native/tests/tests.cpp` gồm 57 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách), vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu), preset (ghi/đọc, chịu lỗi, khóa chuẩn, `headersFooters`), **8 kiểm thử quy tắc tùy chọn V06–V10** (mặc định tắt; từng quy tắc; kết hợp APA + Từ điển bảo vệ; idempotent; roundtrip preset + tương thích `presets.txt` cũ) và **2 kiểm thử Thể thức riêng** (preset `standard=custom` với đủ 17 khóa `custom*`, tương thích `presets.txt` cũ, parse dấu phẩy/kẹp khoảng; `planCustom`, `PageLayoutSpec::fromCustom`, quy tắc ký tự Custom = General). `WordAdapter` được kiểm chứng thủ công/automation trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi, vùng bỏ qua/từ điển bảo vệ, preset/mặc định, quy tắc tùy chọn V06–V10, vùng mở rộng footnote/endnote/hộp chữ/header-footer, Gọt hàng loạt và Thể thức riêng; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
+**Kiểm thử:** `src/native/tests/tests.cpp` gồm 59 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách), vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu), preset (ghi/đọc, chịu lỗi, khóa chuẩn, `headersFooters`), **8 kiểm thử quy tắc tùy chọn V06–V10** (mặc định tắt; từng quy tắc; kết hợp APA + Từ điển bảo vệ; idempotent; roundtrip preset + tương thích `presets.txt` cũ) và **2 kiểm thử Thể thức riêng** (preset `standard=custom` với đủ 17 khóa `custom*`, tương thích `presets.txt` cũ, parse dấu phẩy/kẹp khoảng; `planCustom`, `PageLayoutSpec::fromCustom`, quy tắc ký tự Custom = General) và **2 kiểm thử Trợ lý APA 7** (gợi ý Heading 1–5; kiểm tra danh mục tham khảo ABC/trích dẫn). `WordAdapter` được kiểm chứng thủ công/automation trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi, vùng bỏ qua/từ điển bảo vệ, preset/mặc định, quy tắc tùy chọn V06–V10, vùng mở rộng footnote/endnote/hộp chữ/header-footer, Gọt hàng loạt, Thể thức riêng và Trợ lý APA 7; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
 
 ## 6. Bảo mật & quyền riêng tư
 
@@ -202,6 +202,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 - [ ] Tài liệu có footnote/endnote/hộp chữ/hình khối hoặc cần sửa chữ trong header/footer có sẵn: đã xem lại Xem trước/Chi tiết (các vùng này chỉ sửa ký tự, không áp thể thức) và bật tùy chọn **Sửa chữ trong đầu/chân trang có sẵn** nếu muốn (xem mục 13).
 - [ ] Nếu Gọt hàng loạt: đã sao lưu thư mục/tệp gốc (nhất là khi chọn **Ghi đè** — không thể hoàn tác bằng `Ctrl+Z`), chọn đúng chuẩn/quy tắc/kiểu lưu và đóng các tệp cần Gọt đang mở trong Word (xem mục 14).
 - [ ] Nếu dùng Thể thức riêng: đã kiểm tra khổ giấy, lề, phông, cỡ, giãn dòng, thụt đầu dòng, canh lề, khoảng cách đoạn, vị trí/ẩn số trang và xem trước; đã lưu thành preset riêng (“Đại học X”, “Cơ quan Y”…) hoặc lưu làm mặc định nếu dùng thường xuyên (xem mục 15).
+- [ ] Nếu dùng **Trợ lý APA 7**: đã tạo trang bìa từ biểu mẫu (kiểm tra lại tiêu đề/tác giả/đơn vị/môn học/giảng viên/ngày), xem lại danh sách gợi ý Heading 1–5 (dùng “Bỏ qua” cho dòng không phải tiêu đề, kiểm tra cấp 4–5 có dấu chấm cuối) và đọc kỹ báo cáo kiểm tra danh mục tham khảo — báo cáo **chỉ để tham khảo, không tự sửa tài liệu** (xem mục 16).
 
 ## 8. Theo dõi thay đổi (Track Changes)
 
@@ -557,3 +558,63 @@ Từ **2.8.0**, ngoài **Quy định chung**, **Hành chính (NĐ 30)** và **H�
 - **Chi tiết thay đổi** có các dòng `• Đoạn N — thân bài` / `• Đoạn N — đoạn canh giữa` dưới mục `Thể thức dự kiến (Thể thức riêng):`; báo cáo Sao chép có đầy đủ tóm tắt/chi tiết/văn bản sau Gọt.
 - **Kết quả** có mục `THỂ THỨC — Thể thức riêng (tùy chỉnh)`, dòng `→ Thiết lập: …` và 2 ghi chú riêng (đoạn canh giữa; đoạn trong bảng/đoạn bỏ qua).
 - **Giới hạn:** không tự nhận diện block tiêu đề/trích yếu như NĐ 30 hay tiêu đề/mục tham khảo như APA; chỉ áp một kiểu thân bài + giữ đoạn canh giữa. Không tạo khung/đường kẻ/trang bìa, không dàn lại bảng, không đổi phông/định dạng bảng, không đổi phông chữ ký/ghi chú. Không áp thể thức cho footnote/endnote/hộp chữ. Số trang chỉ áp cho tài liệu một section. Word có thể làm tròn/snap giá trị lề, khoảng cách theo đơn vị twip (sai số rất nhỏ). Tên phông phải có trên máy; Word sẽ thay thế nếu thiếu. Với văn bản nhiều section hoặc có header/footer phức tạp, hãy kiểm tra lại sau khi Áp dụng và dùng `Ctrl+Z` nếu chưa vừa ý.
+
+## 16. Trợ lý APA 7 (trang bìa, gán Heading 1–5, kiểm tra danh mục tham khảo)
+
+Từ **2.9.0**, nút **Trợ lý APA 7…** trên tab **Gọt Chữ** mở hộp thoại `Trợ lý APA 7` (`IDD_APA`, 3 tab). Đây là công cụ **hỗ trợ thêm** cho bài viết APA 7, tách khỏi chuẩn APA 7 của Gọt Chữ; hai thao tác ghi (trang bìa, Heading) đều gom trong một `UndoRecord` để `Ctrl+Z` hoàn tác một lần, còn kiểm tra danh mục **chỉ đọc**.
+
+### 16.1. Tab “Trang bìa” — tạo trang bìa APA 7 (sinh viên) từ biểu mẫu
+
+- **Trường nhập:** **Tiêu đề bài/đề tài** (bắt buộc), **Tác giả** (bắt buộc), **Đơn vị / Khoa / Trường**, **Mã và tên môn học**, **Giảng viên**, **Ngày nộp**. Ô ngày được điền sẵn ngày hôm nay theo ngôn ngữ giao diện (`Ngày 29 tháng 12 năm 2026` / `December 29, 2026`); có thể sửa tự do. Các trường không bắt buộc để trống sẽ **không chèn dòng** (không để lại dòng trống thừa). Thiếu tiêu đề hoặc tác giả sẽ báo lỗi riêng và đưa con trỏ về ô đó.
+- **Nội dung chèn vào đầu tài liệu** (trước toàn bộ nội dung hiện có):
+  1. **3 dòng trống** (tiêu đề bắt đầu khoảng dòng thứ 4, theo mẫu trang bìa APA 7 sinh viên);
+  2. **Tiêu đề** (giữ nguyên chữ bạn nhập, **in đậm**, canh giữa);
+  3. **1 dòng trống** nếu có ít nhất một trường phụ;
+  4. lần lượt **Tác giả**, **Đơn vị/Khoa/Trường**, **Mã và tên môn học**, **Giảng viên**, **Ngày nộp** (bỏ qua trường trống).
+- **Định dạng từng dòng trang bìa:** style Normal, Times New Roman 12, màu đen, canh giữa, giãn dòng **đôi**, thụt đầu dòng/trái/phải 0, khoảng cách trước/sau 0, không in hoa tự động/không gạch chân/không nghiêng; chỉ dòng tiêu đề in đậm; `OutlineLevel` = body text. Trang bìa không bị coi là Heading.
+- **Ngắt trang:** nếu tài liệu đã có nội dung chữ/số, đoạn nội dung cũ đầu tiên được đặt `PageBreakBefore` để sang trang mới; không xoá/sửa nội dung cũ.
+- **Khổ giấy & lề:** đặt cho **mọi section** theo APA 7: A4 (21 × 29,7 cm), hướng dọc, 4 lề 2,54 cm, cách đầu/chân trang 1,27 cm.
+- **Số trang:** nếu tài liệu có **đúng 1 section** và header chính (primary) đang trống, Gọt Chữ thêm field `PAGE` vào đầu trang, canh **phải**, Times New Roman 12, đen, và tắt `DifferentFirstPageHeaderFooter` để số trang hiện cả ở trang bìa (trang 1). Nếu header đã có nội dung hoặc tài liệu nhiều section, Gọt Chữ **không** thêm số trang và dòng trạng thái ghi rõ lý do; footer không bị đụng tới.
+- Dòng trạng thái báo `Đã tạo trang bìa APA 7 ở đầu tài liệu. Nhấn Ctrl+Z để hoàn tác.` kèm `Đã thêm số trang góc trên phải.` hoặc lưu ý không thêm số trang.
+- **Lưu ý:** công cụ chèn trang bìa mới mỗi lần bấm; nếu bấm nhầm hãy `Ctrl+Z` trước khi bấm lại. Công cụ không tự sửa các đoạn thân bài (hãy dùng chuẩn **APA 7** / **Gọt nhanh** cho phần thân), không tạo trang bìa chuyên nghiệp (professional paper) và không xoá trang bìa cũ.
+
+### 16.2. Tab “Gán Heading 1–5” — gợi ý dòng tiêu đề & áp định dạng APA
+
+- **Cách gợi ý (`suggestApaHeadings`):** quét các đoạn cấp thân bài (bỏ đoạn trong bảng, đoạn tô vàng/bookmark), bỏ dòng rỗng, câu kết thúc bằng `.`/`!`/`?`, dòng bắt đầu bằng gạch đầu dòng (`-`, `–`, `—`, `•`, `▪`, `+`, `*`, `·`), dòng quá dài (>120 ký tự hoặc >18 từ). Một dòng được gợi ý khi có ít nhất một tín hiệu:
+  - **Định dạng:** in đậm, in nghiêng hoặc canh giữa (đọc từ Word);
+  - **Viết hoa toàn bộ** (≥3 chữ cái, không có chữ thường);
+  - **Đánh số:** `1.`, `1.1`, `1.1.1`, `1.1.1.1`, `1.1.1.1.1` ở đầu dòng (tối đa 5 cấp);
+  - **Từ khóa:** `Chương`/`Phần`/`Chapter`/`Part`/`Section` → cấp 1; `Mục`/`Tiểu mục`/`Subsection` → cấp 2; các mục chính `Giới thiệu`, `Phương pháp`/`Phương pháp nghiên cứu`, `Kết quả`, `Bàn luận`/`Thảo luận`, `Kết luận`, `Tổng quan`, `Cơ sở lý thuyết`, `Literature review`, `Tài liệu tham khảo`/`References`, `Lời cảm ơn`/`Acknowledgments`, `Tóm tắt`/`Abstract`, `Phụ lục`/`Appendix` (và tiếng Anh tương ứng) → cấp 1. Chữ có dấu được giữ khi so từ khóa để `phần` không nhầm với `phân tích`, `mục` không nhầm với `mức`.
+- **Cấp gợi ý:** số cấp đánh số (ưu tiên) → cấp từ khóa → canh giữa = 1 → in nghiêng = 3 → in đậm = 2 → viết hoa = 1 → còn lại 1. Tối đa 80 dòng gợi ý.
+- **Giao diện:** danh sách hiển thị `[Cấp N] <dòng>` hoặc `[Bỏ qua] <dòng>`. Chọn một dòng → combo **Cấp cho dòng đang chọn** hiện cấp hiện tại; đổi combo (**Bỏ qua (không đổi)** hoặc **Cấp 1–5**) cập nhật ngay dòng đó trong danh sách. **Quét lại gợi ý** đọc lại tài liệu và đặt lại toàn bộ gợi ý. **Áp dụng Heading 1–5** chỉ áp cho các dòng có cấp 1–5 (dòng “Bỏ qua” giữ nguyên mọi thứ); nếu tất cả đều bỏ qua sẽ báo “Chưa chọn dòng nào để áp dụng”.
+- **Định dạng khi áp dụng** (một `UndoRecord`; duyệt từ đoạn cuối về đầu):
+  - Gán **style Word built-in Heading 1–5** (`Styles.Item(-2…-6)`) để có **Outline level 1–5** (hiện trong Navigation Pane/TOC) và `KeepWithNext`.
+  - Phủ định dạng trực tiếp APA 7: Times New Roman 12, màu đen, in đậm, giãn dòng **đôi**, khoảng cách trước/sau 0, thụt trái/phải 0, bỏ in hoa/thường nhỏ/gạch chân:
+
+| Cấp | Canh lề | In đậm | In nghiêng | Thụt đầu dòng | Dấu kết thúc |
+| --- | --- | --- | --- | --- | --- |
+| **1** | Giữa | Có | Không | 0 | Không thêm |
+| **2** | Trái | Có | Không | 0 | Không thêm |
+| **3** | Trái | Có | Có | 0 | Không thêm |
+| **4** | Trái | Có | Không | 1,27 cm | **Thêm `.` nếu thiếu** |
+| **5** | Trái | Có | Có | 1,27 cm | **Thêm `.` nếu thiếu** |
+
+  - Cấp 4–5 theo APA là tiêu đề **chạy cùng dòng** (run-in heading) với nội dung theo sau; công cụ chỉ định dạng dòng tiêu đề (thụt 1,27 cm, đậm/(đậm nghiêng), thêm dấu chấm cuối nếu thiếu) và **không** gộp dòng sau vào cùng đoạn — bạn tự nối hoặc gõ tiếp nội dung sau dấu chấm.
+  - Dòng không được chọn/bỏ qua không bị đổi style, phông, chữ hay dấu câu.
+- **Giới hạn:** gợi ý dựa trên tín hiệu hình thức/từ khóa nên có thể bỏ sót tiêu đề không định dạng hoặc gợi ý nhầm dòng in đậm/canh giữa không phải tiêu đề; dòng đã có dấu chấm cuối (kể cả tiêu đề cấp 4–5 đã có dấu chấm) sẽ không được gợi ý; tiêu đề nhiều dòng hoặc dòng dài >120 ký tự/18 từ bị bỏ qua; không tự đánh số mục, không tạo mục lục, không xoá Heading cũ. Hãy kiểm tra danh sách trước khi **Áp dụng** và dùng `Ctrl+Z` nếu cần.
+
+### 16.3. Tab “Danh mục tham khảo” — kiểm tra ABC & đối chiếu trích dẫn (chỉ báo cáo)
+
+- **Nguyên tắc:** chỉ đọc tài liệu và hiển thị báo cáo trong ô chỉ đọc — **không sửa bất kỳ ký tự, thứ tự, style hay trích dẫn nào**. Nút **Sao chép báo cáo** chép toàn bộ báo cáo vào clipboard để dán sang nơi khác.
+- **Tìm mục tham khảo:** dòng đầu tiên khớp (sau khi bỏ dấu/hoa thường, bỏ dấu hai chấm cuối) một trong `Tài liệu tham khảo`, `Danh mục tài liệu tham khảo`, `Danh mục tham khảo`, `Tài liệu trích dẫn`, `References`, `Reference list`, `Bibliography`. Không tìm thấy → báo `Không tìm thấy mục “Tài liệu tham khảo” / “References”…` (vẫn quét trích dẫn trong toàn bộ tài liệu để báo thiếu).
+- **Tách mục tham khảo:** mỗi đoạn không rỗng sau tiêu đề là **một mục** cho đến khi gặp `Phụ lục`/`Appendix`/`Appendices` (dừng) hoặc hết tài liệu; bỏ qua đoạn trống. Mỗi mục lấy:
+  - **Tác giả đầu tiên:** phần trước dấu `(`/`[` của năm (hoặc trước năm nếu không có ngoặc), cắt trước dấu phẩy đầu tiên (`Smith, J., & Jones, K.` → `Smith`; `Nguyễn Văn A. (2020)` → `Nguyễn Văn A`; `Bộ Giáo dục và Đào tạo. (2020)` → cả tên tổ chức), bỏ `& …` nếu có.
+  - **Năm:** 4 chữ số đầu tiên trong `(YYYY)`/`[YYYY]` (nhận cả `2020a`), nếu không có thì tìm 4 chữ số đứng riêng; mục không có năm được cảnh báo `không nhận diện được năm`.
+  - **Khóa so khớp/sắp xếp:** chữ thường, bỏ dấu tiếng Việt (fold), bỏ dấu câu/`&`/`/`, gộp khoảng trắng (`apaSortKey`).
+- **A. Thứ tự ABC:** sắp xếp theo khóa tác giả đầu tiên tăng dần; cùng tác giả thì theo năm tăng dần; cùng năm thì theo toàn văn. Đã đúng → `✓ Đã đúng thứ tự ABC.`; sai → `✗ Chưa đúng thứ tự ABC — thứ tự đề xuất…` kèm danh sách đánh số toàn bộ mục theo thứ tự đúng (tối đa 80 mục, phần dư ghi rõ). Không có mục nào → `Không có mục nào để sắp xếp.`
+- **B. Trích dẫn trong bài ↔ danh mục:** chỉ quét các đoạn **trước** mục tham khảo (sau Phụ lục không quét). Nhận diện:
+  - **Trong ngoặc:** `(Tác giả, năm)`, `(Tác giả, năm, p. 12)`, nhiều trích dẫn cách `;`, tiền tố `e.g.,`/`vd.,`/`see`/`xem`, `et al.`; tác giả lấy phần trước dấu phẩy ngay trước năm, tách tác giả đầu tiên trước `&`/`and`/`và`/`et al.`/`và cộng sự`.
+  - **Kể chuyện:** `Smith (2020)`, `Smith et al. (2021)`, `Theo Nguyễn Văn A (2020)`, `Smith & Jones (2019)`, `Smith và Jones (2019)`, `Jones & Lee (2018)` — lùi về đầu cụm trước `(năm)`, bỏ từ dẫn dắt (`Theo`, `According to`, …) và từ nối cuối; yêu cầu cụm có chữ hoa và ≤7 từ để tránh nhầm danh từ chung.
+  - Gom trùng theo (khóa tác giả, năm). Với mỗi trích dẫn: không có tác giả trong danh mục → **Thiếu trong danh mục** (kèm đoạn); có tác giả nhưng không có năm tương ứng → **Không khớp năm** (kèm các năm danh mục đang có); mục trong danh mục không có trích dẫn nào → **Có trong danh mục nhưng không thấy trích dẫn trong bài**. Không có thiếu/sai năm/không trích dẫn → `✓ Không phát hiện…`.
+- **C. Ghi chú & giới hạn:** báo cáo luôn kèm ghi chú heuristic (tên tổ chức, tên tiếng Việt có/không dấu, `et al.`, `&`/`và`/`and`, cách ghi khác có thể bị bỏ sót), ghi chú **chỉ báo cáo, KHÔNG tự sửa** và cách tách danh mục.
+- **Giới hạn:** chỉ hiểu cấu trúc “mỗi mục một đoạn” sau tiêu đề mục đến Phụ lục; không xử lý danh mục trải nhiều đoạn/mục, bảng, text box, footnote; không kiểm tra định dạng treo (hanging indent), in nghiêng tên sách/tạp chí, DOI/URL hay thứ tự nhiều tác giả trong cùng mục; trích dẫn không theo mẫu `(Tác giả, năm)` / `Tác giả (năm)` (vd. “theo nghiên cứu năm 2020 của Smith”, “[1]”, chú thích số) có thể không được nhận diện; tên tác giả tổ chức viết tắt (`WHO` ↔ `World Health Organization`) không được tự nối; năm trong ngoặc không có dấu phẩy trước (`(Smith 2020)`) không được tính là trích dẫn; một cụm có thể bị nhận nhầm nếu viết hoa đầu câu trước `(năm)` — hãy kiểm tra thủ công các cảnh báo. Công cụ **không sửa** thứ tự hay nội dung: hãy dùng báo cáo làm danh sách kiểm tra rồi tự sửa trong Word.

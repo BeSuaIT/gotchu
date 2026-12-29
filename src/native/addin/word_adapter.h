@@ -38,6 +38,7 @@ struct ParagraphSnapshot
     bool inTable = false;
     bool isCentered = false;
     bool isBold = false;
+    bool isItalic = false;
     bool skipped = false;
     ParagraphOrigin origin = ParagraphOrigin::Body;
     int originIndex = 0;   // Footnote/Endnote/TextBox: số thứ tự; Header/Footer: chỉ số section (1-based)
@@ -87,7 +88,7 @@ struct ApplySummary
 HWND ownerWindow(IDispatch* app);
 std::wstring cleanParagraphText(const std::wstring& raw);
 WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo, const SkipOptions& skip = SkipOptions(),
-                          bool fixHeadersFooters = false);
+                          bool fixHeadersFooters = false, bool ignorePendingRevisions = false);
 ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout,
                    bool trackChanges = false, const SkipOptions& skip = SkipOptions(),
                    const std::vector<std::wstring>& protectedTerms = {},

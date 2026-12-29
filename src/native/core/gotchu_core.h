@@ -163,10 +163,11 @@ struct ParagraphInfo
     bool inTable = false;
     bool isCentered = false;
     bool isBold = false;
+    bool isItalic = false;
     bool skipped = false;
     ParagraphInfo() {}
-    ParagraphInfo(const std::wstring& t, bool table, bool centered, bool bold, bool skip = false)
-        : text(t), inTable(table), isCentered(centered), isBold(bold), skipped(skip) {}
+    ParagraphInfo(const std::wstring& t, bool table, bool centered, bool bold, bool skip = false, bool italic = false)
+        : text(t), inTable(table), isCentered(centered), isBold(bold), isItalic(italic), skipped(skip) {}
 };
 
 struct LayoutPlan

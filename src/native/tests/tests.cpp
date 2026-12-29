@@ -1,5 +1,6 @@
 #include "../core/gotchu_core.h"
 #include "../core/presets.h"
+#include "../core/apa.h"
 #include "../core/text_util.h"
 #include <cstdio>
 #include <cmath>
@@ -1013,6 +1014,137 @@ int main()
         True(standardHasLayout(StandardId::Custom) && standardHasLayout(StandardId::Admin) &&
              standardHasLayout(StandardId::Apa) && !standardHasLayout(StandardId::General), L"standardHasLayout");
         True(std::wstring(shortStandardLabel(StandardId::Custom)) == L"Thể thức riêng", L"custom short label");
+    });
+
+    Test(L"Trợ lý APA 7 — gợi ý dòng tiêu đề & cấp Heading 1–5", [] {
+        std::vector<ParagraphInfo> paras;
+        paras.push_back(ParagraphInfo(L"TRƯỜNG ĐẠI HỌC X", false, true, true));                 // 0: canh giữa -> cấp 1
+        paras.push_back(ParagraphInfo(L"1. Giới thiệu", false, false, false));                 // 1: số cấp 1 -> cấp 1
+        paras.push_back(ParagraphInfo(L"1.1. Bối cảnh nghiên cứu", false, false, false));       // 2: số cấp 2 -> cấp 2
+        paras.push_back(ParagraphInfo(L"1.1.1 Câu hỏi nghiên cứu", false, false, false));       // 3: số cấp 3 -> cấp 3
+        paras.push_back(ParagraphInfo(L"Phương pháp nghiên cứu", false, false, true));          // 4: từ khóa -> cấp 1
+        paras.push_back(ParagraphInfo(L"Mô tả mẫu nghiên cứu", false, false, true));            // 5: in đậm -> cấp 2
+        paras.push_back(ParagraphInfo(L"Kiểm định giả thuyết", false, false, false, false, true)); // 6: nghiêng -> cấp 3
+        paras.push_back(ParagraphInfo(L"Đây là câu văn bình thường.", false, false, false));    // 7: có dấu chấm -> bỏ
+        paras.push_back(ParagraphInfo(L"Một dòng trong bảng", true, false, true));              // 8: bảng -> bỏ
+        paras.push_back(ParagraphInfo(L"Đoạn bị bỏ qua", false, false, true, true));           // 9: bỏ qua -> bỏ
+        paras.push_back(ParagraphInfo(L"KẾT LUẬN", false, false, false));                       // 10: in hoa -> cấp 1
+        paras.push_back(ParagraphInfo(L"3.2 Kết quả khảo sát", false, false, false));           // 11: số cấp 2 -> cấp 2
+        paras.push_back(ParagraphInfo(L"4.1.2.1 Chi tiết kỹ thuật", false, false, false));      // 12: số cấp 4 -> cấp 4
+        paras.push_back(ParagraphInfo(L"4.1.2.1.1 Mức 5", false, false, false));                // 13: số cấp 5 -> cấp 5
+        paras.push_back(ParagraphInfo(L"- Gạch đầu dòng", false, false, true));                 // 14: gạch đầu dòng -> bỏ
+        std::vector<ApaHeadingCandidate> cands = suggestApaHeadings(paras);
+        EqI((int)cands.size(), 11, L"heading candidate count");
+        if (cands.size() == 11)
+        {
+            EqI(cands[0].paragraphIndex, 0, L"heading idx 0"); EqI(cands[0].suggestedLevel, 1, L"heading centered -> 1");
+            EqI(cands[1].paragraphIndex, 1, L"heading idx 1"); EqI(cands[1].suggestedLevel, 1, L"heading 1. -> 1");
+            EqI(cands[2].paragraphIndex, 2, L"heading idx 2"); EqI(cands[2].suggestedLevel, 2, L"heading 1.1 -> 2");
+            EqI(cands[3].paragraphIndex, 3, L"heading idx 3"); EqI(cands[3].suggestedLevel, 3, L"heading 1.1.1 -> 3");
+            EqI(cands[4].paragraphIndex, 4, L"heading idx 4"); EqI(cands[4].suggestedLevel, 1, L"heading keyword -> 1");
+            EqI(cands[5].paragraphIndex, 5, L"heading idx 5"); EqI(cands[5].suggestedLevel, 2, L"heading bold -> 2");
+            EqI(cands[6].paragraphIndex, 6, L"heading idx 6"); EqI(cands[6].suggestedLevel, 3, L"heading italic -> 3");
+            EqI(cands[7].paragraphIndex, 10, L"heading idx 10"); EqI(cands[7].suggestedLevel, 1, L"heading caps -> 1");
+            EqI(cands[8].paragraphIndex, 11, L"heading idx 11"); EqI(cands[8].suggestedLevel, 2, L"heading 3.2 -> 2");
+            EqI(cands[9].paragraphIndex, 12, L"heading idx 12"); EqI(cands[9].suggestedLevel, 4, L"heading depth 4");
+            EqI(cands[10].paragraphIndex, 13, L"heading idx 13"); EqI(cands[10].suggestedLevel, 5, L"heading depth 5");
+            EqW(cands[2].text, L"1.1. Bối cảnh nghiên cứu", L"heading text kept");
+            True(cands[5].bold && !cands[5].centered, L"heading flags");
+            True(cands[6].italic && !cands[6].bold, L"heading italic flag");
+        }
+        std::vector<ApaHeadingCandidate> none = suggestApaHeadings({ ParagraphInfo(L"Câu bình thường.", false, false, false) });
+        EqI((int)none.size(), 0, L"no heading candidates for normal sentence");
+    });
+
+    Test(L"Trợ lý APA 7 — kiểm tra danh mục tham khảo: ABC & đối chiếu trích dẫn (chỉ báo cáo)", [] {
+        True(isApaReferenceHeading(L"TÀI LIỆU THAM KHẢO:"), L"ref heading vi");
+        True(isApaReferenceHeading(L"  References  "), L"ref heading en");
+        True(!isApaReferenceHeading(L"Tài liệu tham khảo mở rộng"), L"ref heading needs exact name");
+        EqW(apaSortKey(L"  Đặng, Văn B."), L"dang van b", L"sort key folds diacritics");
+        EqW(apaSortKey(L"Smith & Jones"), L"smith jones", L"sort key drops &");
+
+        std::vector<std::wstring> paras = {
+            L"Giới thiệu",                                                                                   // 0
+            L"Mở đầu. Theo Smith (2020), nghiên cứu này cho thấy (Nguyễn Văn A, 2020; Trần Thị B, 2019).",   // 1
+            L"Smith et al. (2021) và Jones & Lee (2018) cho rằng dữ liệu mới hơn (Smith, 2019) và (Brown, 2023).", // 2
+            L"Tài liệu tham khảo",                                                                           // 3
+            L"Trần Thị B. (2019). Tên sách. Nhà xuất bản.",                                                  // 4
+            L"Smith, J. (2020). Article title. Journal, 12(3), 45-67.",                                      // 5
+            L"Nguyễn Văn A. (2020). Tên sách. Nhà xuất bản.",                                                // 6
+            L"Jones, K., & Lee, M. (2018). Report title. Publisher.",                                        // 7
+            L"Không được trích dẫn, Z. (2022). Unused work. Publisher.",                                     // 8
+            L"Phụ lục",                                                                                      // 9
+            L"Nội dung sau phụ lục (Smith, 2020) không được quét."                                           // 10
+        };
+        ApaReferenceCheck r = checkApaReferences(paras);
+        EqI(r.headingIndex, 3, L"ref heading index");
+        EqI((int)r.entries.size(), 5, L"ref entries count (appendix excluded)");
+        if (r.entries.size() == 5)
+        {
+            EqW(r.entries[0].author, L"Trần Thị B", L"entry 0 author");
+            EqW(r.entries[0].authorKey, L"tran thi b", L"entry 0 key");
+            EqI(r.entries[0].year, 2019, L"entry 0 year");
+            EqW(r.entries[1].author, L"Smith", L"entry 1 author (before comma)");
+            EqI(r.entries[1].year, 2020, L"entry 1 year");
+            EqW(r.entries[2].authorKey, L"nguyen van a", L"entry 2 key");
+            EqW(r.entries[3].authorKey, L"jones", L"entry 3 key");
+            EqW(r.entries[4].authorKey, L"khong duoc trich dan", L"entry 4 key");
+            True(!r.sorted, L"entries not in ABC order");
+            EqI((int)r.sortedOrder.size(), 5, L"sorted order size");
+            EqI(r.sortedOrder[0], 3, L"ABC first jones");
+            EqI(r.sortedOrder[1], 4, L"ABC second khong duoc");
+            EqI(r.sortedOrder[2], 2, L"ABC third nguyen");
+            EqI(r.sortedOrder[3], 1, L"ABC fourth smith");
+            EqI(r.sortedOrder[4], 0, L"ABC fifth tran");
+            EqI(r.uncitedEntries.size(), 1, L"uncited entries count");
+            if (r.uncitedEntries.size() == 1) EqI(r.uncitedEntries[0], 4, L"uncited entry index 4");
+        }
+        EqI((int)r.citations.size(), 7, L"unique citations count");
+        bool hasSmith2020 = false, hasNguyen2020 = false, hasTran2019 = false, hasBrown2023 = false, hasSmith2019 = false, hasSmith2021 = false, hasJones2018 = false;
+        for (const ApaCitation& c : r.citations)
+        {
+            if (c.authorKey == L"smith" && c.year == 2020) hasSmith2020 = true;
+            if (c.authorKey == L"nguyen van a" && c.year == 2020) hasNguyen2020 = true;
+            if (c.authorKey == L"tran thi b" && c.year == 2019) hasTran2019 = true;
+            if (c.authorKey == L"brown" && c.year == 2023) { hasBrown2023 = true; EqI(c.paragraphIndex, 2, L"brown paragraph"); }
+            if (c.authorKey == L"smith" && c.year == 2019) hasSmith2019 = true;
+            if (c.authorKey == L"smith" && c.year == 2021) hasSmith2021 = true;
+            if (c.authorKey == L"jones" && c.year == 2018) hasJones2018 = true;
+        }
+        True(hasSmith2020 && hasNguyen2020 && hasTran2019 && hasBrown2023 && hasSmith2019 && hasSmith2021 && hasJones2018, L"all citations extracted");
+        EqI((int)r.missingCitations.size(), 1, L"missing citations count");
+        if (r.missingCitations.size() == 1)
+        {
+            const ApaCitation& c = r.citations[(size_t)r.missingCitations[0]];
+            EqW(c.authorKey, L"brown", L"missing author brown");
+            EqI(c.year, 2023, L"missing year 2023");
+        }
+        EqI((int)r.yearMismatchCitations.size(), 2, L"year mismatch count");
+        bool mm2019 = false, mm2021 = false;
+        for (int idx : r.yearMismatchCitations)
+        {
+            const ApaCitation& c = r.citations[(size_t)idx];
+            if (c.authorKey == L"smith" && c.year == 2019) mm2019 = true;
+            if (c.authorKey == L"smith" && c.year == 2021) mm2021 = true;
+        }
+        True(mm2019 && mm2021, L"year mismatch smith 2019 & 2021");
+
+        // Không có mục tham khảo: vẫn quét trích dẫn và báo thiếu.
+        ApaReferenceCheck noHeading = checkApaReferences({ L"Đoạn văn (Smith, 2020)." });
+        EqI(noHeading.headingIndex, -1, L"no heading index");
+        EqI((int)noHeading.entries.size(), 0, L"no entries");
+        EqI((int)noHeading.citations.size(), 1, L"citation despite no heading");
+        EqI((int)noHeading.missingCitations.size(), 1, L"missing when no entries");
+
+        // Danh mục đã đúng ABC (cùng tác giả sắp theo năm tăng dần).
+        ApaReferenceCheck sortedOk = checkApaReferences({
+            L"References",
+            L"Jones, K. (2018). A. Publisher.",
+            L"Jones, K. (2020). B. Publisher.",
+            L"Smith, J. (2019). C. Publisher."
+        });
+        True(sortedOk.sorted, L"sorted list is sorted");
+        EqI((int)sortedOk.entries.size(), 3, L"sorted entries count");
     });
 
     printLine(L"");
