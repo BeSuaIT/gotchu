@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include "gotchu_core.h"
 
 namespace gotchu {
 
@@ -21,13 +22,18 @@ struct Profile
     bool applyLayout = true;
     bool skipYellow = true;
     bool skipBookmark = true;
+    // Quy tắc tùy chọn V06–V10 (mặc định tắt; lưu trong cùng profile/preset).
+    RuleOptions rules;
 };
 
 inline bool operator==(const Profile& a, const Profile& b)
 {
     return a.standard == b.standard && a.useSelection == b.useSelection &&
            a.fixText == b.fixText && a.applyLayout == b.applyLayout &&
-           a.skipYellow == b.skipYellow && a.skipBookmark == b.skipBookmark;
+           a.skipYellow == b.skipYellow && a.skipBookmark == b.skipBookmark &&
+           a.rules.v06Spaces == b.rules.v06Spaces && a.rules.v07Ellipsis == b.rules.v07Ellipsis &&
+           a.rules.v08Bullets == b.rules.v08Bullets && a.rules.v09Tone == b.rules.v09Tone &&
+           a.rules.v10Dates == b.rules.v10Dates;
 }
 inline bool operator!=(const Profile& a, const Profile& b) { return !(a == b); }
 
@@ -49,6 +55,8 @@ const size_t kMaxPresetNameLength = 60;
 Profile factoryProfile();
 const wchar_t* standardChoiceKey(StandardChoice choice);
 StandardChoice parseStandardChoice(const std::wstring& value);
+const wchar_t* toneStyleKey(ToneStyle style);
+ToneStyle parseToneStyle(const std::wstring& value);
 
 // Định dạng tệp presets.txt: các khối [default] / [preset] với dòng key=value.
 PresetStore parsePresetStore(const std::wstring& text);

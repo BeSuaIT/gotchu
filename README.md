@@ -32,6 +32,7 @@ Bạn viết xong một văn bản, nhưng vẫn lẫn gạch dài `–`, nháy 
 - **Theo dõi thay đổi khi cần** — bật **Theo dõi thay đổi** để mọi sửa đổi (ký tự lẫn định dạng) được ghi thành revision của Word; bạn duyệt **Accept/Reject** như bình thường, còn trạng thái Track Changes của Word tự trở về như cũ sau khi Gọt.
 - **Từ điển bảo vệ & vùng bỏ qua** — tự thêm từ/cụm luôn giữ nguyên (tên riêng, thương hiệu, tiêu đề đặc biệt…) vào **Từ điển bảo vệ**; tô nền vàng hoặc đặt bookmark `gotchu_skip` cho đoạn cần bỏ qua hoàn toàn (không sửa ký tự lẫn thể thức).
 - **Thiết lập mặc định & preset** — lưu chuẩn ưa dùng, phạm vi, bật/tắt sửa ký tự/thể thức và quy tắc bỏ qua làm mặc định cho **Gọt nhanh**; tạo nhiều preset (“Văn bản cơ quan”, “Tiểu luận APA”…) và chuyển nhanh từ menu **Áp dụng preset** trên ribbon.
+- **Quy tắc tùy chọn V06–V10 (mặc định tắt)** — khi cần, bật thêm trong tab **Quy tắc thêm**: **V06** bỏ khoảng trắng thừa (trước dấu câu, trong ngoặc, nhiều space liền nhau, cuối đoạn), **V07** `...` → `…`, **V08** thống nhất gạch đầu dòng `•`, `▪`, `+` → `-`, **V09** chọn vị trí dấu thanh kiểu cũ (`hoà, thuỷ, khoẻ`) hay kiểu mới (`hòa, thủy, khỏe`), **V10** đệm `0` ngày/tháng NĐ 30 (`ngày 5 tháng 1 năm 2026` → `ngày 05 tháng 01 năm 2026`).
 - **Một lần `Ctrl+Z` là xong** — mỗi lần Gọt được gom vào một bước hoàn tác duy nhất (trên Word 2010 trở lên; Word 2007 không có tính năng này của Word).
 - **Chạy nhẹ, không cần cài thêm gì** — viết native C++, không cần .NET Framework hay Visual C++ Runtime; chạy trên Word 2007–365 (cả 32-bit và 64-bit) và Windows 7 trở lên.
 - **Riêng tư tuyệt đối** — mọi xử lý diễn ra trên máy bạn; không gửi tài liệu đi đâu, không thu thập dữ liệu.
@@ -53,6 +54,10 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 | **Chi tiết thay đổi** — Trước → Sau theo đoạn & quy tắc | Tab **Từ điển bảo vệ** |
 | :---: | :---: |
 | <img src="docs/screenshots/options-details.png" width="420" alt="Tab Chi tiết thay đổi liệt kê từng thay đổi Trước → Sau theo đoạn và nhãn quy tắc"> | <img src="docs/screenshots/options-protected.png" width="420" alt="Tab Từ điển bảo vệ trong Tùy chọn &amp; Xem trước"> |
+
+| Quy tắc thêm V06–V10 (mặc định tắt) | Chi tiết thay đổi khi bật quy tắc tùy chọn |
+| :---: | :---: |
+| <img src="docs/screenshots/options-rules.png" width="420" alt="Tab Quy tắc thêm với V06 khoảng trắng, V07 dấu ba chấm, V08 gạch đầu dòng, V09 vị trí dấu thanh, V10 ngày tháng NĐ 30"> | <img src="docs/screenshots/options-details-rules.png" width="420" alt="Chi tiết thay đổi hiển thị nhãn V06–V10 theo từng dòng Trước → Sau"> |
 
 | Kết quả — Hành chính (NĐ 30) | Kết quả — Quy định chung | Kết quả — APA 7 (giao diện tiếng Anh) |
 | :---: | :---: | :---: |
@@ -82,8 +87,8 @@ Chi tiết từng quy tắc và những gì Gọt Chữ **cố ý không** tự 
 - **Không cần .NET Framework, không cần Visual C++ Runtime, không cần quyền Administrator.** Bộ cài và add-in đều là ứng dụng native.
 - Không hỗ trợ Word trên web hay Word cho Mac.
 
-1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-2.4.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
-2. Chạy `Gotchu-Setup-2.4.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
+1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) và tải **`Gotchu-Setup-2.5.0.exe`** (kèm tệp `.sha256` để đối chiếu nếu muốn).
+2. Chạy `Gotchu-Setup-2.5.0.exe`. Nếu Windows SmartScreen hiện cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
 3. Ở góc trên bên phải bộ cài, chọn **Tiếng Việt** hoặc **English** — ngôn ngữ này dùng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word.
 4. Bấm **Cài đặt**. Bộ cài tự nhận biết Word 32-bit hay 64-bit và cài đúng phiên bản add-in (thực chất cài sẵn cả hai để dùng được với mọi bản Office). Xong! Mở Microsoft Word là dùng được ngay.
 
@@ -106,7 +111,7 @@ Sau khi cài, Gọt Chữ xuất hiện ở hai nơi trong Word:
 | **Gọt nhanh** | Tự nhận diện chuẩn phù hợp rồi sửa ký tự, dấu câu và thể thức (nếu là Hành chính hoặc APA 7). |
 | **Chỉ vùng chọn** | Bật/tắt. Bật: chỉ xử lý các đoạn giao với phần bạn bôi đen. Tắt: toàn bộ tài liệu. |
 | **Theo dõi thay đổi** | Bật/tắt (chỉ có trên tab **Gọt Chữ**, cũng có trong **Tùy chọn & Xem trước**; ghi nhớ lựa chọn, mặc định tắt). Bật: mọi thay đổi của Gọt Chữ (ký tự lẫn định dạng) được ghi thành revision của Word để duyệt **Accept/Reject** trong thẻ Review; trạng thái Track Changes của Word được khôi phục như cũ sau khi Gọt. |
-| **Tùy chọn & Xem trước…** | Chọn chuẩn, phạm vi, quy tắc, Theo dõi thay đổi, **Từ điển bảo vệ** (tab riêng) và tùy chọn bỏ qua; bấm **Xem trước** để xem thay đổi tô màu ngay trong văn bản, mở tab **Chi tiết thay đổi** để xem Trước → Sau theo đoạn & quy tắc, rồi **Áp dụng** hoặc **Sao chép báo cáo**. |
+| **Tùy chọn & Xem trước…** | Chọn chuẩn, phạm vi, quy tắc, Theo dõi thay đổi, **Từ điển bảo vệ**, **Quy tắc thêm (V06–V10)** và tùy chọn bỏ qua; bấm **Xem trước** để xem thay đổi tô màu ngay trong văn bản, mở tab **Chi tiết thay đổi** để xem Trước → Sau theo đoạn & quy tắc, rồi **Áp dụng** hoặc **Sao chép báo cáo**. |
 | **Quy định chung** | Áp dụng ngay Quy định chung (ký tự & dấu câu). |
 | **Hành chính (NĐ 30)** | Áp dụng ngay Hành chính theo Nghị định 30. |
 | **APA 7** | Áp dụng ngay Học thuật APA 7. |
@@ -118,6 +123,8 @@ Sau mỗi lần Gọt, hộp thoại **Kết quả** tóm tắt chuẩn đã dù
 **Từ điển bảo vệ & vùng bỏ qua:** trong **Tùy chọn & Xem trước**, mở tab **Từ điển bảo vệ** và nhập những từ/cụm luôn giữ nguyên (mỗi dòng một từ/cụm, không phân biệt hoa/thường, dòng bắt đầu bằng `#` là ghi chú) — Gọt Chữ không sửa ký tự/dấu câu bên trong các cụm này (ví dụ `ACME & CO`, `eBay & PayPal`, `Works Cited`). Đoạn được **tô nền vàng** (cả đoạn hoặc có phần được tô vàng) hoặc nằm trong bookmark **`gotchu_skip`** sẽ được **bỏ qua hoàn toàn** — không sửa ký tự, không áp thể thức; hộp thoại Kết quả ghi rõ số đoạn đã bỏ qua. Có thể tắt từng tùy chọn bỏ qua trong **Tùy chọn & Xem trước**. Từ điển bảo vệ được lưu tại `%LOCALAPPDATA%\Gotchu\protected-terms.txt`.
 
 **Thiết lập mặc định & preset:** **Gọt nhanh** dùng *thiết lập hiện tại* — khởi tạo từ **mặc định đã lưu** (chuẩn ưa dùng, phạm vi, bật/tắt sửa ký tự & áp thể thức, hai tùy chọn bỏ qua). Trong **Tùy chọn & Xem trước**, thanh **PRESET** phía trên cho phép nạp **Mặc định** hoặc preset đã lưu; sửa bất kỳ mục nào sẽ chuyển thành **— Tùy chỉnh —**. Nút **Lưu thành preset…** đặt tên và lưu thiết lập hiện tại (có sẵn 2 preset mẫu **Văn bản cơ quan**, **Tiểu luận APA**; có thể ghi đè hoặc xóa); **Lưu làm mặc định** đặt thiết lập hiện tại làm mặc định cho lần mở Word sau; **Khôi phục mặc định** trả mặc định về ban đầu (các preset đã lưu được giữ nguyên). Nút **Áp dụng** chỉ áp dụng cho lần Gọt hiện tại và đặt làm thiết lập hiện tại của phiên, không tự đổi mặc định đã lưu. Trên tab **Gọt Chữ**, menu **Áp dụng preset** cho phép Gọt ngay theo mặc định hoặc bất kỳ preset nào (kể cả phạm vi vùng chọn). Thiết lập lưu tại `%LOCALAPPDATA%\Gotchu\presets.txt`; chi tiết xem [QUY-TAC.md](docs/QUY-TAC.md) mục 10.
+
+**Quy tắc tùy chọn V06–V10 (mặc định tắt):** mở tab **Quy tắc thêm** trong **Tùy chọn & Xem trước** để bật riêng từng quy tắc — **V06** bỏ khoảng trắng thừa trước dấu câu/trong ngoặc/nhiều space/cuối đoạn, **V07** `...` → `…`, **V08** thống nhất gạch đầu dòng `•`, `▪`, `+` → `-`, **V09** vị trí dấu thanh (*giữ nguyên* / kiểu cũ `hoà, thuỷ, khoẻ` / kiểu mới `hòa, thủy, khỏe`), **V10** ngày tháng NĐ 30 (`ngày 5 tháng 1 năm 2026` → `ngày 05 tháng 01 năm 2026`). Các quy tắc này tách riêng vì có thể đổi văn phong/ký tự ngoài V01–V05: chỉ bật khi bạn thực sự muốn, được lưu cùng preset/mặc định và vẫn tôn trọng Từ điển bảo vệ + vùng bỏ qua. Chi tiết xem [QUY-TAC.md](docs/QUY-TAC.md) mục 12.
 
 Giao diện tiếng Anh: trong Word, nút và hộp thoại tự đổi theo ngôn ngữ bạn chọn lúc cài (hoặc theo ngôn ngữ Windows nếu chưa chọn).
 
@@ -135,7 +142,8 @@ Giao diện tiếng Anh: trong Word, nút và hộp thoại tự đổi theo ng�
 - **Word 2007** không có `UndoRecord`: các thay đổi vẫn được áp dụng nhưng không gom thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
 - Khi tài liệu đang có thay đổi chưa duyệt (Track Changes), Gọt Chữ dừng và nhắc bạn **Accept/Reject** trong thẻ Review trước khi Gọt tiếp. Tài liệu đang được bảo vệ sẽ báo lỗi như cũ và không bị đổi thiết lập Track Changes.
 - **Từ điển bảo vệ** chỉ giữ nguyên ký tự của từ/cụm (không ngăn việc áp thể thức cho đoạn); muốn bỏ qua cả đoạn, hãy tô nền vàng hoặc đặt bookmark `gotchu_skip`. Word không cho dấu `-` trong tên bookmark nên tên đúng là `gotchu_skip` (Gọt Chữ cũng nhận `gotchu-skip` nếu tài liệu đã có sẵn). Nếu tất cả đoạn trong phạm vi đều bị bỏ qua, Gọt Chữ báo “không có gì để Gọt”.
-- Bản xem trước chỉ đọc và chỉ hiển thị tối đa 30.000 ký tự đầu (phần dư được ghi chú); màu/cỡ chữ trong khung xem trước chỉ để minh họa. Danh sách **Chi tiết thay đổi** tối đa 500 thay đổi ký tự + 500 dòng thể thức; nhãn quy tắc (V01–V05/APA/Khác) mang tính heuristic theo cặp ký tự cũ → mới, nên đôi khi một thay đổi có thể mang nhiều nhãn hoặc nhãn “Khác” dù kết quả cuối vẫn đúng.
+- Bản xem trước chỉ đọc và chỉ hiển thị tối đa 30.000 ký tự đầu (phần dư được ghi chú); màu/cỡ chữ trong khung xem trước chỉ để minh họa. Danh sách **Chi tiết thay đổi** tối đa 500 thay đổi ký tự + 500 dòng thể thức; nhãn quy tắc (V01–V05/APA/V06–V10/Khác) mang tính heuristic theo cặp cũ → mới, nên đôi khi một thay đổi có thể mang nhiều nhãn hoặc nhãn “Khác” dù kết quả cuối vẫn đúng.
+- Quy tắc tùy chọn **V06–V10 mặc định tắt** và có giới hạn riêng: V09 không đổi `qu` (`quý`, `quỳ`) hay vần có phụ âm cuối (`hoàn`, `hoàng`); V10 chỉ nhận dạng `ngày D tháng M năm YYYY` có năm đủ 4 chữ số; V08 không đổi `+84…`/phép cộng giữa dòng; V06 giữ khoảng trắng thụt lề đầu đoạn — xem chi tiết ở [docs/QUY-TAC.md](docs/QUY-TAC.md) mục 12.
 - Không xử lý footnote, endnote, hộp văn bản, hình khối, comment, theo dõi thay đổi hay header/footer có sẵn nội dung (trừ việc thêm số trang khi header/footer còn trống); đoạn trong bảng chỉ được sửa ký tự, không áp bố cục.
 - Việc nhận diện chuẩn, tên riêng tiếng Anh và khối thể thức là tự động theo dấu hiệu; với văn bản nhiều tên riêng hoặc trích dẫn phức tạp, hãy dùng **Tùy chọn & Xem trước**.
 - Không tự dựng trang bìa, không vẽ đường kẻ/khung, không dàn lại bảng, không sửa nội dung danh mục tài liệu tham khảo.

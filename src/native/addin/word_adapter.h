@@ -61,6 +61,7 @@ std::wstring cleanParagraphText(const std::wstring& raw);
 WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutInfo, const SkipOptions& skip = SkipOptions());
 ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout,
                    bool trackChanges = false, const SkipOptions& skip = SkipOptions(),
-                   const std::vector<std::wstring>& protectedTerms = {});
+                   const std::vector<std::wstring>& protectedTerms = {},
+                   const RuleOptions& rules = RuleOptions());
 
 } // namespace wd

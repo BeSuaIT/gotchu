@@ -2,6 +2,23 @@
 
 Mọi thay đổi đáng chú ý của Gọt Chữ được ghi ở đây. Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/); dự án dùng phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [2.5.0] — 2026-12-29
+
+### Thêm mới
+
+- **Quy tắc tùy chọn V06–V10 (mặc định tắt):** thêm tab **Quy tắc thêm** trong **Tùy chọn & Xem trước** với 5 quy tắc bật riêng — không bật thì hành vi V01–V05/APA giữ nguyên như trước:
+  - **V06 — Khoảng trắng thừa:** bỏ space/tab thừa trước dấu câu (`. , ; : ! ? …`) và trước dấu đóng ngoặc `) ] }`, sau dấu mở ngoặc `( [ {`, gộp nhiều space/tab liền nhau thành một space, bỏ khoảng trắng cuối đoạn; giữ nguyên khoảng trắng thụt lề đầu đoạn (và đầu dòng sau ngắt dòng mềm).
+  - **V07 — Dấu ba chấm:** `...` → `…` (mỗi cụm 3 dấu chấm; `..` giữ nguyên; idempotent).
+  - **V08 — Gạch đầu dòng:** thống nhất `•`, `▪`, `+` ở đầu đoạn (sau thụt lề) thành `-`; dấu `+` chỉ đổi khi theo sau là khoảng trắng/chữ cái (giữ `+84…`, `+5`, phép cộng giữa dòng).
+  - **V09 — Vị trí dấu thanh kiểu cũ/mới:** chọn **Giữ nguyên (mặc định)** / **Kiểu cũ** (`hoà, thuỷ, khoẻ` — dấu trên nguyên âm thứ hai) / **Kiểu mới** (`hòa, thủy, khỏe` — dấu trên nguyên âm thứ nhất) cho vần mở `oa`, `oe`, `uy`; giữ nguyên `qu` (`quý`, `quỳ`) và vần có phụ âm cuối (`hoàn`, `hoàng`); xử lý cả chữ hoa.
+  - **V10 — Ngày tháng NĐ 30:** `ngày 5 tháng 1 năm 2026` → `ngày 05 tháng 01 năm 2026` (đệm `0` cho ngày/tháng 1 chữ số; không phân biệt hoa/thường `Ngày/Tháng/Năm`; kiểm tra ngày 1–31, tháng 1–12, năm 4 chữ số; giữ nguyên khoảng trắng gốc giữa các từ).
+  - Mọi quy tắc tôn trọng **Từ điển bảo vệ** và đoạn bỏ qua (tô vàng / bookmark `gotchu_skip`), chạy sau V01–V05/APA và áp dụng cho cả 3 chuẩn (Quy định chung, Hành chính, APA 7).
+  - Lưu trong cùng profile/preset: `v06Spaces`, `v07Ellipsis`, `v08Bullets`, `v09Tone` (`keep|old|new`), `v10Dates` trong `presets.txt`; thiếu khóa = tắt (tương thích `presets.txt` cũ). Preset mẫu vẫn để tắt cả 5 quy tắc; **Lưu thành preset…** / **Lưu làm mặc định** / **Khôi phục mặc định** / menu **Áp dụng preset** / **Gọt nhanh** / các nút Gọt theo chuẩn đều áp dụng đúng quy tắc đang bật.
+  - **Xem trước & Chi tiết thay đổi:** bật/tắt bất kỳ quy tắc nào (hoặc đổi V09) sẽ xóa bản xem trước cũ và tắt nút Sao chép; tóm tắt ghi rõ “Quy tắc thêm: V06, V07, …” và đếm riêng từng loại (`khoảng trắng thừa`, `dấu ba chấm → …`, `gạch đầu dòng → -`, `vị trí dấu thanh`, `ngày tháng → 05/01`); hộp thoại **Kết quả** cũng liệt kê các loại này.
+  - **Chi tiết thay đổi dễ đọc hơn:** danh sách Trước → Sau chuyển sang **diff theo token** (từ/số/cụm khoảng trắng/dấu câu) — `[V09] Trước: [hoà] → Sau: [hòa]`, `[V10] Trước: [5] → Sau: [05]`, `[V06] Trước: [··] → Sau: [·]` — thay vì các mảnh ký tự rời; gộp các thay đổi sát nhau (cách nhau 1–2 khoảng trắng) thành một dòng; khoảng trắng đơn độc hiển thị bằng `·` (tab bằng `→`).
+  - **Áp dụng vào Word:** `word_adapter` hỗ trợ hunk **chèn thuần** (V10 đệm `0` trước ngày/tháng) và xoá sát cuối đoạn bằng `Range.Text = ""` để Word không để sót một space cuối đoạn (lỗi gặp với V06).
+- **Kiểm thử & tài liệu:** thêm 8 kiểm thử lõi cho V06–V10, kết hợp APA + Từ điển bảo vệ, idempotent và preset (tổng **55/55 đạt**); automation Word 365 64-bit: **30/30 mục đạt** (tiếng Việt) và **7/7 mục đạt** (tiếng Anh) cho tab Quy tắc thêm, mặc định tắt, bật/tắt + xóa xem trước, tóm tắt/chi tiết, sao chép báo cáo, V09 kiểu cũ/mới, đổi preset về tắt, **Áp dụng** thật vào tài liệu (kể cả đệm `0` và xoá space cuối đoạn) và giữ thiết lập khi mở lại Tùy chọn; ảnh minh họa mới `options-rules.png`, `options-details-rules.png`, cập nhật `options-details.png`/`options-preview.png`/`options-presets.png`/`options-protected.png`/`setup-vi.png`/`setup-en.png`; cập nhật README (VN/EN), `docs/QUY-TAC.md` (mục 12 + bảng profile mục 10), `docs/KIEN-TRUC.md`, `docs/CAI-DAT.md`, `HUONG-DAN.txt`.
+
 ## [2.4.0] — 2026-12-28
 
 ### Thêm mới

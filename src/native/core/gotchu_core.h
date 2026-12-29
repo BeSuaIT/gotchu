@@ -8,6 +8,23 @@ namespace gotchu {
 
 enum class StandardId { General = 0, Admin = 1, Apa = 2 };
 enum class PlanAlign { Left = 0, Center = 1, Right = 2, Justify = 3 };
+// V09 — vị trí dấu thanh trong vần mở oa/oe/uy: Keep = giữ nguyên (mặc định),
+// Old = kiểu cũ (hoà, thuỷ, khoẻ), New = kiểu mới (hòa, thủy, khỏe).
+enum class ToneStyle { Keep = 0, Old = 1, New = 2 };
+
+// Các quy tắc tùy chọn V06–V10 (mặc định TẮT để không đổi hành vi V01–V05/APA).
+struct RuleOptions
+{
+    bool v06Spaces = false;                  // V06 — bỏ khoảng trắng thừa
+    bool v07Ellipsis = false;                // V07 — ... → …
+    bool v08Bullets = false;                 // V08 — thống nhất gạch đầu dòng thành -
+    ToneStyle v09Tone = ToneStyle::Keep;     // V09 — vị trí dấu thanh kiểu cũ/mới
+    bool v10Dates = false;                   // V10 — ngày tháng NĐ 30 (05/01)
+    bool any() const
+    {
+        return v06Spaces || v07Ellipsis || v08Bullets || v09Tone != ToneStyle::Keep || v10Dates;
+    }
+};
 
 struct Counts
 {
@@ -16,8 +33,18 @@ struct Counts
     int ampersand = 0;
     int commaBeforeVa = 0;
     int pageRange = 0;
+    // Quy tắc tùy chọn V06–V10
+    int spaces = 0;
+    int ellipsis = 0;
+    int bullet = 0;
+    int tone = 0;
+    int date = 0;
 
-    int total() const { return dash + quote + ampersand + commaBeforeVa + pageRange; }
+    int total() const
+    {
+        return dash + quote + ampersand + commaBeforeVa + pageRange +
+               spaces + ellipsis + bullet + tone + date;
+    }
     void add(const Counts& other)
     {
         dash += other.dash;
@@ -25,6 +52,11 @@ struct Counts
         ampersand += other.ampersand;
         commaBeforeVa += other.commaBeforeVa;
         pageRange += other.pageRange;
+        spaces += other.spaces;
+        ellipsis += other.ellipsis;
+        bullet += other.bullet;
+        tone += other.tone;
+        date += other.date;
     }
 };
 
@@ -138,8 +170,16 @@ std::wstring normalizeQuotes(const std::wstring& input, int& count);
 std::wstring normalizeAmpersands(const std::wstring& input, int& count);
 std::wstring normalizeCommaBeforeVa(const std::wstring& input, int& count);
 std::wstring normalizeNumericRanges(const std::wstring& input, int& count);
-NormalizeResult normalizeText(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms = {});
-NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms = {});
+// V06–V10 — quy tắc tùy chọn (chạy sau V01–V05/APA, trước khi trả kết quả).
+std::wstring normalizeSpaces(const std::wstring& input, int& count);
+std::wstring normalizeEllipsis(const std::wstring& input, int& count);
+std::wstring normalizeBulletMarkers(const std::wstring& input, int& count);
+std::wstring normalizeTonePlacement(const std::wstring& input, ToneStyle style, int& count);
+std::wstring normalizeDecreeDates(const std::wstring& input, int& count);
+NormalizeResult normalizeText(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms = {},
+                              const RuleOptions& options = RuleOptions());
+NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms = {},
+                               const RuleOptions& options = RuleOptions());
 // Từ điển bảo vệ: mỗi dòng một từ/cụm; bỏ qua dòng trống, dòng bắt đầu bằng '#'; cắt khoảng trắng; bỏ trùng (không phân biệt hoa/thường).
 std::vector<std::wstring> parseProtectedTerms(const std::wstring& text);
 std::wstring joinProtectedTerms(const std::vector<std::wstring>& terms);

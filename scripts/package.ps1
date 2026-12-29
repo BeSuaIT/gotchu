@@ -84,6 +84,10 @@ LƯU Ý AN TOÀN
 - Bấm "Xem trước" để xem chỗ sửa ngay trong văn bản (đỏ gạch ngang = bỏ, xanh = thêm), mở tab
   "Chi tiết thay đổi" để xem từng thay đổi Trước → Sau theo đoạn và quy tắc, và bấm "Sao chép báo cáo"
   để chép báo cáo xem trước vào clipboard. Từ điển bảo vệ nằm ở tab cùng tên.
+- Tab "Quy tắc thêm" có 5 quy tắc tùy chọn (mặc định TẮT): V06 bỏ khoảng trắng thừa, V07 dấu ba chấm
+  (...) → …, V08 thống nhất gạch đầu dòng •, ▪, + thành -, V09 vị trí dấu thanh kiểu cũ (hoà, thuỷ, khoẻ)
+  / kiểu mới (hòa, thủy, khỏe), V10 ngày tháng NĐ 30 (ngày 5 tháng 1 năm 2026 → ngày 05 tháng 01 năm 2026).
+  Chỉ bật khi bạn thực sự muốn; quy tắc đang bật được lưu cùng preset/mặc định.
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 

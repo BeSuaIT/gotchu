@@ -29,6 +29,24 @@ StandardChoice parseStandardChoice(const std::wstring& value)
     return StandardChoice::Auto;
 }
 
+const wchar_t* toneStyleKey(ToneStyle style)
+{
+    switch (style)
+    {
+    case ToneStyle::Old: return L"old";
+    case ToneStyle::New: return L"new";
+    default: return L"keep";
+    }
+}
+
+ToneStyle parseToneStyle(const std::wstring& value)
+{
+    std::wstring v = toLower(trim(value));
+    if (v == L"old" || v == L"kiểu cũ" || v == L"1") return ToneStyle::Old;
+    if (v == L"new" || v == L"kiểu mới" || v == L"2") return ToneStyle::New;
+    return ToneStyle::Keep;
+}
+
 static bool parseBool(const std::wstring& value, bool fallback)
 {
     std::wstring v = toLower(trim(value));
@@ -45,6 +63,12 @@ static void applyField(Profile& profile, const std::wstring& key, const std::wst
     else if (key == L"layout") profile.applyLayout = parseBool(value, profile.applyLayout);
     else if (key == L"skipyellow") profile.skipYellow = parseBool(value, profile.skipYellow);
     else if (key == L"skipbookmark") profile.skipBookmark = parseBool(value, profile.skipBookmark);
+    // Quy tắc tùy chọn V06–V10 (thiếu khóa = tắt/giữ nguyên để tương thích presets.txt cũ).
+    else if (key == L"v06spaces") profile.rules.v06Spaces = parseBool(value, profile.rules.v06Spaces);
+    else if (key == L"v07ellipsis") profile.rules.v07Ellipsis = parseBool(value, profile.rules.v07Ellipsis);
+    else if (key == L"v08bullets") profile.rules.v08Bullets = parseBool(value, profile.rules.v08Bullets);
+    else if (key == L"v09tone") profile.rules.v09Tone = parseToneStyle(value);
+    else if (key == L"v10dates") profile.rules.v10Dates = parseBool(value, profile.rules.v10Dates);
 }
 
 static std::wstring cleanPresetName(const std::wstring& raw)
@@ -168,6 +192,16 @@ static void appendProfile(std::wstring& out, const Profile& profile)
     out += profile.skipYellow ? L"1" : L"0";
     out += L"\r\nskipBookmark=";
     out += profile.skipBookmark ? L"1" : L"0";
+    out += L"\r\nv06Spaces=";
+    out += profile.rules.v06Spaces ? L"1" : L"0";
+    out += L"\r\nv07Ellipsis=";
+    out += profile.rules.v07Ellipsis ? L"1" : L"0";
+    out += L"\r\nv08Bullets=";
+    out += profile.rules.v08Bullets ? L"1" : L"0";
+    out += L"\r\nv09Tone=";
+    out += toneStyleKey(profile.rules.v09Tone);
+    out += L"\r\nv10Dates=";
+    out += profile.rules.v10Dates ? L"1" : L"0";
     out += L"\r\n";
 }
 
@@ -176,6 +210,7 @@ std::wstring serializePresetStore(const PresetStore& store)
     std::wstring out;
     out += L"# Gọt Chữ — thiết lập mặc định và preset\r\n";
     out += L"# standard: auto | general | admin | apa; scope: document | selection; 1/0 = bật/tắt\r\n";
+    out += L"# quy tắc tùy chọn: v06Spaces, v07Ellipsis, v08Bullets, v10Dates (1/0); v09Tone: keep | old | new\r\n";
     out += L"\r\n[default]\r\n";
     appendProfile(out, store.defaultProfile);
 

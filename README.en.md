@@ -32,6 +32,7 @@ You have finished writing a document, but it still mixes long dashes `–`, stra
 - **Track changes when you need it** — turn on **Track changes** to record every edit (text and formatting) as Word revisions; accept or reject them as usual, and Word's Track Changes state is restored afterwards.
 - **Protected terms & skipped regions** — add words/phrases that must stay unchanged (proper names, brands, special titles…) to the **Protected terms** list; mark paragraphs to skip completely (no text or layout changes) with a yellow highlight or the `gotchu_skip` bookmark.
 - **Default settings & presets** — save your preferred standard, scope, character/layout toggles and skip options as the default for **Quick normalize**; create multiple presets (“Office documents”, “APA paper”…) and switch quickly from the **Apply preset** menu on the ribbon.
+- **Optional rules V06–V10 (off by default)** — when you need them, turn them on in the **Extra rules** tab: **V06** removes extra spaces (before punctuation, inside brackets, repeated spaces, at paragraph end), **V07** `...` → `…`, **V08** unifies bullet markers `•`, `▪`, `+` → `-`, **V09** picks old-style (`hoà, thuỷ, khoẻ`) or new-style (`hòa, thủy, khỏe`) tone-mark placement, **V10** zero-pads Decree 30 dates (`ngày 5 tháng 1 năm 2026` → `ngày 05 tháng 01 năm 2026`).
 - **One `Ctrl+Z` to undo** — each run is grouped into a single undo step (Word 2010 and later; Word 2007 does not have Word's UndoRecord feature).
 - **Lightweight, nothing else to install** — native C++, no .NET Framework or Visual C++ Runtime; runs on Word 2007–365 (both 32-bit and 64-bit) and Windows 7 or later.
 - **Completely private** — everything runs on your PC; no document is sent anywhere, no data collection.
@@ -53,6 +54,10 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 | **Change details** — Before → After by paragraph & rule | **Protected terms** tab |
 | :---: | :---: |
 | <img src="docs/screenshots/options-details.png" width="420" alt="Change details tab listing each change as Before → After by paragraph with rule labels"> | <img src="docs/screenshots/options-protected.png" width="420" alt="Protected terms tab in Options & Preview"> |
+
+| Extra rules V06–V10 (off by default) | Change details with optional rules enabled |
+| :---: | :---: |
+| <img src="docs/screenshots/options-rules.png" width="420" alt="Extra rules tab with V06 extra spaces, V07 ellipsis, V08 bullet markers, V09 tone mark placement, V10 Decree 30 dates"> | <img src="docs/screenshots/options-details-rules.png" width="420" alt="Change details showing V06–V10 labels on each Before → After line"> |
 
 | Result — Administrative (Decree 30) | Result — General rules | Result — APA 7 (English UI) |
 | :---: | :---: | :---: |
@@ -82,8 +87,8 @@ Full rules and what Gọt Chữ **deliberately does not** do: [docs/QUY-TAC.md](
 - **No .NET Framework, no Visual C++ Runtime, no Administrator rights needed.** Both the installer and the add-in are native.
 - Word on the web and Word for Mac are not supported.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.4.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-2.4.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-2.5.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-2.5.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. In the top-right corner of the installer, choose **Tiếng Việt** or **English** — this language is used for both the installer and the Gọt Chữ interface in Word.
 4. Click **Install**. The installer detects 32-bit or 64-bit Word and installs the matching add-in (in fact both editions are installed so any Office edition works). That's it — open Microsoft Word and you are ready to go.
 
@@ -106,7 +111,7 @@ After installation, Gọt Chữ appears in two places in Word:
 | **Quick normalize** | Detects the right standard, then fixes characters, punctuation and layout (for Administrative or APA 7). |
 | **Selection only** | Toggle. On: only paragraphs touched by your selection are processed. Off: the whole document. |
 | **Track changes** | Toggle (on the **Gọt Chữ** tab only; also available in **Options & Preview**; remembered, off by default). On: every Gọt Chữ change (text and formatting) is recorded as Word revisions to accept/reject on the Review tab; Word's Track Changes state is restored afterwards. |
-| **Options & Preview…** | Choose standard, scope, rules, Track changes, **Protected terms** (its own tab) and skip options; click **Preview** to see changes coloured in the text, open **Change details** for a Before → After list by paragraph & rule, then **Apply** or **Copy report**. |
+| **Options & Preview…** | Choose standard, scope, rules, Track changes, **Protected terms**, **Extra rules (V06–V10)** and skip options; click **Preview** to see changes coloured in the text, open **Change details** for a Before → After list by paragraph & rule, then **Apply** or **Copy report**. |
 | **General rules** | Immediately applies the General rules (characters & punctuation). |
 | **Administrative (Decree 30)** | Immediately applies Decree 30 administrative layout. |
 | **APA 7** | Immediately applies APA 7 academic layout. |
@@ -121,6 +126,8 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 
 **Coloured preview, Change details & Copy report:** open **Options & Preview** and click **Preview**. The **Preview** tab shows edits right in the text — removed text is **red with strikethrough**, added text is **bold green**, unchanged text keeps its colour (up to the first 30,000 characters, with a truncation note). The **Change details** tab lists each change as **Before → After** by paragraph with a rule label (V01–V05, APA or Other) and — whenever formatting is applied — an **Expected formatting** list per paragraph (up to 500 changes + 500 formatting lines). **Copy report** copies the summary, details and the **text after normalization** (without the struck-out old text) to the clipboard, ready to paste into an email or note. The preview is read-only — it never edits the document; changing any setting clears the old preview, so click **Preview** again before **Apply** or copying. See [QUY-TAC.md](docs/QUY-TAC.md) section 11 (Vietnamese) for details.
 
+**Optional rules V06–V10 (off by default):** open the **Extra rules** tab in **Options & Preview** to enable each rule separately — **V06** removes extra spaces before punctuation, inside brackets, repeated spaces and at paragraph end, **V07** `...` → `…`, **V08** unifies bullet markers `•`, `▪`, `+` → `-`, **V09** tone-mark placement (*keep* / old style `hoà, thuỷ, khoẻ` / new style `hòa, thủy, khỏe`), **V10** Decree 30 dates (`ngày 5 tháng 1 năm 2026` → `ngày 05 tháng 01 năm 2026`). These rules are separate because they can change style/characters beyond V01–V05: enable them only when you really want them; they are stored in your presets/defaults and still respect Protected terms and skipped paragraphs. See [QUY-TAC.md](docs/QUY-TAC.md) section 12 (Vietnamese) for details.
+
 ## Updates & uninstall
 
 - **Self-update:** whenever the installer is opened, it checks GitHub for a newer release. If one exists, it notifies you, downloads the new installer in the background into the same folder, verifies its SHA-256 if the release provides `.sha256`, then closes itself, deletes the old installer and launches the new one. You can also click **Check for updates** at any time.
@@ -133,7 +140,8 @@ After each run, a **Result** dialog summarises the standard used, the number of 
 - **Word 2007** has no `UndoRecord`: changes are still applied, but the run is not grouped into a single undo step — the Result dialog notes this.
 - When the document already contains unaccepted tracked changes, Gọt Chữ stops and asks you to **Accept/Reject** them on the Review tab before running again. Protected documents fail as before without changing their Track Changes setting.
 - **Protected terms** only keep the characters of the matched phrase unchanged (they do not prevent layout formatting of the paragraph); to skip a whole paragraph, use a yellow highlight or the `gotchu_skip` bookmark. Word does not allow `-` in bookmark names, so the bookmark is `gotchu_skip` (Gọt Chữ also recognises `gotchu-skip` if a document already contains it). If every paragraph in the scope is skipped, Gọt Chữ reports that there is nothing to normalize.
-- The preview is read-only and shows at most the first 30,000 characters (the rest is noted as truncated); colours/font in the preview box are illustrative only. **Change details** lists at most 500 text changes + 500 formatting lines; rule labels (V01–V05/APA/Other) are heuristic guesses from the old → new characters, so a change may carry several labels or “Other” even though the final result is correct.
+- The preview is read-only and shows at most the first 30,000 characters (the rest is noted as truncated); colours/font in the preview box are illustrative only. **Change details** lists at most 500 text changes + 500 formatting lines; rule labels (V01–V05/APA/V06–V10/Other) are heuristic guesses from the old → new characters, so a change may carry several labels or “Other” even though the final result is correct.
+- Optional rules **V06–V10 are off by default** and have their own limits: V09 does not touch `qu` (`quý`, `quỳ`) or closed syllables (`hoàn`, `hoàng`); V10 only recognises `ngày D tháng M năm YYYY` with a 4-digit year; V08 leaves `+84…`/mid-line plus signs alone; V06 keeps leading indentation — see [docs/QUY-TAC.md](docs/QUY-TAC.md) section 12 (Vietnamese) for details.
 - Does not process footnotes, endnotes, text boxes, shapes, comments, tracked changes or headers/footers that already have content (except adding a page number when the header/footer is empty); paragraphs inside tables only get character fixes, not layout formatting.
 - Standard detection, English proper-noun detection and layout block detection are heuristic; for documents with many proper nouns or complex quotations, use **Options & Preview**.
 - Does not create cover pages, draw decorative borders, reformat tables or rewrite reference-list content.

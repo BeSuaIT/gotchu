@@ -654,6 +654,188 @@ int main()
         True(parseStandardChoice(L"khác") == StandardChoice::Auto, L"parse unknown -> auto");
     });
 
+    Test(L"Quy tắc tùy chọn V06–V10 — mặc định tắt, không đổi hành vi cũ", [] {
+        EqW(normalizeText(L"Anh ấy nói ...  ( xem )  ", StandardId::General).text, L"Anh ấy nói ...  ( xem )  ", L"default off keeps spaces/ellipsis");
+        EqW(normalizeText(L"• Mục", StandardId::General).text, L"• Mục", L"default off keeps bullet");
+        EqW(normalizeText(L"hoà thuỷ khoẻ", StandardId::General).text, L"hoà thuỷ khoẻ", L"default off keeps tone style");
+        EqW(normalizeText(L"ngày 5 tháng 1 năm 2026", StandardId::General).text, L"ngày 5 tháng 1 năm 2026", L"default off keeps dates");
+        True(!factoryProfile().rules.any(), L"factory rules off");
+        RuleOptions rules;
+        EqW(normalizeText(L"x  ...", StandardId::General, {}, rules).text, L"x  ...", L"explicit default rules off");
+    });
+
+    Test(L"V06 — bỏ khoảng trắng thừa trước dấu câu, trong ngoặc, nhiều space, cuối đoạn", [] {
+        int n = 0;
+        EqW(normalizeSpaces(L"Anh  ấy  nói .  ( xem )  ", n), L"Anh ấy nói. (xem)", L"combined spaces");
+        EqI(n, 7, L"combined spaces count");
+        EqW(normalizeSpaces(L"abc   ", n), L"abc", L"trailing");
+        EqI(n, 1, L"trailing count");
+        EqW(normalizeSpaces(L"   Mục  một", n), L"   Mục một", L"preserve leading indent");
+        EqI(n, 1, L"indent count");
+        EqW(normalizeSpaces(L"a , b ; c : d ! e ? f … g", n), L"a, b; c: d! e? f… g", L"before punctuation");
+        EqI(n, 6, L"before punctuation count");
+        EqW(normalizeSpaces(L"(  a  ) [ b ]", n), L"(a) [b]", L"brackets");
+        EqI(n, 4, L"brackets count");
+        EqW(normalizeSpaces(L"(a)  b\t\tc", n), L"(a) b c", L"tab run collapse");
+        EqI(n, 2, L"tab run count");
+        EqW(normalizeSpaces(L"abc", n), L"abc", L"unchanged");
+        EqI(n, 0, L"unchanged count");
+
+        RuleOptions o;
+        o.v06Spaces = true;
+        NormalizeResult r = normalizeText(L"ACME  & CO  x .", StandardId::General, { L"ACME  & CO" }, o);
+        EqW(r.text, L"ACME  & CO x.", L"protected term spaces kept");
+        EqI(r.counts.spaces, 2, L"spaces outside protected");
+    });
+
+    Test(L"V07 — dấu ba chấm ... → …", [] {
+        int n = 0;
+        EqW(normalizeEllipsis(L"......", n), L"……", L"two ellipses");
+        EqI(n, 2, L"ellipsis count");
+        EqW(normalizeEllipsis(L"a.. b", n), L"a.. b", L"two dots unchanged");
+        EqI(n, 0, L"two dots count");
+        RuleOptions o;
+        o.v07Ellipsis = true;
+        NormalizeResult r = normalizeText(L"Chờ chút ... rồi đi....", StandardId::General, {}, o);
+        EqW(r.text, L"Chờ chút … rồi đi….", L"ellipsis in text");
+        EqI(r.counts.ellipsis, 2, L"ellipsis text count");
+        NormalizeResult again = normalizeText(r.text, StandardId::General, {}, o);
+        EqW(again.text, r.text, L"ellipsis idempotent");
+        EqI(again.counts.ellipsis, 0, L"ellipsis idempotent count");
+    });
+
+    Test(L"V08 — gạch đầu dòng •, ▪, + → -", [] {
+        RuleOptions o;
+        o.v08Bullets = true;
+        NormalizeResult r = normalizeText(L"• Một\n▪ Hai\n+ Ba\n  • Bốn\n+84 123\nA + B\n+Mục\n+5", StandardId::General, {}, o);
+        EqW(r.text, L"- Một\n- Hai\n- Ba\n  - Bốn\n+84 123\nA + B\n-Mục\n+5", L"bullets");
+        EqI(r.counts.bullet, 5, L"bullet count");
+        NormalizeResult again = normalizeText(r.text, StandardId::General, {}, o);
+        EqW(again.text, r.text, L"bullets idempotent");
+        EqI(again.counts.bullet, 0, L"bullets idempotent count");
+    });
+
+    Test(L"V09 — vị trí dấu thanh kiểu cũ (hoà, thuỷ, khoẻ) ↔ kiểu mới (hòa, thủy, khỏe)", [] {
+        RuleOptions newS;
+        newS.v09Tone = ToneStyle::New;
+        RuleOptions oldS;
+        oldS.v09Tone = ToneStyle::Old;
+        NormalizeResult r = normalizeText(L"hoà thuỷ khoẻ thoả", StandardId::General, {}, newS);
+        EqW(r.text, L"hòa thủy khỏe thỏa", L"old to new");
+        EqI(r.counts.tone, 4, L"old to new count");
+        NormalizeResult back = normalizeText(r.text, StandardId::General, {}, oldS);
+        EqW(back.text, L"hoà thuỷ khoẻ thoả", L"new to old roundtrip");
+        EqI(back.counts.tone, 4, L"new to old count");
+        EqW(normalizeText(L"HOÀ THUỶ KHOẺ", StandardId::General, {}, newS).text, L"HÒA THỦY KHỎE", L"uppercase to new");
+        EqW(normalizeText(L"HÒA THỦY KHỎE", StandardId::General, {}, oldS).text, L"HOÀ THUỶ KHOẺ", L"uppercase to old");
+        EqW(normalizeText(L"quý quỳ quỷ quỹ quỵ", StandardId::General, {}, newS).text, L"quý quỳ quỷ quỹ quỵ", L"qu unchanged (new)");
+        EqW(normalizeText(L"quý quỳ quỷ quỹ quỵ", StandardId::General, {}, oldS).text, L"quý quỳ quỷ quỹ quỵ", L"qu unchanged (old)");
+        NormalizeResult closed = normalizeText(L"hoàn toàn, tuỳ ý, quỳ gối", StandardId::General, {}, newS);
+        EqW(closed.text, L"hoàn toàn, tùy ý, quỳ gối", L"closed syllable untouched, open uy changed");
+        EqI(closed.counts.tone, 1, L"closed syllable count");
+        NormalizeResult prot = normalizeText(L"Hoà và hoà", StandardId::General, { L"Hoà và" }, newS);
+        EqW(prot.text, L"Hoà và hòa", L"protected tone word kept");
+        EqI(prot.counts.tone, 1, L"protected tone count");
+        NormalizeResult again = normalizeText(r.text, StandardId::General, {}, newS);
+        EqW(again.text, r.text, L"tone idempotent");
+        EqI(again.counts.tone, 0, L"tone idempotent count");
+    });
+
+    Test(L"V10 — ngày tháng NĐ 30: ngày 5 tháng 1 năm 2026 → ngày 05 tháng 01 năm 2026", [] {
+        RuleOptions o;
+        o.v10Dates = true;
+        NormalizeResult r = normalizeText(L"Hà Nội, ngày 5 tháng 1 năm 2026.", StandardId::General, {}, o);
+        EqW(r.text, L"Hà Nội, ngày 05 tháng 01 năm 2026.", L"date pad");
+        EqI(r.counts.date, 2, L"date pad count");
+        NormalizeResult r2 = normalizeText(L"Ngày 05 tháng 12 năm 2026", StandardId::General, {}, o);
+        EqW(r2.text, L"Ngày 05 tháng 12 năm 2026", L"already padded");
+        EqI(r2.counts.date, 0, L"already padded count");
+        NormalizeResult r3 = normalizeText(L"ngày 9 tháng 4 năm 2025", StandardId::General, {}, o);
+        EqW(r3.text, L"ngày 09 tháng 04 năm 2025", L"single digits");
+        EqI(r3.counts.date, 2, L"single digits count");
+        EqW(normalizeText(L"Ngày 5 Tháng 1 Năm 2026", StandardId::General, {}, o).text, L"Ngày 05 Tháng 01 Năm 2026", L"mixed case keywords");
+        EqW(normalizeText(L"ngày 35 tháng 13 năm 2026", StandardId::General, {}, o).text, L"ngày 35 tháng 13 năm 2026", L"invalid values unchanged");
+        EqW(normalizeText(L"ngày 5 tháng 1 năm 26", StandardId::General, {}, o).text, L"ngày 5 tháng 1 năm 26", L"2-digit year unchanged");
+        EqW(normalizeText(L"ngày 5 tháng 1", StandardId::General, {}, o).text, L"ngày 5 tháng 1", L"missing year unchanged");
+        EqW(normalizeText(L"ngày 5 tháng 1 năm 2026 và ngày 31 tháng 12 năm 2027", StandardId::General, {}, o).text,
+            L"ngày 05 tháng 01 năm 2026 và ngày 31 tháng 12 năm 2027", L"two dates");
+        NormalizeResult again = normalizeText(r.text, StandardId::General, {}, o);
+        EqW(again.text, r.text, L"dates idempotent");
+        EqI(again.counts.date, 0, L"dates idempotent count");
+    });
+
+    Test(L"Quy tắc tùy chọn — kết hợp V06–V10, APA, bảo vệ từ điển & idempotent", [] {
+        RuleOptions all;
+        all.v06Spaces = true;
+        all.v07Ellipsis = true;
+        all.v08Bullets = true;
+        all.v09Tone = ToneStyle::New;
+        all.v10Dates = true;
+        NormalizeResult r = normalizeText(L"•  \"hoà\" ...  ngày 5 tháng 1 năm 2026  ", StandardId::Apa, {}, all);
+        EqW(r.text, L"- “hòa”… ngày 05 tháng 01 năm 2026", L"combined on APA");
+        EqI(r.counts.quote, 2, L"combined quotes");
+        EqI(r.counts.ellipsis, 1, L"combined ellipsis");
+        EqI(r.counts.bullet, 1, L"combined bullet");
+        EqI(r.counts.tone, 1, L"combined tone");
+        EqI(r.counts.date, 2, L"combined date");
+        EqI(r.counts.spaces, 4, L"combined spaces");
+        NormalizeResult again = normalizeText(r.text, StandardId::Apa, {}, all);
+        EqW(again.text, r.text, L"combined idempotent");
+        EqI(again.counts.total(), 0, L"combined idempotent count");
+
+        NormalizeResult prot = normalizeText(L"ACME ...  ngày 5 tháng 1 năm 2026", StandardId::General, { L"ACME ..." }, all);
+        EqW(prot.text, L"ACME ... ngày 05 tháng 01 năm 2026", L"protected ellipsis kept, date padded");
+        EqI(prot.counts.ellipsis, 0, L"protected ellipsis count");
+        EqI(prot.counts.date, 2, L"protected date count");
+        EqI(prot.counts.spaces, 1, L"protected spaces count");
+
+        RuleOptions dateAndSpace;
+        dateAndSpace.v06Spaces = true;
+        dateAndSpace.v10Dates = true;
+        EqW(normalizeText(L"ngày  5  tháng  1  năm  2026", StandardId::General, {}, dateAndSpace).text,
+            L"ngày 05 tháng 01 năm 2026", L"dates with repeated spaces");
+        EqW(normalizeBlock(L"• Một ... \r\n+  Hai  ngày 5 tháng 1 năm 2026", StandardId::General, {}, all).text,
+            L"- Một…\n- Hai ngày 05 tháng 01 năm 2026", L"normalizeBlock with rules");
+    });
+
+    Test(L"Preset — quy tắc tùy chọn V06–V10 roundtrip và tương thích presets.txt cũ", [] {
+        PresetStore store;
+        store.defaultProfile.rules.v06Spaces = true;
+        store.defaultProfile.rules.v07Ellipsis = true;
+        store.defaultProfile.rules.v08Bullets = true;
+        store.defaultProfile.rules.v09Tone = ToneStyle::Old;
+        store.defaultProfile.rules.v10Dates = true;
+        Preset p;
+        p.name = L"Kiểu mới";
+        p.profile.rules.v07Ellipsis = true;
+        p.profile.rules.v09Tone = ToneStyle::New;
+        store.presets.push_back(p);
+
+        std::wstring text = serializePresetStore(store);
+        True(text.find(L"v06Spaces=1") != std::wstring::npos, L"serialize v06Spaces");
+        True(text.find(L"v09Tone=old") != std::wstring::npos, L"serialize v09Tone");
+        True(text.find(L"v09Tone=new") != std::wstring::npos, L"serialize preset v09Tone");
+        True(text.find(L"v10Dates=1") != std::wstring::npos, L"serialize v10Dates");
+        PresetStore back = parsePresetStore(text);
+        True(back.defaultProfile == store.defaultProfile, L"rules default roundtrip");
+        EqI((int)back.presets.size(), 1, L"rules preset count");
+        True(back.presets[0].profile == p.profile, L"rules preset roundtrip");
+
+        PresetStore legacy = parsePresetStore(L"[default]\r\nstandard=admin\r\ntext=1\r\n[preset]\r\nname=Cũ\r\nstandard=general\r\n");
+        True(!legacy.defaultProfile.rules.any(), L"legacy default rules off");
+        True(legacy.defaultProfile.rules.v09Tone == ToneStyle::Keep, L"legacy tone keep");
+        True(!legacy.presets[0].profile.rules.any(), L"legacy preset rules off");
+        PresetStore parsed = parsePresetStore(L"[default]\r\nv06Spaces=yes\r\nv07Ellipsis=on\r\nv08Bullets=1\r\nv09Tone=NEW\r\nv10Dates=true\r\n");
+        True(parsed.defaultProfile.rules.v06Spaces && parsed.defaultProfile.rules.v07Ellipsis &&
+             parsed.defaultProfile.rules.v08Bullets && parsed.defaultProfile.rules.v10Dates &&
+             parsed.defaultProfile.rules.v09Tone == ToneStyle::New, L"parse bool/tone variants");
+        EqW(toneStyleKey(ToneStyle::Old), L"old", L"toneStyleKey old");
+        EqW(toneStyleKey(ToneStyle::Keep), L"keep", L"toneStyleKey keep");
+        True(parseToneStyle(L"kiểu cũ") == ToneStyle::Old, L"parseToneStyle vi old");
+        True(parseToneStyle(L"kiểu mới") == ToneStyle::New, L"parseToneStyle vi new");
+        True(parseToneStyle(L"khác") == ToneStyle::Keep, L"parseToneStyle unknown");
+    });
+
     printLine(L"");
     printLine(L"Kết quả: " + std::to_wstring(passed) + L" đạt, " + std::to_wstring(failed) + L" lỗi.");
     return failed > 0 ? 1 : 0;

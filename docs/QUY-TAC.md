@@ -176,7 +176,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
    - sau đó mới định dạng đoạn, trang và header (đọc lại collection đoạn sau khi sửa chữ).
 5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu. Trên Word 2010 trở lên, toàn bộ thay đổi (ký tự + định dạng + trang + header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó. **Word 2007 không có `UndoRecord`:** add-in vẫn sửa bình thường nhưng không gom được thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
 
-**Kiểm thử:** `src/native/tests/tests.cpp` gồm 47 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách), vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu) và preset (ghi/đọc, chịu lỗi, khóa chuẩn). `WordAdapter` được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi, vùng bỏ qua/từ điển bảo vệ và preset/mặc định; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
+**Kiểm thử:** `src/native/tests/tests.cpp` gồm 55 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách), vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu), preset (ghi/đọc, chịu lỗi, khóa chuẩn) và **8 kiểm thử quy tắc tùy chọn V06–V10** (mặc định tắt; từng quy tắc; kết hợp APA + Từ điển bảo vệ; idempotent; roundtrip preset + tương thích `presets.txt` cũ). `WordAdapter` được kiểm chứng thủ công trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi, vùng bỏ qua/từ điển bảo vệ, preset/mặc định và quy tắc tùy chọn V06–V10; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
 
 ## 6. Bảo mật & quyền riêng tư
 
@@ -198,6 +198,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 - [ ] Đã thêm tên riêng/thương hiệu/tiêu đề đặc biệt vào **Từ điển bảo vệ** (nếu cần) và tô nền vàng / đặt bookmark `gotchu_skip` cho đoạn muốn giữ nguyên hoàn toàn (xem mục 9).
 - [ ] Nếu dùng thường xuyên một chuẩn/phạm vi: đã chọn đúng preset hoặc bấm **Lưu làm mặc định** trong Tùy chọn để **Gọt nhanh** dùng đúng thiết lập (xem mục 10).
 - [ ] Đã bấm **Xem trước**, xem chỗ sửa tô đỏ gạch ngang/xanh trong tab **Xem trước** và danh sách Trước → Sau ở tab **Chi tiết thay đổi**; muốn lưu lại thì bấm **Sao chép báo cáo** (xem mục 11).
+- [ ] Nếu muốn chuẩn hóa thêm khoảng trắng, dấu ba chấm, gạch đầu dòng, vị trí dấu thanh hoặc ngày tháng: đã bật đúng quy tắc trong tab **Quy tắc thêm** (mặc định tắt) và kiểm tra lại Xem trước (xem mục 12).
 
 ## 8. Theo dõi thay đổi (Track Changes)
 
@@ -234,14 +235,14 @@ Gọt Chữ có thể ghi mọi thay đổi của mình thành **revision của 
 
 ## 9. Từ điển bảo vệ & vùng bỏ qua
 
-Hai cơ chế bổ trợ cho các giới hạn heuristic của quy tắc V01–V05/APA, cấu hình trong **Tùy chọn & Xem trước**.
+Hai cơ chế bổ trợ cho các giới hạn heuristic của quy tắc V01–V05/APA (và V06–V10 khi bật), cấu hình trong **Tùy chọn & Xem trước**.
 
 ### 9.1. Từ điển bảo vệ
 
 - **Mục đích:** giữ nguyên chính xác một từ/cụm từ (tên riêng, thương hiệu, tiêu đề đặc biệt, viết tắt…) mà không muốn bất kỳ quy tắc ký tự/dấu câu nào đụng tới — ví dụ `ACME & CO`, `eBay & PayPal`, `Works Cited`, `A, B, và C`, `2020-2025`.
 - **Nhập liệu:** ô **TỪ ĐIỂN BẢO VỆ** (tab **Từ điển bảo vệ** trong Tùy chọn) — mỗi dòng một từ/cụm; dòng trống bị bỏ qua; dòng bắt đầu bằng `#` là ghi chú; khoảng trắng đầu/cuối mỗi dòng bị cắt; tối đa 1.000 mục, mỗi mục tối đa 300 ký tự. Có thể sửa trực tiếp tệp `%LOCALAPPDATA%\Gotchu\protected-terms.txt` (UTF-8, mỗi dòng một mục).
 - **Khớp:** chuỗi con (substring) **không phân biệt hoa/thường**; các lần khớp chồng lấn được gộp thành một vùng bảo vệ; nếu một mục nằm trong mục dài hơn thì cả vùng đó được giữ nguyên.
-- **Tác dụng:** mọi quy tắc V01–V05/APA (gạch, nháy, `&`, phẩy trước “và”, khoảng số en dash) **không sửa** ký tự bên trong vùng bảo vệ; phần văn bản ngoài vùng bảo vệ vẫn được Gọt bình thường (dấu nháy bao quanh một cụm được bảo vệ vẫn được chuyển cong). Số thay đổi trong Kết quả/Xem trước chỉ tính phần thực sự được sửa (không tính ký tự trong vùng bảo vệ).
+- **Tác dụng:** mọi quy tắc V01–V05/APA (gạch, nháy, `&`, phẩy trước “và”, khoảng số en dash) và V06–V10 khi bật (khoảng trắng, dấu ba chấm, gạch đầu dòng, dấu thanh, ngày tháng) **không sửa** ký tự bên trong vùng bảo vệ; phần văn bản ngoài vùng bảo vệ vẫn được Gọt bình thường (dấu nháy bao quanh một cụm được bảo vệ vẫn được chuyển cong). Số thay đổi trong Kết quả/Xem trước chỉ tính phần thực sự được sửa (không tính ký tự trong vùng bảo vệ).
 - **Không tác dụng lên thể thức:** từ điển bảo vệ không ngăn việc áp thể thức NĐ 30/APA cho đoạn chứa cụm đó (canh lề, giãn dòng, phông chữ… vẫn theo chuẩn); muốn giữ cả đoạn, dùng vùng bỏ qua bên dưới.
 - **Lưu:** tệp từ điển được ghi ngay khi đóng hộp thoại Tùy chọn (kể cả bấm **Đóng**/Esc), không cần bấm Áp dụng; nội dung chuẩn hoá (bỏ trùng, bỏ ghi chú) được lưu lại. Gỡ cài đặt sẽ xoá thư mục `%LOCALAPPDATA%\Gotchu` (gồm tệp từ điển).
 
@@ -261,7 +262,7 @@ Hai cơ chế bổ trợ cho các giới hạn heuristic của quy tắc V01–V
 
 ## 10. Thiết lập mặc định & preset
 
-Mỗi **profile** lưu 6 lựa chọn (các lựa chọn trong Tùy chọn & Xem trước):
+Mỗi **profile** lưu 6 lựa chọn cơ bản và 5 quy tắc tùy chọn V06–V10 (mặc định tắt):
 
 | Trường | Ý nghĩa | Giá trị mặc định nhà máy |
 | --- | --- | --- |
@@ -271,29 +272,34 @@ Mỗi **profile** lưu 6 lựa chọn (các lựa chọn trong Tùy chọn & Xem
 | `layout` | Bật/tắt **Áp dụng thể thức trình bày (NĐ 30 / APA 7)** | bật |
 | `skipYellow` | Bỏ qua đoạn tô nền vàng | bật |
 | `skipBookmark` | Bỏ qua đoạn có bookmark `gotchu_skip` | bật |
+| `v06Spaces` | Bật/tắt **V06 — Khoảng trắng thừa** | tắt |
+| `v07Ellipsis` | Bật/tắt **V07 — Dấu ba chấm** (`...` → `…`) | tắt |
+| `v08Bullets` | Bật/tắt **V08 — Gạch đầu dòng** (`•`, `▪`, `+` → `-`) | tắt |
+| `v09Tone` | **V09 — Vị trí dấu thanh**: `keep` (giữ nguyên), `old` (kiểu cũ: hoà, thuỷ, khoẻ), `new` (kiểu mới: hòa, thủy, khỏe) | `keep` |
+| `v10Dates` | Bật/tắt **V10 — Ngày tháng NĐ 30** (`ngày 5 tháng 1 năm 2026` → `ngày 05 tháng 01 năm 2026`) | tắt |
 
-**Theo dõi thay đổi (Track Changes)** không nằm trong profile — nút bật/tắt trên ribbon và ô trong Tùy chọn vẫn là thiết lập riêng, đã được ghi nhớ độc lập. **Từ điển bảo vệ** cũng là danh sách dùng chung, không thuộc preset.
+**Theo dõi thay đổi (Track Changes)** không nằm trong profile — nút bật/tắt trên ribbon và ô trong Tùy chọn vẫn là thiết lập riêng, đã được ghi nhớ độc lập. **Từ điển bảo vệ** cũng là danh sách dùng chung, không thuộc preset. Chi tiết 5 quy tắc tùy chọn: xem mục 12.
 
 ### 10.1. Mặc định, thiết lập hiện tại và nút Áp dụng
 
 - **Mặc định** là profile lưu trong khối `[default]` của `%LOCALAPPDATA%\Gotchu\presets.txt`. Khi Word nạp add-in, *thiết lập hiện tại* được khởi tạo từ mặc định (gồm cả phạm vi → nút **Chỉ vùng chọn** trên ribbon bật/tắt tương ứng).
 - **Gọt nhanh** dùng *thiết lập hiện tại*: nếu `standard` khác `auto`, Gọt nhanh dùng đúng chuẩn đó (không tự nhận diện — Kết quả không có dòng “Tự động nhận diện”); nếu `text` và `layout` đều tắt (hoặc chuẩn là Quy định chung mà `text` tắt) → báo “Hãy chọn ít nhất một việc…”. Nút **Chỉ vùng chọn** trên ribbon luôn đổi được phạm vi cho phiên hiện tại và cập nhật vào thiết lập hiện tại.
 - **Áp dụng** trong Tùy chọn & Xem trước: áp dụng các lựa chọn trong hộp thoại cho lần Gọt này, đồng thời đặt chúng làm *thiết lập hiện tại* của phiên (và ghi nhớ ô Theo dõi thay đổi / tùy chọn bỏ qua như trước). **Không** tự thay đổi *mặc định* đã lưu hay preset.
-- **Lưu làm mặc định**: lưu 6 trường đang chọn trong hộp thoại thành khối `[default]`; thiết lập hiện tại cũng được đặt bằng mặc định mới. Lần mở Word sau, Gọt nhanh dùng mặc định này.
+- **Lưu làm mặc định**: lưu toàn bộ profile (6 lựa chọn cơ bản + 5 quy tắc tùy chọn V06–V10) đang chọn trong hộp thoại thành khối `[default]`; thiết lập hiện tại cũng được đặt bằng mặc định mới. Lần mở Word sau, Gọt nhanh dùng mặc định này.
 - **Khôi phục mặc định**: hỏi xác nhận, đặt `[default]` về giá trị nhà máy trong bảng trên, nạp lại vào hộp thoại và áp dụng cho thiết lập hiện tại. **Các preset đã lưu không bị xóa.**
 - Ô **Theo dõi thay đổi** trong hộp thoại vẫn chỉ có hiệu lực khi bấm **Áp dụng** (như trước).
 
 ### 10.2. Preset và chuyển nhanh
 
-- **Thanh PRESET** trên cùng hộp thoại Tùy chọn: `— Tùy chỉnh —`, `Mặc định`, rồi các preset đã lưu. Chọn một mục để nạp profile vào các ô (chuẩn, phạm vi, sửa ký tự, áp thể thức, bỏ qua); sửa bất kỳ ô nào sẽ tự chuyển về `— Tùy chỉnh —` (khi giá trị không còn trùng `Mặc định` hay preset nào). Ô Theo dõi thay đổi và Từ điển bảo vệ không đổi khi chọn preset.
+- **Thanh PRESET** trên cùng hộp thoại Tùy chọn: `— Tùy chỉnh —`, `Mặc định`, rồi các preset đã lưu. Chọn một mục để nạp profile vào các ô (chuẩn, phạm vi, sửa ký tự, áp thể thức, bỏ qua) **và** 5 quy tắc tùy chọn V06–V10; sửa bất kỳ ô nào sẽ tự chuyển về `— Tùy chỉnh —` (khi giá trị không còn trùng `Mặc định` hay preset nào). Ô Theo dõi thay đổi và Từ điển bảo vệ không đổi khi chọn preset.
 - **Lưu thành preset…**: mở hộp thoại đặt tên (gợi ý sẵn theo chuẩn đang chọn hoặc tên preset đang chọn); tên tối đa 60 ký tự, không được trùng tên dành riêng (`Mặc định`, `Tùy chỉnh`, `Default`, `Custom`). Nếu tên đã tồn tại → hỏi ghi đè. Tối đa **30 preset**.
 - **Xóa preset**: chỉ xóa được preset đã lưu (không xóa Mặc định/Tùy chỉnh), có hỏi xác nhận.
 - **Menu Áp dụng preset** trên tab **Gọt Chữ** (Word 2007–365): gồm *Áp dụng thiết lập mặc định*, từng preset đã lưu, và *Quản lý preset…* (mở Tùy chọn & Xem trước). Chọn preset → đặt làm thiết lập hiện tại (kể cả phạm vi của preset) rồi **Gọt ngay** trên tài liệu/vùng chọn theo đúng profile đó; Kết quả hiển thị như bình thường. Chọn *Áp dụng thiết lập mặc định* cũng chạy ngay với profile mặc định (không đổi khối `[default]`).
-- Preset mẫu (chỉ tạo khi chưa có `presets.txt`): **Văn bản cơ quan** (Hành chính NĐ 30, toàn tài liệu, bật sửa ký tự/thể thức/bỏ qua) và **Tiểu luận APA** (APA 7, tương tự). Có thể sửa đè hoặc xóa như preset thường.
+- Preset mẫu (chỉ tạo khi chưa có `presets.txt`): **Văn bản cơ quan** (Hành chính NĐ 30, toàn tài liệu, bật sửa ký tự/thể thức/bỏ qua) và **Tiểu luận APA** (APA 7, tương tự); cả hai để **tắt** 5 quy tắc tùy chọn V06–V10. Có thể sửa đè hoặc xóa như preset thường.
 
 ### 10.3. Lưu trữ & giới hạn
 
-- Tệp `%LOCALAPPDATA%\Gotchu\presets.txt` (UTF-8 có BOM) gồm khối `[default]` và các khối `[preset]`; mỗi khối có `name=…` (với preset) và các dòng `standard=`, `scope=`, `text=`, `layout=`, `skipYellow=`, `skipBookmark=`; dòng bắt đầu bằng `#`/`;` là ghi chú; khóa lạ bị bỏ qua; giá trị boolean chấp nhận `1/0`, `true/false`, `on/off`, `yes/no`; giá trị sai/thiếu dùng mặc định an toàn (`auto`, `document`, bật). Tên preset trùng (không phân biệt hoa/thường) hoặc rỗng bị bỏ qua khi đọc.
+- Tệp `%LOCALAPPDATA%\Gotchu\presets.txt` (UTF-8 có BOM) gồm khối `[default]` và các khối `[preset]`; mỗi khối có `name=…` (với preset) và các dòng `standard=`, `scope=`, `text=`, `layout=`, `skipYellow=`, `skipBookmark=`, `v06Spaces=`, `v07Ellipsis=`, `v08Bullets=`, `v09Tone=`, `v10Dates=`; dòng bắt đầu bằng `#`/`;` là ghi chú; khóa lạ bị bỏ qua; giá trị boolean chấp nhận `1/0`, `true/false`, `on/off`, `yes/no`; `v09Tone` nhận `keep`/`old`/`new` (hoặc `0`/`1`/`2`); giá trị sai/thiếu dùng mặc định an toàn (`auto`, `document`, bật; quy tắc tùy chọn thiếu khóa = tắt/`keep`). Tên preset trùng (không phân biệt hoa/thường) hoặc rỗng bị bỏ qua khi đọc.
 - Tệp được ghi khi đóng hộp thoại Tùy chọn (kể cả **Đóng**/Esc) nếu có thay đổi preset/mặc định. Xóa tệp = quay về mặc định nhà máy kèm 2 preset mẫu (riêng tùy chọn bỏ qua được lấy từ registry `SkipYellowHighlight`/`SkipBookmark` nếu đang có, để nâng cấp mềm từ 2.2.0).
 - Registry `SkipYellowHighlight`/`SkipBookmark` tiếp tục được ghi theo thiết lập hiện tại để tương thích tài liệu; nguồn chính thức từ 2.3.0 là profile trong `presets.txt`.
 - Gỡ cài đặt xóa cả `presets.txt` và `protected-terms.txt` trong `%LOCALAPPDATA%\Gotchu`.
@@ -301,7 +307,7 @@ Mỗi **profile** lưu 6 lựa chọn (các lựa chọn trong Tùy chọn & Xem
 
 ## 11. Xem trước trực quan & Chi tiết thay đổi
 
-Từ **2.4.0**, vùng bên phải hộp thoại **Tùy chọn & Xem trước** là một thanh tab gồm **Xem trước**, **Chi tiết thay đổi** và **Từ điển bảo vệ**. Nút **Xem trước** vẫn là nơi duy nhất tính toán bản xem trước; đổi bất kỳ thiết lập nào (preset, chuẩn, phạm vi, sửa ký tự/thể thức, Theo dõi thay đổi, tùy chọn bỏ qua, nội dung Từ điển bảo vệ, Khôi phục mặc định) sẽ **xóa bản xem trước cũ** và tắt nút **Sao chép báo cáo** cho tới khi bấm **Xem trước** lại.
+Từ **2.4.0**, vùng bên phải hộp thoại **Tùy chọn & Xem trước** là một thanh tab gồm **Xem trước**, **Chi tiết thay đổi** và **Từ điển bảo vệ**; từ **2.5.0** có thêm tab **Quy tắc thêm** (V06–V10). Nút **Xem trước** vẫn là nơi duy nhất tính toán bản xem trước; đổi bất kỳ thiết lập nào (preset, chuẩn, phạm vi, sửa ký tự/thể thức, Theo dõi thay đổi, tùy chọn bỏ qua, nội dung Từ điển bảo vệ, quy tắc tùy chọn V06–V10, Khôi phục mặc định) sẽ **xóa bản xem trước cũ** và tắt nút **Sao chép báo cáo** cho tới khi bấm **Xem trước** lại.
 
 ### 11.1. Tab Xem trước (tô màu thay đổi)
 
@@ -310,15 +316,17 @@ Từ **2.4.0**, vùng bên phải hộp thoại **Tùy chọn & Xem trước** l
   - **Xanh đậm**: phần ký tự mới được thêm (ví dụ `và`, nháy cong `“…”`, `-` ngắn, en dash `–` của APA).
   - **Không màu**: phần giữ nguyên.
 - Dòng chú thích ngay trên khung xem trước ghi rõ quy ước màu và giới hạn **30.000 ký tự**; văn bản dài hơn được cắt ở 30.000 ký tự đầu kèm dòng “(còn … ký tự; bản xem trước đã rút gọn)”.
-- Bản xem trước dùng đúng dữ liệu thật của lần Gọt: chuẩn áp dụng (tự nhận diện hoặc chọn tay), phạm vi, từ điển bảo vệ, đoạn bỏ qua (tô vàng/bookmark — hiển thị nguyên văn, không tô màu) và tùy chọn **Sửa ký tự & dấu câu** đang bật/tắt.
+- Bản xem trước dùng đúng dữ liệu thật của lần Gọt: chuẩn áp dụng (tự nhận diện hoặc chọn tay), phạm vi, từ điển bảo vệ, đoạn bỏ qua (tô vàng/bookmark — hiển thị nguyên văn, không tô màu) và tùy chọn **Sửa ký tự & dấu câu** cùng các quy tắc tùy chọn V06–V10 đang bật/tắt.
 - **Thể thức** (NĐ 30 / APA 7) không được dàn trang trong khung xem trước — chỉ liệt kê trong ô **Kết quả xem trước** (số khối dự kiến) và trong tab **Chi tiết thay đổi**.
 - Kỹ thuật: khung xem trước là **RichEdit** (`Msftedit.dll` → lớp `RICHEDIT50W`; nếu không có thì `Riched20.dll` → `RichEdit20W`); nếu cả hai đều không tải được, Gọt Chữ lùi về ô `EDIT` văn bản thuần (hiển thị văn bản sau khi Gọt, dòng chú thích đổi thành “Xem trước dạng văn bản thuần (không tô màu)”).
 
 ### 11.2. Tab Chi tiết thay đổi
 
 - **Theo đoạn:** mỗi đoạn có thay đổi mở đầu bằng `Đoạn N — X thay đổi:`; mỗi thay đổi một dòng `• [Quy tắc] Trước: […] → Sau: […]`. Phần rỗng hiển thị `(trống)` (ví dụ khi bỏ phẩy: `Trước: [,] → Sau: [(trống)]`).
-- **Nhãn quy tắc** được gán theo heuristic từ cặp ký tự cũ → mới (một thay đổi có thể mang nhiều nhãn, nối bằng ` + `):
-  - **V01 — gạch dài → gạch ngắn**, **V02 — nháy thẳng → nháy cong** (nháy kép), **V03 — “&” → “và”**, **V04 — bỏ phẩy trước “và”**, **V05 — nháy đơn cong (trích lồng)**, **APA — khoảng số → gạch en dash** (khi chuẩn là APA 7), còn lại là **Khác** (ví dụ gộp khoảng trắng/ngữ cảnh khác).
+- **So khớp theo token (từ 2.5.0):** danh sách dùng diff theo token (từ/số, cụm khoảng trắng, dấu câu) thay vì từng ký tự rời, nên đọc dễ hơn: `Trước: [hoà] → Sau: [hòa]`, `Trước: [5] → Sau: [05]`, `Trước: ["...  ] → Sau: [”… ]`. Các thay đổi sát nhau (cách nhau 1–2 khoảng trắng) được gộp chung một dòng; chuỗi chỉ gồm khoảng trắng hiển thị bằng `·` cho space và `→` cho tab (ví dụ `Trước: [··] → Sau: [·]`, `Trước: [·] → Sau: [(trống)]`). Đoạn quá dài (hơn ~1.200 token) tự quay về diff ký tự.
+- **Nhãn quy tắc** được gán theo heuristic từ cặp cũ → mới (một thay đổi có thể mang nhiều nhãn, nối bằng ` + `):
+  - **V01 — gạch dài → gạch ngắn**, **V02 — nháy thẳng → nháy cong** (nháy kép), **V03 — “&” → “và”**, **V04 — bỏ phẩy trước “và”**, **V05 — nháy đơn cong (trích lồng)**, **APA — khoảng số → gạch en dash** (khi chuẩn là APA 7), còn lại là **Khác**.
+  - Với quy tắc tùy chọn đang bật: **V06 — khoảng trắng thừa**, **V07 — dấu ba chấm → …**, **V08 — gạch đầu dòng → -**, **V09 — vị trí dấu thanh** (kiểu cũ ↔ kiểu mới), **V10 — ngày tháng NĐ 30** (đệm `0`, ví dụ `5` → `05`).
 - **Theo thể thức:** khi lần xem trước có áp thể thức, sau phần ký tự là mục `Thể thức dự kiến (<chuẩn>):` liệt kê từng đoạn `• Đoạn N — <kiểu khối>` (ví dụ `đoạn thân bài APA`, `Quốc hiệu`, `Nơi nhận`…). Nếu tắt **Sửa ký tự & dấu câu**, danh sách chỉ còn phần thể thức.
 - **Giới hạn danh sách:** hiển thị tối đa **500** thay đổi ký tự và **500** dòng thể thức; phần còn lại ghi “(còn … thay đổi khác; danh sách đã rút gọn)”. Không có thay đổi nào ghi “Không có thay đổi ký tự/dấu câu hay thể thức.”
 - Trước khi bấm **Xem trước**, tab hiển thị gợi ý “Bấm ‘Xem trước’ để xem danh sách thay đổi theo đoạn và quy tắc.”
@@ -334,3 +342,55 @@ Từ **2.4.0**, vùng bên phải hộp thoại **Tùy chọn & Xem trước** l
 - Nhãn quy tắc trong Chi tiết chỉ mang tính **heuristic** theo cặp ký tự cũ/mới của từng thay đổi; khi một thay đổi gộp nhiều phép sửa, nhãn có thể gồm nhiều quy tắc hoặc rơi vào **Khác** dù kết quả cuối vẫn đúng.
 - Cỡ chữ/màu trong khung xem trước chỉ để minh họa (Consolas 9,5 pt, đỏ gạch ngang/xanh đậm); không phản ánh phông, cỡ hay thể thức thật của tài liệu sau khi Gọt.
 - **Xem trước** không thay đổi tài liệu, không tạo revision, không đổi Undo stack; mọi thay đổi chỉ xảy ra khi bấm **Áp dụng** (hoặc các nút Gọt nhanh/preset trên ribbon).
+
+## 12. Quy tắc tùy chọn V06–V10 (mặc định tắt)
+
+Từ **2.5.0**, tab **Quy tắc thêm** trong **Tùy chọn & Xem trước** cung cấp 5 quy tắc mới. **Mặc định tất cả đều tắt** (V09 = *Giữ nguyên*) để hành vi của Gọt Chữ giống hệt bản trước: chỉ khi bạn bật ô (hoặc chọn kiểu cho V09) thì quy tắc đó mới chạy. Quy tắc đang bật được áp dụng cho **Xem trước**, **Chi tiết thay đổi**, **Áp dụng**, **Gọt nhanh**, các nút Gọt theo chuẩn và preset.
+
+Thứ tự chạy: V01–V05/APA trước, rồi **V07 → V08 → V09 → V10 → V06** (V06 dọn khoảng trắng sau cùng). Mọi quy tắc tôn trọng **Từ điển bảo vệ** (không sửa bên trong cụm được bảo vệ) và **vùng bỏ qua** (đoạn tô vàng / bookmark `gotchu_skip` không bị sửa gì).
+
+### 12.1. V06 — Khoảng trắng thừa
+
+- Bỏ space/tab **trước dấu câu**: `. , ; : ! ? …` và trước dấu đóng ngoặc `) ] }` — ví dụ `nói :` → `nói:`, `( xem )` → `(xem)`, `chờ …` → `chờ…`.
+- Bỏ space/tab **ngay sau dấu mở ngoặc** `( [ {` — ví dụ `( xem` → `(xem`.
+- **Gộp nhiều space/tab liền nhau** thành một space — ví dụ `Anh  nói` → `Anh nói`; dãy tab cũng gộp thành một space.
+- Bỏ space/tab **cuối đoạn**.
+- **Không đụng** khoảng trắng thụt lề đầu đoạn (và đầu dòng sau ngắt dòng mềm `Shift+Enter`), không đổi khoảng trắng không ngắt (NBSP), không sửa khoảng trắng bên trong Từ điển bảo vệ.
+- Mỗi lần bỏ/gộp tính 1 thay đổi (`khoảng trắng thừa`). Trong **Chi tiết thay đổi**, phần chỉ có khoảng trắng hiển thị bằng `·` (space) / `→` (tab).
+
+### 12.2. V07 — Dấu ba chấm
+
+- `...` (3 dấu chấm liên tiếp) → `…` (U+2026). Ví dụ `chờ chút ...` → `chờ chút …`.
+- `..` (2 dấu chấm) giữ nguyên; `....` → `….`; `......` → `……`. Chạy lại không đổi (idempotent).
+- Nếu bật kèm V06, space trước `…` cũng bị bỏ (`chờ chút…`).
+
+### 12.3. V08 — Gạch đầu dòng
+
+- Ở **đầu đoạn** (sau khoảng trắng thụt lề hoặc sau ngắt dòng mềm), thống nhất các ký hiệu gạch đầu dòng `•` (U+2022), `▪` (U+25AA) và `+` thành `-` — ví dụ `• Mục một` → `- Mục một`, `▪Mục` → `-Mục`, `+ Mục ba` → `- Mục ba`.
+- `+` chỉ được đổi khi theo sau là khoảng trắng/tab hoặc chữ cái (đầu mục kiểu `+Mục`), nhờ vậy **không** đổi `+84 123…` (số điện thoại), `+5`, `+ (biểu thức)` hay phép cộng giữa dòng (`A + B`). `•`/`▪` giữa dòng cũng không đổi.
+- Không tự thêm space sau `-` nếu vốn không có; nếu bật kèm V06, nhiều space sau `-` được gộp còn một.
+- Hữu ích nhất khi chuẩn hóa văn bản NĐ 30 (các danh sách thường trộn nhiều kiểu ký hiệu gạch đầu dòng).
+
+### 12.4. V09 — Vị trí dấu thanh kiểu cũ/mới
+
+- Chỉ áp dụng cho **vần mở** `oa`, `oe`, `uy` ở **cuối âm tiết** (không có phụ âm cuối), là chỗ hai kiểu đặt dấu thanh khác nhau:
+  - **Kiểu cũ** (`old`): `hoà, thuỷ, khoẻ, thoả, tuỳ, nguỵ` — dấu thanh trên nguyên âm thứ hai.
+  - **Kiểu mới** (`new`): `hòa, thủy, khỏe, thỏa, tùy, ngụy` — dấu thanh trên nguyên âm thứ nhất.
+- Chọn một trong ba mức trong ô **V09 — Vị trí dấu thanh**: *Giữ nguyên (mặc định)* / *Kiểu cũ* / *Kiểu mới*. Quy tắc đổi qua lại cả hai chiều (kiểu cũ → mới hoặc mới → cũ), xử lý cả chữ hoa (`HOÀ` ↔ `HÒA`, `THUỶ` ↔ `THỦY`, `KHOẺ` ↔ `KHỎE`).
+- **Không đổi**: âm tiết có phụ âm cuối như `hoàn`, `toàn`, `hoàng` (dấu luôn nằm trên nguyên âm chính) và các từ có `qu` như `quý`, `quỳ`, `quỷ`, `quỹ`, `quỵ` (`qu` là phụ âm đầu, không phải vần `uy`).
+- Chỉ đổi vị trí dấu thanh, không đổi chính tả/nội dung khác; chạy lại không đổi. Mỗi âm tiết được đổi tính 1 thay đổi (`vị trí dấu thanh`).
+
+### 12.5. V10 — Ngày tháng NĐ 30
+
+- Chuẩn hóa dạng ngày tháng đầy đủ: `ngày D tháng M năm YYYY` → `ngày 0D tháng 0M năm YYYY` (đệm `0` cho ngày/tháng chỉ có 1 chữ số) — ví dụ `Hà Nội, ngày 5 tháng 1 năm 2026` → `Hà Nội, ngày 05 tháng 01 năm 2026`.
+- Không phân biệt hoa/thường ở các từ khóa (`Ngày`, `Tháng`, `Năm`, `NGÀY`…); cho phép khoảng trắng/tab giữa các phần và **giữ nguyên** khoảng trắng gốc (bật kèm V06 sẽ gộp lại). Ngày/tháng đã đủ 2 chữ số được giữ nguyên.
+- Chỉ nhận ngày **1–31**, tháng **1–12**, năm **đúng 4 chữ số**; dạng thiếu năm (`ngày 5 tháng 1`), năm 2 chữ số (`năm 26`) hoặc giá trị không hợp lệ (`ngày 35 tháng 13 năm 2026`) được giữ nguyên. Không xử lý dạng số `5/1/2026` hay `05-01-2026`.
+- Mỗi chữ số `0` được đệm tính 1 thay đổi (`ngày tháng → 05/01`), nên `ngày 5 tháng 1 năm 2026` được tính 2 thay đổi.
+- Quy tắc chạy khi bạn bật ô này ở bất kỳ chuẩn nào (Quy định chung, Hành chính, APA 7); tên “NĐ 30” phản ánh văn phong đích (dòng ngày tháng trong văn bản hành chính đều có 2 chữ số).
+
+### 12.6. Lưu trong preset & giới hạn
+
+- Cả 5 quy tắc nằm trong profile (xem bảng mục 10): khóa `v06Spaces`, `v07Ellipsis`, `v08Bullets`, `v09Tone`, `v10Dates` trong `%LOCALAPPDATA%\Gotchu\presets.txt` (khối `[default]` và từng `[preset]`). `presets.txt` cũ thiếu các khóa này được đọc là **tắt/`keep`** — không tự bật khi nâng cấp. Preset mẫu (Văn bản cơ quan, Tiểu luận APA) cũng để tắt cả 5.
+- Bật/tắt một quy tắc (hoặc đổi V09) sẽ chuyển thanh PRESET sang `— Tùy chỉnh —`, xóa bản xem trước cũ và tắt nút **Sao chép báo cáo**; cần bấm **Xem trước** lại. Chọn preset sẽ nạp lại đúng trạng thái quy tắc của preset đó (ví dụ preset mẫu → tắt hết).
+- Tóm tắt **Xem trước** thêm dòng `Quy tắc thêm: V06, V07, V08, V09 kiểu mới, V10.` khi có quy tắc bật; dòng `Ký tự & dấu câu: … thay đổi: …` và hộp thoại **Kết quả** liệt kê riêng từng loại (`khoảng trắng thừa`, `dấu ba chấm → …`, `gạch đầu dòng → -`, `vị trí dấu thanh`, `ngày tháng → 05/01`).
+- Các quy tắc này cố ý **không** sửa: nội dung bên trong Từ điển bảo vệ/đoạn bỏ qua, khoảng trắng thụt lề đầu đoạn, `qu` và vần có phụ âm cuối (V09), số điện thoại/biểu thức có `+` (V08), ngày tháng thiếu/sai (V10). Với tài liệu có nhiều ngoại lệ, hãy bật từng quy tắc và kiểm tra kỹ tab **Xem trước** + **Chi tiết thay đổi** trước khi **Áp dụng** (hoặc dùng **Theo dõi thay đổi** để duyệt revision).

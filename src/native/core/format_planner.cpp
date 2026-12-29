@@ -705,6 +705,11 @@ const wchar_t* countLabel(const std::wstring& key)
     if (key == L"ampersand") return L"“&” → “và”";
     if (key == L"commaBeforeVa") return L"bỏ phẩy trước “và”";
     if (key == L"pageRange") return L"khoảng số → gạch en dash";
+    if (key == L"spaces") return L"khoảng trắng thừa";
+    if (key == L"ellipsis") return L"dấu ba chấm → …";
+    if (key == L"bullet") return L"gạch đầu dòng → -";
+    if (key == L"tone") return L"vị trí dấu thanh";
+    if (key == L"date") return L"ngày tháng → 05/01";
     return nullptr;
 }
 

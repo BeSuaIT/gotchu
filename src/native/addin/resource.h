@@ -52,6 +52,20 @@
 #define IDC_DETAILS_EDIT 1023
 #define IDC_PREVIEW_LEGEND 1024
 #define IDC_BTN_COPY_REPORT 1025
+// Quy tắc tùy chọn V06–V10 (tab "Quy tắc thêm")
+#define IDC_CHK_V06 1026
+#define IDC_CHK_V07 1027
+#define IDC_CHK_V08 1028
+#define IDC_CBO_V09 1029
+#define IDC_CHK_V10 1030
+#define IDC_V06_DESC 1031
+#define IDC_V07_DESC 1032
+#define IDC_V08_DESC 1033
+#define IDC_V09_DESC 1034
+#define IDC_V10_DESC 1035
+#define IDC_RULES_HEADING 1036
+#define IDC_RULES_NOTE 1037
+#define IDC_RULES_V09_LABEL 1038
 
 // Thanh preset trong Tùy chọn
 #define IDC_PRESET_LABEL 1101

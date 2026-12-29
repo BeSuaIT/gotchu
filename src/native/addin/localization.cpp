@@ -57,6 +57,11 @@ const Entry kEntries[] = {
     { L"count.ampersand", L"“&” → “và”", L"“&” → “và”" },
     { L"count.comma", L"bỏ phẩy trước “và”", L"comma removed before “và”" },
     { L"count.pageRange", L"khoảng số → gạch en dash", L"number range → en dash" },
+    { L"count.spaces", L"khoảng trắng thừa", L"extra spaces" },
+    { L"count.ellipsis", L"dấu ba chấm → …", L"three dots → …" },
+    { L"count.bullet", L"gạch đầu dòng → -", L"bullet marker → -" },
+    { L"count.tone", L"vị trí dấu thanh", L"tone mark placement" },
+    { L"count.date", L"ngày tháng → 05/01", L"date zero-padding" },
 
     // --- hộp thoại kết quả ---
     { L"result.window_title", L"Gọt Chữ — Kết quả", L"Gọt Chữ — Result" },
@@ -160,6 +165,22 @@ const Entry kEntries[] = {
     { L"options.tab.preview", L"Xem trước", L"Preview" },
     { L"options.tab.details", L"Chi tiết thay đổi", L"Change details" },
     { L"options.tab.protected", L"Từ điển bảo vệ", L"Protected terms" },
+    { L"options.tab.rules", L"Quy tắc thêm", L"Extra rules" },
+    { L"options.rules.heading", L"QUY TẮC TÙY CHỌN V06–V10 — MẶC ĐỊNH TẮT", L"OPTIONAL RULES V06–V10 — OFF BY DEFAULT" },
+    { L"options.rules.v06", L"V06 — Khoảng trắng thừa", L"V06 — Extra spaces" },
+    { L"options.rules.v06.desc", L"Bỏ space thừa trước dấu câu, trong ngoặc (sau “(” và trước “)”), nhiều space liền nhau và cuối đoạn.", L"Removes extra spaces before punctuation, inside brackets (after “(” and before “)”), repeated spaces and trailing spaces." },
+    { L"options.rules.v07", L"V07 — Dấu ba chấm", L"V07 — Ellipsis" },
+    { L"options.rules.v07.desc", L"Ba dấu chấm (...) → dấu ba chấm đơn (…).", L"Three dots (...) → single ellipsis character (…)." },
+    { L"options.rules.v08", L"V08 — Gạch đầu dòng", L"V08 — Bullet markers" },
+    { L"options.rules.v08.desc", L"Thống nhất •, ▪, + ở đầu đoạn thành - (nhất là cho văn bản NĐ 30).", L"Unifies •, ▪, + at the start of a paragraph to - (especially for Decree 30 documents)." },
+    { L"options.rules.v09", L"V09 — Vị trí dấu thanh", L"V09 — Tone mark placement" },
+    { L"options.rules.v09.desc", L"Chọn kiểu cũ (hoà, thuỷ, khoẻ) hoặc kiểu mới (hòa, thủy, khỏe); mặc định giữ nguyên.", L"Choose old style (hoà, thuỷ, khoẻ) or new style (hòa, thủy, khỏe); kept as-is by default." },
+    { L"options.rules.v09.keep", L"Giữ nguyên (mặc định)", L"Keep as-is (default)" },
+    { L"options.rules.v09.old", L"Kiểu cũ: hoà, thuỷ, khoẻ", L"Old style: hoà, thuỷ, khoẻ" },
+    { L"options.rules.v09.new", L"Kiểu mới: hòa, thủy, khỏe", L"New style: hòa, thủy, khỏe" },
+    { L"options.rules.v10", L"V10 — Ngày tháng NĐ 30", L"V10 — Decree 30 dates" },
+    { L"options.rules.v10.desc", L"Ngày 5 tháng 1 năm 2026 → ngày 05 tháng 01 năm 2026.", L"Ngày 5 tháng 1 năm 2026 → ngày 05 tháng 01 năm 2026." },
+    { L"options.rules.note", L"Các quy tắc này tách riêng vì có thể đổi văn phong/ký tự ngoài V01–V05; chỉ bật khi bạn thực sự muốn. Quy tắc đang bật được tính vào Xem trước, Chi tiết thay đổi, Áp dụng, Gọt nhanh và preset.", L"These rules are separate because they can change style/characters beyond V01–V05; enable only when you really want them. Enabled rules apply to Preview, Change details, Apply, Quick normalize and presets." },
     { L"options.preview_legend", L"Xanh = phần thêm · Đỏ gạch ngang = phần bỏ · Tối đa 30.000 ký tự", L"Green = added · Red strikethrough = removed · Up to 30,000 characters" },
     { L"options.preview_legend_plain", L"Xem trước dạng văn bản thuần (không tô màu) · Tối đa 30.000 ký tự", L"Plain-text preview (no colours) · Up to 30,000 characters" },
     { L"options.details_empty", L"Bấm “Xem trước” để xem danh sách thay đổi theo đoạn và quy tắc.", L"Click “Preview” to list changes by paragraph and rule." },
@@ -175,6 +196,11 @@ const Entry kEntries[] = {
     { L"rule.v04", L"V04 — bỏ phẩy trước “và”", L"V04 — remove comma before “và”" },
     { L"rule.v05", L"V05 — nháy đơn cong (trích lồng)", L"V05 — curly single quote (nested)" },
     { L"rule.apa", L"APA — khoảng số → gạch en dash", L"APA — number range → en dash" },
+    { L"rule.v06", L"V06 — khoảng trắng thừa", L"V06 — extra spaces" },
+    { L"rule.v07", L"V07 — dấu ba chấm → …", L"V07 — ellipsis → …" },
+    { L"rule.v08", L"V08 — gạch đầu dòng → -", L"V08 — bullet marker → -" },
+    { L"rule.v09", L"V09 — vị trí dấu thanh", L"V09 — tone mark placement" },
+    { L"rule.v10", L"V10 — ngày tháng NĐ 30", L"V10 — Decree 30 dates" },
     { L"rule.other", L"Khác", L"Other" },
     { L"copy.report_title", L"Gọt Chữ — Báo cáo xem trước", L"Gọt Chữ — Preview report" },
     { L"copy.section_details", L"CHI TIẾT THAY ĐỔI", L"CHANGE DETAILS" },
@@ -186,6 +212,9 @@ const Entry kEntries[] = {
     { L"preview.track_on", L"Theo dõi thay đổi: BẬT — các thay đổi sẽ được ghi thành revision của Word để duyệt Accept/Reject.", L"Track changes: ON — changes will be recorded as Word revisions for Accept/Reject review." },
     { L"preview.skipped", L"Bỏ qua: {0} đoạn (tô nền vàng / bookmark gotchu_skip).", L"Skipped: {0} paragraphs (yellow highlight / gotchu_skip bookmark)." },
     { L"preview.protected", L"Từ điển bảo vệ: {0} từ/cụm luôn giữ nguyên.", L"Protected terms: {0} words/phrases kept unchanged." },
+    { L"preview.extra_rules", L"Quy tắc thêm: {0}.", L"Extra rules: {0}." },
+    { L"preview.extra.tone_old", L"V09 kiểu cũ", L"V09 old style" },
+    { L"preview.extra.tone_new", L"V09 kiểu mới", L"V09 new style" },
     { L"preview.signals", L"Dấu hiệu: {0}.", L"Signals: {0}." },
     { L"preview.no_signals", L"Dấu hiệu: không có dấu hiệu hành chính/học thuật rõ ràng — dùng Quy định chung.", L"Signals: no clear administrative or academic signals — using General rules." },
     { L"preview.text_prefix", L"Ký tự & dấu câu: ", L"Characters & punctuation: " },
@@ -316,6 +345,11 @@ std::wstring countLabel(const std::wstring& key)
     if (key == L"ampersand") return t(L"count.ampersand");
     if (key == L"commaBeforeVa") return t(L"count.comma");
     if (key == L"pageRange") return t(L"count.pageRange");
+    if (key == L"spaces") return t(L"count.spaces");
+    if (key == L"ellipsis") return t(L"count.ellipsis");
+    if (key == L"bullet") return t(L"count.bullet");
+    if (key == L"tone") return t(L"count.tone");
+    if (key == L"date") return t(L"count.date");
     return key;
 }
 

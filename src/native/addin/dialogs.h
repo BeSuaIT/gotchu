@@ -25,6 +25,7 @@ struct OptionsDialogData
     int initialStandardChoice = 0; // 0 auto, 1 general, 2 admin, 3 apa
     bool initialFixText = true;
     bool initialApplyLayout = true;
+    RuleOptions initialRules;        // quy tắc tùy chọn V06–V10 (mặc định tắt)
     std::wstring initialProtectedText;
     bool applyRequested = false;
     StandardId resolvedStandard = StandardId::General;
@@ -39,6 +40,7 @@ struct OptionsDialogData
     bool rawApplyLayout = true;
     bool skipYellow = true;
     bool skipBookmark = true;
+    RuleOptions rules;               // quy tắc tùy chọn V06–V10 đang chọn trong hộp thoại
     std::wstring protectedText;
     // Thiết lập mặc định & preset (bản làm việc trong hộp thoại)
     PresetStore presetStore;

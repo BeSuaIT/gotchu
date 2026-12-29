@@ -348,7 +348,8 @@ static bool headerFooterBlank(IDispatch* section, const wchar_t* collectionName)
 }
 
 ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout,
-                   bool trackChanges, const SkipOptions& skip, const std::vector<std::wstring>& protectedTerms)
+                   bool trackChanges, const SkipOptions& skip, const std::vector<std::wstring>& protectedTerms,
+                   const RuleOptions& rules)
 {
     if (!app) throw AppError(loc::t(L"err.not_connected"));
     bool wantsLayout = applyLayout && (standard == StandardId::Admin || standard == StandardId::Apa);
@@ -393,7 +394,7 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
 
         if (applyText && !p.skipped)
         {
-            NormalizeResult nr = normalizeText(p.text, standard, protectedTerms);
+            NormalizeResult nr = normalizeText(p.text, standard, protectedTerms, rules);
             normalizedText = nr.text;
             if (normalizedText != p.text)
             {
@@ -421,7 +422,8 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
         for (size_t hi = 0; hi < hunks.size(); hi++)
         {
             const Hunk& h = hunks[hi];
-            if (h.end <= h.start) throw AppError(loc::t(L"err.position"));
+            // Hunk chèn thuần (start == end, text không rỗng) hợp lệ — ví dụ V10 đệm "0" trước "5".
+            if (h.end < h.start || (h.end == h.start && h.text.empty())) throw AppError(loc::t(L"err.position"));
             std::wstring expected = pText.substr((size_t)h.start, (size_t)(h.end - h.start));
             Var rangeVar = disp::call(doc, L"Range", { Var::fromLong(pStart + h.start), Var::fromLong(pStart + h.end) });
             IDispatch* range = requireObj(rangeVar);
@@ -535,7 +537,15 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
                 IDispatch* range = requireObj(rangeVar);
                 wrote = true;
                 phase = L"text-delete";
-                if (h.text.empty()) disp::call(range, L"Delete");
+                if (h.text.empty())
+                {
+                    // Xoá sát cuối đoạn (ví dụ V06 cắt khoảng trắng cuối đoạn): Word Range.Delete()
+                    // để sót lại một space trước dấu đoạn — gán Text rỗng mới xoá sạch.
+                    if (h.end == (int)snapshot.paragraphs[(size_t)pi].text.size())
+                        disp::putProp(range, L"Text", Var::fromBstr(L""));
+                    else
+                        disp::call(range, L"Delete");
+                }
                 else { phase = L"text-put"; disp::putProp(range, L"Text", Var::fromBstr(h.text)); }
                 summary.replacements++;
             }

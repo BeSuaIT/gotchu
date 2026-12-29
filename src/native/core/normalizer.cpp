@@ -512,7 +512,441 @@ std::wstring normalizeNumericRanges(const std::wstring& input, int& count)
     return out;
 }
 
-static NormalizeResult normalizeTextCore(const std::wstring& input, StandardId standard)
+// ======================================================================
+// Quy tắc tùy chọn V06–V10 (mặc định tắt; bật riêng trong Tùy chọn)
+// ======================================================================
+
+static bool isSpaceOrTab(wchar_t c) { return c == L' ' || c == L'\t'; }
+
+static bool isV06Punctuation(wchar_t c)
+{
+    return c == L'.' || c == L',' || c == L';' || c == L':' || c == L'!' || c == L'?' ||
+           c == 0x2026 || c == L')' || c == L']' || c == L'}';
+}
+
+static bool isV06OpenBracket(wchar_t c)
+{
+    return c == L'(' || c == L'[' || c == L'{';
+}
+
+// V06 — Khoảng trắng: bỏ space thừa trước dấu câu/trước ngoặc đóng, sau ngoặc mở,
+// gộp nhiều space/tab liền nhau thành một space, bỏ space/tab cuối đoạn.
+// Giữ nguyên khoảng trắng thụt lề đầu đoạn (và đầu dòng sau ngắt dòng mềm '\v').
+std::wstring normalizeSpaces(const std::wstring& input, int& count)
+{
+    count = 0;
+    if (input.empty()) return input;
+    std::wstring text = input;
+
+    // 1) Bỏ khoảng trắng cuối đoạn.
+    size_t end = text.size();
+    while (end > 0 && isSpaceOrTab(text[end - 1])) end--;
+    if (end < text.size())
+    {
+        text.resize(end);
+        count++;
+    }
+    if (text.empty()) return text;
+
+    // 2) Bỏ khoảng trắng ngay trước dấu câu / dấu đóng ngoặc.
+    std::wstring out;
+    out.reserve(text.size());
+    size_t i = 0;
+    while (i < text.size())
+    {
+        wchar_t c = text[i];
+        if (isSpaceOrTab(c))
+        {
+            size_t j = i + 1;
+            while (j < text.size() && isSpaceOrTab(text[j])) j++;
+            if (j < text.size() && isV06Punctuation(text[j]))
+            {
+                count++;
+                i = j;
+                continue;
+            }
+            out.append(text, i, j - i);
+            i = j;
+            continue;
+        }
+        out.push_back(c);
+        i++;
+    }
+    text.swap(out);
+
+    // 3) Bỏ khoảng trắng ngay sau dấu mở ngoặc.
+    out.clear();
+    out.reserve(text.size());
+    i = 0;
+    while (i < text.size())
+    {
+        wchar_t c = text[i];
+        out.push_back(c);
+        i++;
+        if (isV06OpenBracket(c))
+        {
+            size_t j = i;
+            while (j < text.size() && isSpaceOrTab(text[j])) j++;
+            if (j > i)
+            {
+                count++;
+                i = j;
+            }
+        }
+    }
+    text.swap(out);
+
+    // 4) Gộp nhiều space/tab liền nhau thành một space (trừ thụt lề đầu đoạn).
+    out.clear();
+    out.reserve(text.size());
+    bool atLineStart = true;
+    i = 0;
+    while (i < text.size())
+    {
+        wchar_t c = text[i];
+        if (isSpaceOrTab(c))
+        {
+            size_t j = i + 1;
+            while (j < text.size() && isSpaceOrTab(text[j])) j++;
+            size_t runLen = j - i;
+            if (atLineStart)
+            {
+                out.append(text, i, runLen);
+            }
+            else if (runLen > 1)
+            {
+                out.push_back(L' ');
+                count++;
+            }
+            else
+            {
+                out.append(text, i, runLen);
+            }
+            i = j;
+            atLineStart = false;
+            continue;
+        }
+        out.push_back(c);
+        atLineStart = (c == L'\v' || c == L'\n' || c == L'\r');
+        i++;
+    }
+    text.swap(out);
+    return text;
+}
+
+// V07 — Dấu ba chấm: "..." → "…" (mỗi cụm 3 dấu chấm liên tiếp; ".." giữ nguyên).
+std::wstring normalizeEllipsis(const std::wstring& input, int& count)
+{
+    count = 0;
+    if (input.find(L"...") == std::wstring::npos) return input;
+    std::wstring out;
+    out.reserve(input.size());
+    size_t i = 0;
+    while (i < input.size())
+    {
+        if (input.compare(i, 3, L"...") == 0)
+        {
+            out.push_back(0x2026);
+            count++;
+            i += 3;
+        }
+        else
+        {
+            out.push_back(input[i]);
+            i++;
+        }
+    }
+    return out;
+}
+
+// V08 — Gạch đầu dòng: thống nhất •, ▪, + ở đầu đoạn thành "-".
+// '+' chỉ đổi khi theo sau là khoảng trắng hoặc chữ cái (tránh "+84...", "+5").
+std::wstring normalizeBulletMarkers(const std::wstring& input, int& count)
+{
+    count = 0;
+    if (input.empty()) return input;
+    std::wstring out;
+    out.reserve(input.size());
+    bool lineStart = true;
+    size_t i = 0;
+    while (i < input.size())
+    {
+        wchar_t c = input[i];
+        if (lineStart)
+        {
+            if (isSpaceOrTab(c))
+            {
+                out.push_back(c);
+                i++;
+                continue;
+            }
+            bool isBullet = (c == 0x2022 || c == 0x25AA); // •, ▪
+            bool isPlusBullet = (c == L'+' && i + 1 < input.size() &&
+                                 (isSpaceOrTab(input[i + 1]) || isLetter(input[i + 1])));
+            if (isBullet || isPlusBullet)
+            {
+                out.push_back(L'-');
+                count++;
+                lineStart = false;
+                i++;
+                continue;
+            }
+            lineStart = false;
+        }
+        out.push_back(c);
+        if (c == L'\v' || c == L'\n' || c == L'\r') lineStart = true;
+        i++;
+    }
+    return out;
+}
+
+struct ToneVowelEntry
+{
+    wchar_t c;
+    wchar_t base;
+    bool upper;
+    int tone;
+};
+
+static const ToneVowelEntry* toneVowelTable(size_t& count)
+{
+    static const ToneVowelEntry kEntries[] = {
+        // a
+        { 0x00E0, L'a', false, 0 }, { 0x00E1, L'a', false, 1 }, { 0x1EA3, L'a', false, 2 }, { 0x00E3, L'a', false, 3 }, { 0x1EA1, L'a', false, 4 },
+        { 0x00C0, L'a', true, 0 },  { 0x00C1, L'a', true, 1 },  { 0x1EA2, L'a', true, 2 },  { 0x00C3, L'a', true, 3 },  { 0x1EA0, L'a', true, 4 },
+        // e
+        { 0x00E8, L'e', false, 0 }, { 0x00E9, L'e', false, 1 }, { 0x1EBB, L'e', false, 2 }, { 0x1EBD, L'e', false, 3 }, { 0x1EB9, L'e', false, 4 },
+        { 0x00C8, L'e', true, 0 },  { 0x00C9, L'e', true, 1 },  { 0x1EBA, L'e', true, 2 },  { 0x1EBC, L'e', true, 3 },  { 0x1EB8, L'e', true, 4 },
+        // o
+        { 0x00F2, L'o', false, 0 }, { 0x00F3, L'o', false, 1 }, { 0x1ECF, L'o', false, 2 }, { 0x00F5, L'o', false, 3 }, { 0x1ECD, L'o', false, 4 },
+        { 0x00D2, L'o', true, 0 },  { 0x00D3, L'o', true, 1 },  { 0x1ECE, L'o', true, 2 },  { 0x00D5, L'o', true, 3 },  { 0x1ECC, L'o', true, 4 },
+        // u
+        { 0x00F9, L'u', false, 0 }, { 0x00FA, L'u', false, 1 }, { 0x1EE7, L'u', false, 2 }, { 0x0169, L'u', false, 3 }, { 0x1EE5, L'u', false, 4 },
+        { 0x00D9, L'u', true, 0 },  { 0x00DA, L'u', true, 1 },  { 0x1EE6, L'u', true, 2 },  { 0x0168, L'u', true, 3 },  { 0x1EE4, L'u', true, 4 },
+        // y
+        { 0x1EF3, L'y', false, 0 }, { 0x00FD, L'y', false, 1 }, { 0x1EF7, L'y', false, 2 }, { 0x1EF9, L'y', false, 3 }, { 0x1EF5, L'y', false, 4 },
+        { 0x1EF2, L'y', true, 0 },  { 0x00DD, L'y', true, 1 },  { 0x1EF6, L'y', true, 2 },  { 0x1EF8, L'y', true, 3 },  { 0x1EF4, L'y', true, 4 },
+    };
+    count = sizeof(kEntries) / sizeof(kEntries[0]);
+    return kEntries;
+}
+
+static bool toneInfo(wchar_t c, wchar_t& baseLower, bool& upper, int& tone)
+{
+    size_t count = 0;
+    const ToneVowelEntry* table = toneVowelTable(count);
+    for (size_t k = 0; k < count; k++)
+    {
+        if (table[k].c == c)
+        {
+            baseLower = table[k].base;
+            upper = table[k].upper;
+            tone = table[k].tone;
+            return true;
+        }
+    }
+    return false;
+}
+
+static wchar_t accentedVowel(wchar_t baseLower, bool upper, int tone)
+{
+    size_t count = 0;
+    const ToneVowelEntry* table = toneVowelTable(count);
+    for (size_t k = 0; k < count; k++)
+    {
+        if (table[k].base == baseLower && table[k].upper == upper && table[k].tone == tone) return table[k].c;
+    }
+    return 0;
+}
+
+static bool plainVowelInfo(wchar_t c, wchar_t& baseLower, bool& upper)
+{
+    wchar_t lower = c;
+    if (c >= L'A' && c <= L'Z') lower = (wchar_t)(c - L'A' + L'a');
+    if (lower == L'a' || lower == L'e' || lower == L'o' || lower == L'u' || lower == L'y')
+    {
+        baseLower = lower;
+        upper = (c != lower);
+        return true;
+    }
+    return false;
+}
+
+static wchar_t plainVowelChar(wchar_t baseLower, bool upper)
+{
+    if (!upper) return baseLower;
+    return (wchar_t)(baseLower - L'a' + L'A');
+}
+
+// V09 — Vị trí dấu thanh kiểu cũ/mới cho vần mở oa, oe, uy (hết âm tiết, không có phụ âm cuối):
+//   Kiểu cũ:  hoà, thuỷ, khoẻ   (dấu trên nguyên âm thứ hai)
+//   Kiểu mới: hòa, thủy, khỏe   (dấu trên nguyên âm thứ nhất)
+// Không đụng "qu" (quý, quỳ) và các vần có phụ âm cuối (hoàn, hoàng, khoẻn...).
+std::wstring normalizeTonePlacement(const std::wstring& input, ToneStyle style, int& count)
+{
+    count = 0;
+    if (input.empty() || style == ToneStyle::Keep) return input;
+    std::wstring out;
+    out.reserve(input.size() + 8);
+    size_t n = input.size();
+    for (size_t i = 0; i < n;)
+    {
+        wchar_t c = input[i];
+        bool afterPairIsBoundary = (i + 2 >= n) || !isLetterOrDigit(input[i + 2]);
+        bool precededByQ = (i > 0 && (input[i - 1] == L'q' || input[i - 1] == L'Q'));
+        if (style == ToneStyle::New)
+        {
+            // Kiểu cũ → mới: o + (à/á/ả/ã/ạ, è/é/ẻ/ẽ/ẹ) hoặc u + (ỳ/ý/ỷ/ỹ/ỵ) → dấu lên nguyên âm đầu.
+            wchar_t b1 = 0;
+            bool u1 = false;
+            if (i + 1 < n && afterPairIsBoundary && plainVowelInfo(c, b1, u1) &&
+                (b1 == L'o' || (b1 == L'u' && !precededByQ)))
+            {
+                wchar_t b2 = 0;
+                bool u2 = false;
+                int tone = -1;
+                if (toneInfo(input[i + 1], b2, u2, tone) &&
+                    ((b1 == L'o' && (b2 == L'a' || b2 == L'e')) || (b1 == L'u' && b2 == L'y')))
+                {
+                    wchar_t accented = accentedVowel(b1, u1, tone);
+                    if (accented)
+                    {
+                        out.push_back(accented);
+                        out.push_back(plainVowelChar(b2, u2));
+                        count++;
+                        i += 2;
+                        continue;
+                    }
+                }
+            }
+        }
+        else
+        {
+            // Kiểu mới → cũ: (ò/ó/ỏ/õ/ọ) + a/e hoặc (ù/ú/ủ/ũ/ụ) + y → dấu xuống nguyên âm thứ hai.
+            wchar_t b1 = 0;
+            bool u1 = false;
+            int tone = -1;
+            if (i + 1 < n && afterPairIsBoundary && toneInfo(c, b1, u1, tone) &&
+                (b1 == L'o' || (b1 == L'u' && !precededByQ)))
+            {
+                wchar_t b2 = 0;
+                bool u2 = false;
+                if (plainVowelInfo(input[i + 1], b2, u2) &&
+                    ((b1 == L'o' && (b2 == L'a' || b2 == L'e')) || (b1 == L'u' && b2 == L'y')))
+                {
+                    wchar_t accented = accentedVowel(b2, u2, tone);
+                    if (accented)
+                    {
+                        out.push_back(plainVowelChar(b1, u1));
+                        out.push_back(accented);
+                        count++;
+                        i += 2;
+                        continue;
+                    }
+                }
+            }
+        }
+        out.push_back(c);
+        i++;
+    }
+    return out;
+}
+
+static bool matchKeywordNoCase(const std::wstring& s, size_t pos, const wchar_t* keyword, size_t& endPos)
+{
+    size_t len = wcslen(keyword);
+    if (pos + len > s.size()) return false;
+    std::wstring part = s.substr(pos, len);
+    if (toLower(part) != keyword) return false;
+    endPos = pos + len;
+    return true;
+}
+
+// V10 — Ngày tháng NĐ 30: "ngày 5 tháng 1 năm 2026" → "ngày 05 tháng 01 năm 2026"
+// (chỉ đệm 0 cho ngày/tháng có 1 chữ số; không phân biệt hoa/thường; giữ nguyên khoảng trắng gốc).
+std::wstring normalizeDecreeDates(const std::wstring& input, int& count)
+{
+    count = 0;
+    if (input.empty()) return input;
+    if (toLower(input).find(L"ngày") == std::wstring::npos) return input;
+
+    auto skipSpaces = [&input](size_t q) {
+        size_t n = input.size();
+        while (q < n && isSpaceOrTab(input[q])) q++;
+        return q;
+    };
+
+    std::wstring out;
+    out.reserve(input.size() + 8);
+    size_t n = input.size();
+    size_t i = 0;
+    while (i < n)
+    {
+        wchar_t c = input[i];
+        size_t kwEnd = 0;
+        if ((c == L'n' || c == L'N') && (i == 0 || !isLetterOrDigit(input[i - 1])) &&
+            matchKeywordNoCase(input, i, L"ngày", kwEnd))
+        {
+            size_t d0 = skipSpaces(kwEnd);
+            if (d0 > kwEnd && d0 < n && isAsciiDigit(input[d0]))
+            {
+                size_t d1 = d0;
+                while (d1 < n && isAsciiDigit(input[d1]) && d1 - d0 < 3) d1++;
+                int dayDigits = (int)(d1 - d0);
+                bool dayTooLong = (d1 < n && isAsciiDigit(input[d1]));
+                if (!dayTooLong && dayDigits >= 1 && dayDigits <= 2)
+                {
+                    size_t t0 = skipSpaces(d1);
+                    size_t thangEnd = 0;
+                    if (t0 > d1 && matchKeywordNoCase(input, t0, L"tháng", thangEnd))
+                    {
+                        size_t m0 = skipSpaces(thangEnd);
+                        if (m0 > thangEnd && m0 < n && isAsciiDigit(input[m0]))
+                        {
+                            size_t m1 = m0;
+                            while (m1 < n && isAsciiDigit(input[m1]) && m1 - m0 < 3) m1++;
+                            int monthDigits = (int)(m1 - m0);
+                            bool monthTooLong = (m1 < n && isAsciiDigit(input[m1]));
+                            size_t nam0 = skipSpaces(m1);
+                            size_t namEnd = 0;
+                            if (!monthTooLong && monthDigits >= 1 && monthDigits <= 2 &&
+                                nam0 > m1 && matchKeywordNoCase(input, nam0, L"năm", namEnd))
+                            {
+                                size_t y0 = skipSpaces(namEnd);
+                                if (y0 > namEnd && y0 + 4 <= n &&
+                                    isAsciiDigit(input[y0]) && isAsciiDigit(input[y0 + 1]) &&
+                                    isAsciiDigit(input[y0 + 2]) && isAsciiDigit(input[y0 + 3]) &&
+                                    (y0 + 4 >= n || !isLetterOrDigit(input[y0 + 4])))
+                                {
+                                    int dayVal = 0, monthVal = 0;
+                                    for (size_t k = d0; k < d1; k++) dayVal = dayVal * 10 + (int)(input[k] - L'0');
+                                    for (size_t k = m0; k < m1; k++) monthVal = monthVal * 10 + (int)(input[k] - L'0');
+                                    if (dayVal >= 1 && dayVal <= 31 && monthVal >= 1 && monthVal <= 12)
+                                    {
+                                        out.append(input, i, d0 - i); // "ngày" + khoảng trắng
+                                        if (dayDigits == 1) { out.push_back(L'0'); count++; }
+                                        out.append(input, d0, d1 - d0);
+                                        out.append(input, d1, m0 - d1); // khoảng trắng + "tháng" + khoảng trắng
+                                        if (monthDigits == 1) { out.push_back(L'0'); count++; }
+                                        out.append(input, m0, m1 - m0);
+                                        out.append(input, m1, y0 + 4 - m1); // khoảng trắng + "năm" + khoảng trắng + năm
+                                        i = y0 + 4;
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        out.push_back(c);
+        i++;
+    }
+    return out;
+}
+
+static NormalizeResult normalizeTextCore(const std::wstring& input, StandardId standard, const RuleOptions& options)
 {
     NormalizeResult result;
     if (input.empty())
@@ -530,19 +964,46 @@ static NormalizeResult normalizeTextCore(const std::wstring& input, StandardId s
         result.counts.quote = n;
         text = normalizeNumericRanges(text, n);
         result.counts.pageRange = n;
-        result.text = text;
-        return result;
+    }
+    else
+    {
+        text = normalizeDashes(text, n);
+        result.counts.dash = n;
+        text = normalizeAmpersands(text, n);
+        result.counts.ampersand = n;
+        // V04 chạy sau V03 để "A, & B" cũng thành "A và B".
+        text = normalizeCommaBeforeVa(text, n);
+        result.counts.commaBeforeVa = n;
+        text = normalizeQuotes(text, n);
+        result.counts.quote = n;
     }
 
-    text = normalizeDashes(text, n);
-    result.counts.dash = n;
-    text = normalizeAmpersands(text, n);
-    result.counts.ampersand = n;
-    // V04 chạy sau V03 để "A, & B" cũng thành "A và B".
-    text = normalizeCommaBeforeVa(text, n);
-    result.counts.commaBeforeVa = n;
-    text = normalizeQuotes(text, n);
-    result.counts.quote = n;
+    // Quy tắc tùy chọn V06–V10 (mặc định tắt): V07 → V08 → V09 → V10 → V06 (dọn khoảng trắng sau cùng).
+    if (options.v07Ellipsis)
+    {
+        text = normalizeEllipsis(text, n);
+        result.counts.ellipsis = n;
+    }
+    if (options.v08Bullets)
+    {
+        text = normalizeBulletMarkers(text, n);
+        result.counts.bullet = n;
+    }
+    if (options.v09Tone != ToneStyle::Keep)
+    {
+        text = normalizeTonePlacement(text, options.v09Tone, n);
+        result.counts.tone = n;
+    }
+    if (options.v10Dates)
+    {
+        text = normalizeDecreeDates(text, n);
+        result.counts.date = n;
+    }
+    if (options.v06Spaces)
+    {
+        text = normalizeSpaces(text, n);
+        result.counts.spaces = n;
+    }
     result.text = text;
     return result;
 }
@@ -593,11 +1054,12 @@ static std::vector<ProtectedSpan> findProtectedSpans(const std::wstring& input, 
     return merged;
 }
 
-NormalizeResult normalizeText(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms)
+NormalizeResult normalizeText(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms,
+                              const RuleOptions& options)
 {
-    if (input.empty() || protectedTerms.empty()) return normalizeTextCore(input, standard);
+    if (input.empty() || protectedTerms.empty()) return normalizeTextCore(input, standard, options);
     std::vector<ProtectedSpan> spans = findProtectedSpans(input, protectedTerms);
-    if (spans.empty()) return normalizeTextCore(input, standard);
+    if (spans.empty()) return normalizeTextCore(input, standard, options);
 
     // Mã hoá tạm mỗi đoạn được bảo vệ bằng một ký tự Private Use không có trong văn bản,
     // chạy các quy tắc V01–V05/APA trên phần còn lại rồi khôi phục nguyên văn.
@@ -607,7 +1069,7 @@ NormalizeResult normalizeText(const std::wstring& input, StandardId standard, co
         wchar_t ch = (wchar_t)c;
         if (input.find(ch) == std::wstring::npos) { placeholder = ch; break; }
     }
-    if (placeholder == 0) return normalizeTextCore(input, standard);
+    if (placeholder == 0) return normalizeTextCore(input, standard, options);
 
     std::wstring guarded;
     std::vector<std::wstring> kept;
@@ -622,7 +1084,7 @@ NormalizeResult normalizeText(const std::wstring& input, StandardId standard, co
     }
     guarded.append(input, last, input.size() - last);
 
-    NormalizeResult result = normalizeTextCore(guarded, standard);
+    NormalizeResult result = normalizeTextCore(guarded, standard, options);
     std::wstring restored;
     restored.reserve(result.text.size() + input.size());
     size_t next = 0;
@@ -635,7 +1097,8 @@ NormalizeResult normalizeText(const std::wstring& input, StandardId standard, co
     return result;
 }
 
-NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms)
+NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard, const std::vector<std::wstring>& protectedTerms,
+                               const RuleOptions& options)
 {
     NormalizeResult total;
     if (input.empty())
@@ -653,7 +1116,7 @@ NormalizeResult normalizeBlock(const std::wstring& input, StandardId standard, c
         int lineStart = i;
         while (i < n && input[(size_t)i] != L'\r' && input[(size_t)i] != L'\n') i++;
         std::wstring line = input.substr((size_t)lineStart, (size_t)(i - lineStart));
-        NormalizeResult one = normalizeText(line, standard, protectedTerms);
+        NormalizeResult one = normalizeText(line, standard, protectedTerms, options);
         total.counts.add(one.counts);
         out += one.text;
 
