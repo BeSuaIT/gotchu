@@ -729,6 +729,7 @@ static void applyParagraphStyle(IDispatch* paragraph, const ParagraphStyle& styl
     if (style.hasLeftIndent) putFloat(fmt, L"LeftIndent", style.leftIndent);
     if (style.hasRightIndent) putFloat(fmt, L"RightIndent", style.rightIndent);
     if (style.hasLineSpacingRule) disp::putProp(fmt, L"LineSpacingRule", Var::fromLong(style.lineSpacingRule));
+    if (style.hasLineSpacing) putFloat(fmt, L"LineSpacing", style.lineSpacing);
     if (style.hasSpaceBefore) putFloat(fmt, L"SpaceBefore", style.spaceBefore);
     if (style.hasSpaceAfter) putFloat(fmt, L"SpaceAfter", style.spaceAfter);
 
@@ -761,10 +762,10 @@ static bool headerFooterBlank(IDispatch* section, const wchar_t* collectionName)
 
 ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout,
                    bool trackChanges, const SkipOptions& skip, const std::vector<std::wstring>& protectedTerms,
-                   const RuleOptions& rules, bool fixHeadersFooters)
+                   const RuleOptions& rules, bool fixHeadersFooters, const CustomLayout& customLayout)
 {
     if (!app) throw AppError(loc::t(L"err.not_connected"));
-    bool wantsLayout = applyLayout && (standard == StandardId::Admin || standard == StandardId::Apa);
+    bool wantsLayout = applyLayout && standardHasLayout(standard);
     if (!applyText && !wantsLayout) throw AppError(loc::t(L"err.no_action"));
 
     Var docVar = activeDocument(app);
@@ -780,6 +781,7 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
     summary.layoutApplied = wantsLayout;
     summary.hasLayoutStandard = wantsLayout;
     summary.layoutStandard = standard;
+    summary.customLayout = customLayout;
     summary.skippedParagraphs = snapshot.skippedParagraphs + snapshot.extraSkippedParagraphs;
     summary.extraSkippedParagraphs = snapshot.extraSkippedParagraphs;
     summary.processedParagraphs = (int)snapshot.paragraphs.size() - snapshot.skippedParagraphs;
@@ -892,7 +894,9 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
     bool hasLayoutPlan = false;
     if (wantsLayout)
     {
-        layoutPlan = standard == StandardId::Apa ? planApa(infos) : planAdmin(infos);
+        if (standard == StandardId::Apa) layoutPlan = planApa(infos);
+        else if (standard == StandardId::Admin) layoutPlan = planAdmin(infos);
+        else layoutPlan = planCustom(infos, customLayout);
         summary.layoutCounts = layoutPlan.counts;
         for (const auto& note : layoutPlan.notes) summary.notes.push_back(note);
         hasLayoutPlan = true;
@@ -900,7 +904,11 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
 
     // 4) Quyết định phần trang & số trang trước khi ghi.
     PageLayoutSpec page;
-    if (wantsLayout) page = PageLayoutSpec::forStandard(standard);
+    if (wantsLayout)
+    {
+        if (standard == StandardId::Custom) page = PageLayoutSpec::fromCustom(customLayout);
+        else page = PageLayoutSpec::forStandard(standard);
+    }
     bool pageSetup = wantsLayout && !isSelection;
     bool headerEligible = false;
     int sectionCount = 0;
@@ -914,10 +922,19 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
         {
             Var sectionVar = disp::call(sectionsCol, L"Item", { Var::fromLong(1) });
             IDispatch* section = requireObj(sectionVar);
-            bool anyHeaderFooter = !headerFooterBlank(section, L"Headers") || !headerFooterBlank(section, L"Footers");
+            bool anyHeaderFooter;
+            if (standard == StandardId::Custom)
+            {
+                // Thể thức riêng: chỉ kiểm tra vùng sẽ chèn số trang (đầu HOẶC chân trang) để không ghi đè vùng kia.
+                anyHeaderFooter = !headerFooterBlank(section, page.pageNumber.inFooter ? L"Footers" : L"Headers");
+            }
+            else
+            {
+                anyHeaderFooter = !headerFooterBlank(section, L"Headers") || !headerFooterBlank(section, L"Footers");
+            }
             if (anyHeaderFooter)
             {
-                summary.notes.push_back(loc::t(L"note.header_footer_present"));
+                summary.notes.push_back(loc::t(standard == StandardId::Custom ? L"note.page_number_area_present" : L"note.header_footer_present"));
             }
             else
             {
@@ -1058,6 +1075,8 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
                 IDispatch* section = requireObj(sectionVar);
                 Var setupVar = disp::getProp(section, L"PageSetup");
                 IDispatch* setup = requireObj(setupVar);
+                // Đặt hướng giấy trước để Word không tự đảo/giữ Orientation cũ khi đổi khổ (nhất là khổ ngang).
+                disp::putProp(setup, L"Orientation", Var::fromLong(page.pageWidth > page.pageHeight ? 1 : 0));
                 putFloat(setup, L"PageWidth", page.pageWidth);
                 putFloat(setup, L"PageHeight", page.pageHeight);
                 putFloat(setup, L"TopMargin", page.topMargin);
@@ -1077,9 +1096,10 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
                 IDispatch* setup = requireObj(setupVar);
                 disp::putProp(setup, L"DifferentFirstPageHeaderFooter", Var::fromLong(page.pageNumber.hideFirstPage ? -1 : 0));
 
-                Var headersVar = disp::getProp(section, L"Headers");
-                IDispatch* headers = requireObj(headersVar);
-                Var headerVar = disp::call(headers, L"Item", { Var::fromLong(1) });
+                const wchar_t* collectionName = page.pageNumber.inFooter ? L"Footers" : L"Headers";
+                Var collVar = disp::getProp(section, collectionName);
+                IDispatch* coll = requireObj(collVar);
+                Var headerVar = disp::call(coll, L"Item", { Var::fromLong(1) });
                 IDispatch* header = requireObj(headerVar);
                 Var headerRangeVar = disp::getProp(header, L"Range");
                 IDispatch* headerRange = requireObj(headerRangeVar);
@@ -1097,7 +1117,7 @@ ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool 
                 IDispatch* hp = requireObj(hpVar);
                 Var hpFormatVar = disp::getProp(hp, L"Format");
                 IDispatch* hpFormat = requireObj(hpFormatVar);
-                disp::putProp(hpFormat, L"Alignment", Var::fromLong(page.pageNumber.align == PlanAlign::Center ? 1 : 2));
+                disp::putProp(hpFormat, L"Alignment", Var::fromLong(alignToWord(page.pageNumber.align)));
                 putFloat(hpFormat, L"FirstLineIndent", 0);
                 putFloat(hpFormat, L"LeftIndent", 0);
                 putFloat(hpFormat, L"RightIndent", 0);

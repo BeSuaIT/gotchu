@@ -88,6 +88,7 @@ struct BatchSettings
     bool applyLayout = true;
     bool fixHeaders = false;
     RuleOptions rules;
+    CustomLayout customLayout; // dùng khi chọn Thể thức riêng (theo thiết lập hiện tại)
     bool overwrite = false;
 };
 
@@ -355,7 +356,7 @@ BatchSettings readSettings(HWND dlg)
 {
     BatchSettings s;
     int sel = (int)SendMessageW(GetDlgItem(dlg, IDC_BATCH_CBO_STD), CB_GETCURSEL, 0, 0);
-    if (sel < 0 || sel > 3) sel = 0;
+    if (sel < 0 || sel > 4) sel = 0;
     s.standard = (StandardChoice)sel;
     s.fixText = isChecked(dlg, IDC_BATCH_CHK_TEXT);
     s.applyLayout = isChecked(dlg, IDC_BATCH_CHK_LAYOUT);
@@ -485,10 +486,15 @@ BatchFileResult processOneFile(IDispatch* app, const std::wstring& path, const B
         {
             resolved = StandardId::Apa;
         }
-        bool wantsLayout = s.applyLayout && (resolved == StandardId::Admin || resolved == StandardId::Apa);
+        else if (s.standard == StandardChoice::Custom)
+        {
+            resolved = StandardId::Custom;
+        }
+        bool wantsLayout = s.applyLayout && standardHasLayout(resolved);
         if (!s.fixText && !wantsLayout) throw AppError(loc::t(L"batch.err_no_action_file"));
 
-        wd::ApplySummary summary = wd::apply(app, false, resolved, s.fixText, wantsLayout, false, skip, terms, s.rules, s.fixHeaders);
+        wd::ApplySummary summary = wd::apply(app, false, resolved, s.fixText, wantsLayout, false, skip, terms, s.rules, s.fixHeaders,
+                                             s.standard == StandardChoice::Custom ? s.customLayout : CustomLayout());
         res.changes = summary.replacements;
         res.changed = summary.wroteChanges;
         res.layoutApplied = wantsLayout && summary.layoutApplied;
@@ -553,6 +559,7 @@ void runBatch(HWND dlg, BatchState* st)
         return;
     }
     BatchSettings s = readSettings(dlg);
+    s.customLayout = st->initial.custom;
     if (s.overwrite)
     {
         std::wstring question = loc::f(L"batch.confirm_overwrite", { std::to_wstring(st->files.size()) });
@@ -675,14 +682,14 @@ INT_PTR CALLBACK BatchDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         ui::label(hwnd, IDC_BATCH_STD_LABEL, loc::t(L"batch.std_label"), 412, 98, 338, 18, g.smallBold, SS_NOPREFIX);
         HWND comboStd = ui::control(hwnd, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
                                     0, IDC_BATCH_CBO_STD, 412, 118, 338, 220, g.body);
-        const wchar_t* stdKeys[] = { L"options.standard.auto", L"options.standard.general", L"options.standard.admin", L"options.standard.apa" };
+        const wchar_t* stdKeys[] = { L"options.standard.auto", L"options.standard.general", L"options.standard.admin", L"options.standard.apa", L"options.standard.custom" };
         for (const wchar_t* key : stdKeys)
         {
             std::wstring item = loc::t(key);
             SendMessageW(comboStd, CB_ADDSTRING, 0, (LPARAM)item.c_str());
         }
         int initialStd = (int)st->initial.standard;
-        if (initialStd < 0 || initialStd > 3) initialStd = 0;
+        if (initialStd < 0 || initialStd > 4) initialStd = 0;
         SendMessageW(comboStd, CB_SETCURSEL, initialStd, 0);
 
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.check_text")).c_str(),

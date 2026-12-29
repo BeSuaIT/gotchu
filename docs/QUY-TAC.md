@@ -176,7 +176,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
    - sau đó mới định dạng đoạn, trang và header (chỉ bài chính; đọc lại collection đoạn sau khi sửa chữ).
 5. Nhờ sửa đúng đoạn ký tự đích, phần chữ xung quanh giữ nguyên định dạng in đậm/nghiêng/cỡ chữ/màu (kể cả định dạng trong header/footer hay footnote). Trên Word 2010 trở lên, toàn bộ thay đổi (bài chính + vùng mở rộng: ký tự, định dạng, trang, header) nằm trong một bước hoàn tác: `Ctrl+Z` một lần là trở về nguyên trạng. Nếu có lỗi giữa chừng, add-in đóng UndoRecord và gọi `Undo` một lần để trả lại trạng thái trước đó. **Word 2007 không có `UndoRecord`:** add-in vẫn sửa bình thường nhưng không gom được thành một bước hoàn tác duy nhất — hộp thoại Kết quả sẽ ghi chú điều này.
 
-**Kiểm thử:** `src/native/tests/tests.cpp` gồm 55 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách), vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu), preset (ghi/đọc, chịu lỗi, khóa chuẩn, `headersFooters`), và **8 kiểm thử quy tắc tùy chọn V06–V10** (mặc định tắt; từng quy tắc; kết hợp APA + Từ điển bảo vệ; idempotent; roundtrip preset + tương thích `presets.txt` cũ). `WordAdapter` được kiểm chứng thủ công/automation trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi, vùng bỏ qua/từ điển bảo vệ, preset/mặc định, quy tắc tùy chọn V06–V10 và vùng mở rộng footnote/endnote/hộp chữ/header-footer; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
+**Kiểm thử:** `src/native/tests/tests.cpp` gồm 57 kiểm thử C++ native: V01–V05, APA, idempotent, nhận diện chuẩn, Myers diff (250 cặp chuỗi ngẫu nhiên + ca biên), kế hoạch thể thức NĐ 30/APA 7, nhãn hiển thị, từ điển bảo vệ (V01–V05/APA, không phân biệt hoa/thường, cụm chồng nhau, đọc/ghi danh sách), vùng bỏ qua (planner bỏ qua đoạn bị đánh dấu), preset (ghi/đọc, chịu lỗi, khóa chuẩn, `headersFooters`), **8 kiểm thử quy tắc tùy chọn V06–V10** (mặc định tắt; từng quy tắc; kết hợp APA + Từ điển bảo vệ; idempotent; roundtrip preset + tương thích `presets.txt` cũ) và **2 kiểm thử Thể thức riêng** (preset `standard=custom` với đủ 17 khóa `custom*`, tương thích `presets.txt` cũ, parse dấu phẩy/kẹp khoảng; `planCustom`, `PageLayoutSpec::fromCustom`, quy tắc ký tự Custom = General). `WordAdapter` được kiểm chứng thủ công/automation trong Word desktop 64-bit (Microsoft 365 trên Windows): admin, APA, quy định chung, bảng, vùng chọn, header có sẵn, hoàn tác một bước, theo dõi thay đổi, vùng bỏ qua/từ điển bảo vệ, preset/mặc định, quy tắc tùy chọn V06–V10, vùng mở rộng footnote/endnote/hộp chữ/header-footer, Gọt hàng loạt và Thể thức riêng; xem [`KIEN-TRUC.md`](KIEN-TRUC.md) mục 6.
 
 ## 6. Bảo mật & quyền riêng tư
 
@@ -201,6 +201,7 @@ APA dùng `&` trong trích dẫn trong ngoặc và giữa các tác giả trong 
 - [ ] Nếu muốn chuẩn hóa thêm khoảng trắng, dấu ba chấm, gạch đầu dòng, vị trí dấu thanh hoặc ngày tháng: đã bật đúng quy tắc trong tab **Quy tắc thêm** (mặc định tắt) và kiểm tra lại Xem trước (xem mục 12).
 - [ ] Tài liệu có footnote/endnote/hộp chữ/hình khối hoặc cần sửa chữ trong header/footer có sẵn: đã xem lại Xem trước/Chi tiết (các vùng này chỉ sửa ký tự, không áp thể thức) và bật tùy chọn **Sửa chữ trong đầu/chân trang có sẵn** nếu muốn (xem mục 13).
 - [ ] Nếu Gọt hàng loạt: đã sao lưu thư mục/tệp gốc (nhất là khi chọn **Ghi đè** — không thể hoàn tác bằng `Ctrl+Z`), chọn đúng chuẩn/quy tắc/kiểu lưu và đóng các tệp cần Gọt đang mở trong Word (xem mục 14).
+- [ ] Nếu dùng Thể thức riêng: đã kiểm tra khổ giấy, lề, phông, cỡ, giãn dòng, thụt đầu dòng, canh lề, khoảng cách đoạn, vị trí/ẩn số trang và xem trước; đã lưu thành preset riêng (“Đại học X”, “Cơ quan Y”…) hoặc lưu làm mặc định nếu dùng thường xuyên (xem mục 15).
 
 ## 8. Theo dõi thay đổi (Track Changes)
 
@@ -458,8 +459,8 @@ Từ **2.7.0**, nút **Gọt hàng loạt…** trên tab **Gọt Chữ** mở h�
 
 Các ô được điền sẵn theo **thiết lập hiện tại** (giống **Gọt nhanh**/lần Gọt gần nhất) nhưng thay đổi trong đây **không** ghi đè thiết lập hiện tại, preset hay mặc định đã lưu:
 
-- **Chuẩn áp dụng**: `Tự động nhận diện (khuyên dùng)` — mỗi tệp được nhận diện riêng bằng cùng bộ dấu hiệu như Gọt nhanh; hoặc ép `Quy định chung — V01 đến V05`, `Hành chính & hồ sơ dự án — NĐ 30/2020/NĐ-CP`, `Học thuật — APA 7`.
-- **Sửa ký tự & dấu câu** (mặc định bật), **Áp dụng thể thức trình bày (NĐ 30 / APA 7)** (mặc định bật; chỉ có tác dụng khi chuẩn áp dụng là Hành chính hoặc APA — ví dụ ép Hành chính cho tệp vốn là văn bản thường vẫn áp thể thức), **Sửa chữ trong đầu/chân trang có sẵn** (mặc định tắt) — cùng ý nghĩa như trong **Tùy chọn & Xem trước**.
+- **Chuẩn áp dụng**: `Tự động nhận diện (khuyên dùng)` — mỗi tệp được nhận diện riêng bằng cùng bộ dấu hiệu như Gọt nhanh; hoặc ép `Quy định chung — V01 đến V05`, `Hành chính & hồ sơ dự án — NĐ 30/2020/NĐ-CP`, `Học thuật — APA 7`, `Thể thức riêng (tùy chỉnh)` — dùng đúng `CustomLayout` của **thiết lập hiện tại** (muốn dùng preset “Đại học X”, hãy chọn preset đó trong **Tùy chọn & Xem trước** hoặc menu **Áp dụng preset** trước, rồi mở Gọt hàng loạt; xem mục 15).
+- **Sửa ký tự & dấu câu** (mặc định bật), **Áp dụng thể thức (NĐ 30 / APA 7 / riêng)** (mặc định bật; chỉ có tác dụng khi chuẩn áp dụng là Hành chính, APA hoặc Thể thức riêng — ví dụ ép Hành chính cho tệp vốn là văn bản thường vẫn áp thể thức), **Sửa chữ trong đầu/chân trang có sẵn** (mặc định tắt) — cùng ý nghĩa như trong **Tùy chọn & Xem trước**.
 - **Quy tắc thêm**: V06 khoảng trắng thừa, V07 dấu ba chấm, V08 gạch đầu dòng, V10 ngày tháng NĐ 30 (đều mặc định tắt) và V09 vị trí dấu thanh (`Giữ nguyên (mặc định)` / kiểu cũ / kiểu mới).
 - Nếu tắt cả **Sửa ký tự & dấu câu** lẫn **Áp dụng thể thức** (hoặc chuẩn không có thể thức) thì mỗi tệp báo lỗi “Không có việc để làm với chuẩn đã nhận diện…”.
 - **Từ điển bảo vệ** đang dùng và tùy chọn bỏ qua mặc định (tô vàng + bookmark `gotchu_skip`) luôn được áp dụng cho từng tệp.
@@ -499,3 +500,60 @@ Các ô được điền sẵn theo **thiết lập hiện tại** (giống **G�
 - Tệp trên ổ đĩa mạng/OneDrive phải có sẵn trên máy (đã đồng bộ) và ghi được; tệp đang đồng bộ/khóa có thể báo lỗi mở hoặc lưu.
 - Hộp thoại chạy trên luồng Word nên giao diện Word tạm không phản hồi trong lúc xử lý nhiều tệp lớn; chờ dòng trạng thái `Xong: …` trước khi tiếp tục.
 - Tệp kết quả dùng đúng cơ chế của Gọt thường: vùng mở rộng (footnote/endnote/hộp chữ/header-footer) chỉ sửa ký tự, header/footer có sẵn chỉ sửa chữ khi bật tùy chọn, bảng chỉ sửa ký tự, không xử lý comment/tracked changes có sẵn… (xem mục 13). Với văn bản quan trọng, hãy thử trên bản sao và kiểm tra kỹ một vài tệp đại diện trước khi chạy cả thư mục.
+
+## 15. Thể thức riêng (Custom layout) — tự định nghĩa thể thức trường/cơ quan
+
+Từ **2.8.0**, ngoài **Quy định chung**, **Hành chính (NĐ 30)** và **Học thuật (APA 7)**, Gọt Chữ cho phép tự định nghĩa thể thức trình bày và lưu thành nhiều **preset riêng** — ví dụ “Đại học X”, “Cơ quan Y”, “Báo cáo dự án” — để dùng lại cho **Xem trước**, **Áp dụng**, **Gọt nhanh**, menu **Áp dụng preset** và **Gọt hàng loạt**.
+
+### 15.1. Mở & chỉnh thể thức riêng
+
+1. Mở **Tùy chọn & Xem trước** → tab thứ 5 **Thể thức riêng**.
+2. Chọn chuẩn **Thể thức riêng (tùy chỉnh)** ở ô **CHUẨN ÁP DỤNG**, hoặc chỉ cần sửa bất kỳ ô nào trong tab — Gọt Chữ tự chuyển chuẩn sang Thể thức riêng, tự bật ô **Áp dụng thể thức**, xóa bản xem trước cũ và cập nhật bảng **CHUẨN NÀY LÀM GÌ?** với tóm tắt thể thức đang dùng.
+3. Các mục có thể đặt:
+
+| Mục | Ý nghĩa & giới hạn |
+| --- | --- |
+| **Khổ giấy** | Combo `A4` (21 × 29,7 cm), `A5` (14,8 × 21 cm), `Letter` (21,59 × 27,94 cm), `Legal` (21,59 × 35,56 cm), `Tùy chỉnh` + hai ô **Rộng (cm)** / **Cao (cm)** (5–60 cm). Chọn combo tự điền Rộng/Cao; sửa Rộng/Cao trùng một khổ mẫu tự chọn lại combo, không trùng thì `Tùy chỉnh`. **Đặt Rộng > Cao để xoay ngang (landscape)** — Gọt Chữ đặt `Orientation` tương ứng. |
+| **Lề** | **Lề trên / dưới / trái / phải (cm)** — mỗi lề 0–10 cm; tổng lề trái + phải (hoặc trên + dưới) phải nhỏ hơn khổ giấy ít nhất 1 cm (còn vùng nội dung). |
+| **Cách đầu/chân trang** | **Cách đầu trang (cm)**, **Cách chân trang (cm)** — 0–10 cm (`HeaderDistance`/`FooterDistance`). |
+| **Phông chữ** | Chọn nhanh Times New Roman, Arial, Calibri, Cambria, Georgia, Verdana, Tahoma, Courier New hoặc tự nhập tên phông khác (không để trống, tối đa 64 ký tự). |
+| **Cỡ chữ** | 6–72 pt (nhập số thập phân được, vd `12.5`). |
+| **Giãn dòng** | Số **lần** 0,8–5,0: `1` = dòng đơn (`LineSpacingRule 0`), `1,5` = 1,5 dòng (`1`), `2` = dòng đôi (`2`); các mức khác (vd `1,15`, `1,25`) dùng bội số của Word (`LineSpacingRule 5`, `LineSpacing = 12 × lần` điểm). |
+| **Thụt đầu dòng** | −5…5 cm. Dương = thụt đầu dòng; **âm = thụt treo** (hanging indent) — hữu ích cho danh mục tài liệu tham khảo kiểu trường. |
+| **Canh lề** | `Trái`, `Giữa`, `Phải`, `Đều hai bên` — canh lề thân bài. |
+| **Trước đoạn / Sau đoạn** | Khoảng cách trước/sau đoạn (pt) 0–100 (`SpaceBefore`/`SpaceAfter`). |
+| **Vị trí số trang** | `Không đánh số trang`, `Đầu trang — trái/giữa/phải`, `Chân trang — trái/giữa/phải`. Số trang dùng chính phông và cỡ chữ đã chọn. |
+| **Ẩn số trang ở trang đầu** | Bật `DifferentFirstPageHeaderFooter` để trang đầu không có số trang (áp dụng khi có đánh số trang). |
+
+4. Số thập phân nhập bằng dấu chấm (`2.5`) hoặc dấu phẩy (`2,5`) đều được; trong bản xem trước/kết quả, số hiển thị theo ngôn ngữ giao diện (tiếng Việt dùng dấu phẩy).
+5. Giá trị sai (chữ trong ô số, ngoài khoảng, lề vượt khổ giấy, phông rỗng) bị chặn ngay khi **Xem trước**, **Áp dụng**, **Lưu thành preset…** hoặc **Lưu làm mặc định** kèm thông báo nêu rõ mục và khoảng hợp lệ; con trỏ được đưa về ô sai và hộp thoại vẫn mở. Các ô khi đang gõ dở chỉ dùng giá trị mặc định/kẹp tạm cho bảng tóm tắt, không ghi vào tài liệu.
+
+### 15.2. Thể thức riêng được áp dụng thế nào
+
+- **Quy tắc ký tự:** chuẩn Thể thức riêng dùng đúng quy tắc ký tự/dấu câu của **Quy định chung** (V01–V05) cùng các quy tắc tùy chọn **V06–V10** đang bật, Từ điển bảo vệ và vùng bỏ qua. Nó **không** dùng quy tắc APA (giữ `&`, en dash khoảng số) — nếu cần kiểu APA, hãy chọn chuẩn APA 7.
+- **Đoạn được áp thể thức:** mọi đoạn cấp thân bài **trừ** đoạn nằm trong bảng và đoạn bị bỏ qua (tô vàng / bookmark `gotchu_skip`); đoạn trong bảng vẫn được sửa ký tự nhưng giữ nguyên phông/cỡ/canh lề/giãn dòng.
+- **Đoạn đã canh giữa** (thuộc tính canh giữa có sẵn của đoạn): được giữ **canh giữa** và **không thụt đầu dòng**, vẫn nhận phông/cỡ/giãn dòng/khoảng cách đoạn theo thể thức riêng — tiện cho tiêu đề đang canh giữa.
+- **In đậm / nghiêng** có sẵn của từng đoạn/chữ được giữ nguyên (chỉ đặt phông, cỡ, màu đen).
+- **Phần trang:** áp cho **mọi section** của tài liệu khổ giấy, hướng giấy, 4 lề, khoảng cách đầu/chân trang (khi không ở chế độ **Chỉ vùng chọn**). Ở chế độ **Chỉ vùng chọn**, chỉ đoạn được chọn nhận định dạng, không đổi khổ giấy/lề/số trang (như NĐ 30/APA).
+- **Số trang:** chỉ thêm khi tài liệu có **một section** và **vùng sẽ chèn số trang** (đầu trang nếu chọn Đầu trang, hoặc chân trang nếu chọn Chân trang) đang trống (cả trang đầu lẫn trang thường). Khác với NĐ 30/APA (kiểm tra cả header lẫn footer), Thể thức riêng chỉ kiểm tra đúng vùng đích — nhờ vậy có thể có sẵn tên trường/cơ quan ở đầu trang mà vẫn chèn số trang ở chân trang. Nếu vùng đích đã có nội dung, Gọt Chữ giữ nguyên và ghi chú “Vùng đầu/chân trang dành cho số trang đang có nội dung…” (`note.page_number_area_present`). Tài liệu nhiều section: vẫn áp khổ giấy/lề nhưng không tự thêm số trang (giữ nguyên header/footer hiện có).
+- **Không đụng:** footnote/endnote/hộp chữ/header/footer có sẵn (trừ sửa ký tự như mục 13), không tự tạo tiêu đề, đường kẻ, khung, không dàn lại bảng, không sửa nội dung danh mục tài liệu tham khảo.
+- **Một `Ctrl+Z`** hoàn tác toàn bộ lần Gọt (Word 2010 trở lên).
+
+### 15.3. Lưu thành nhiều preset (“Đại học X”, “Cơ quan Y”…)
+
+- Chỉnh xong thể thức trong tab **Thể thức riêng**, bấm **Lưu thành preset…** (thanh PRESET phía trên) → đặt tên (vd `Đại học X`) → **Lưu preset**. Preset lưu **toàn bộ** lựa chọn hiện tại: chuẩn (thường là Thể thức riêng), phạm vi, sửa ký tự/thể thức, bỏ qua, quy tắc V06–V10, tùy chọn đầu/chân trang và **toàn bộ thể thức riêng** (khổ giấy, lề, phông, cỡ, giãn dòng, thụt dòng, canh lề, khoảng cách đoạn, khoảng cách đầu/chân trang, vị trí số trang, ẩn trang đầu).
+- Tạo tiếp “Cơ quan Y” bằng cách sửa các ô rồi **Lưu thành preset…** lần nữa. Tối đa 30 preset, tên tối đa 60 ký tự; trùng tên sẽ hỏi ghi đè; không thể đặt tên “Mặc định”/“Tùy chỉnh” (và các dạng tiếng Anh tương ứng).
+- Các preset được ghi vào `%LOCALAPPDATA%\Gotchu\presets.txt` khi **đóng hộp thoại** (kể cả **Đóng**/Hủy, không cần Áp dụng). Thiếu khóa `custom*` (tệp từ bản ≤ 2.7.0 hoặc preset không phải Thể thức riêng) = thể thức riêng mặc định (A4, lề 2/2/3/1,5 cm, Times New Roman 14, giãn dòng 1,5, thụt đầu dòng 1 cm, canh đều, trước 0/sau 6 pt, số trang chân trang giữa, không ẩn trang đầu).
+- **Dùng lại:**
+  - Chọn preset ở thanh **PRESET** trong Tùy chọn & Xem trước → các ô phản ánh đúng thể thức của preset; bấm **Xem trước** / **Áp dụng**.
+  - Menu **Áp dụng preset** trên tab **Gọt Chữ** → chọn `Đại học X` / `Cơ quan Y` → Gọt ngay theo preset đó (không cần mở Tùy chọn).
+  - **Lưu làm mặc định** → mọi lần **Gọt nhanh** sau đó (kể cả sau khi mở lại Word) đều dùng thể thức riêng đó.
+  - **Gọt hàng loạt**: chọn chuẩn `Thể thức riêng (tùy chỉnh)` trong hộp thoại Gọt hàng loạt để dùng thể thức riêng của **thiết lập hiện tại** (muốn dùng preset nào, hãy chọn preset đó trước bằng menu **Áp dụng preset** hoặc **Lưu làm mặc định**).
+- **Khóa lưu trong `presets.txt`:** `standard=custom` cùng 17 khóa `customPageWidth`, `customPageHeight`, `customMarginTop`, `customMarginBottom`, `customMarginLeft`, `customMarginRight`, `customHeaderDistance`, `customFooterDistance`, `customFont`, `customFontSize`, `customLineSpacing`, `customFirstLineIndent`, `customAlign` (`left|center|right|justify`), `customSpaceBefore`, `customSpaceAfter`, `customPageNumber` (`none|header-left|header-center|header-right|footer-left|footer-center|footer-right`), `customHideFirstPage` (`1|0`). Giá trị số dùng dấu chấm; đọc chịu lỗi: số sai/ngoài khoảng giữ mặc định hoặc bị kẹp trong khoảng hợp lệ.
+
+### 15.4. Xem trước, Kết quả & giới hạn
+
+- **Xem trước** ghi rõ `Chuẩn áp dụng: Thể thức riêng (tùy chỉnh) (chọn tay)`, mục `Thể thức dự kiến (Thể thức riêng):` với số đoạn thân bài / đoạn canh giữa, và dòng `Thể thức riêng: khổ 16 × 24 cm, lề T/B/Tr/P 1,5/2,5/2/1,8 cm, Arial 12,5 pt, giãn dòng 1,25 lần, thụt đầu dòng 0,6 cm, canh Phải, trước đoạn 4 pt, sau đoạn 8 pt, số trang: Chân trang — phải, ẩn số trang ở trang đầu.` (khi chọn Không đánh số trang: `không đánh số trang.`).
+- **Chi tiết thay đổi** có các dòng `• Đoạn N — thân bài` / `• Đoạn N — đoạn canh giữa` dưới mục `Thể thức dự kiến (Thể thức riêng):`; báo cáo Sao chép có đầy đủ tóm tắt/chi tiết/văn bản sau Gọt.
+- **Kết quả** có mục `THỂ THỨC — Thể thức riêng (tùy chỉnh)`, dòng `→ Thiết lập: …` và 2 ghi chú riêng (đoạn canh giữa; đoạn trong bảng/đoạn bỏ qua).
+- **Giới hạn:** không tự nhận diện block tiêu đề/trích yếu như NĐ 30 hay tiêu đề/mục tham khảo như APA; chỉ áp một kiểu thân bài + giữ đoạn canh giữa. Không tạo khung/đường kẻ/trang bìa, không dàn lại bảng, không đổi phông/định dạng bảng, không đổi phông chữ ký/ghi chú. Không áp thể thức cho footnote/endnote/hộp chữ. Số trang chỉ áp cho tài liệu một section. Word có thể làm tròn/snap giá trị lề, khoảng cách theo đơn vị twip (sai số rất nhỏ). Tên phông phải có trên máy; Word sẽ thay thế nếu thiếu. Với văn bản nhiều section hoặc có header/footer phức tạp, hãy kiểm tra lại sau khi Áp dụng và dùng `Ctrl+Z` nếu chưa vừa ý.

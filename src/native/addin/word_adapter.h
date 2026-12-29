@@ -67,6 +67,7 @@ struct ApplySummary
     bool layoutApplied = false;
     bool hasLayoutStandard = false;
     StandardId layoutStandard = StandardId::General;
+    CustomLayout customLayout;       // thể thức riêng đã dùng (khi layoutStandard == Custom)
     std::map<std::wstring, int> layoutCounts;
     std::vector<std::wstring> notes;
     bool undoGrouped = false;
@@ -90,6 +91,7 @@ WordSnapshot readSnapshot(IDispatch* app, bool useSelection, bool includeLayoutI
 ApplySummary apply(IDispatch* app, bool useSelection, StandardId standard, bool applyText, bool applyLayout,
                    bool trackChanges = false, const SkipOptions& skip = SkipOptions(),
                    const std::vector<std::wstring>& protectedTerms = {},
-                   const RuleOptions& rules = RuleOptions(), bool fixHeadersFooters = false);
+                   const RuleOptions& rules = RuleOptions(), bool fixHeadersFooters = false,
+                   const CustomLayout& customLayout = CustomLayout());
 
 } // namespace wd

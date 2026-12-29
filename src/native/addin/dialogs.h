@@ -28,6 +28,7 @@ struct OptionsDialogData
     bool initialFixHeadersFooters = false; // tùy chọn sửa ký tự trong header/footer có sẵn
     RuleOptions initialRules;        // quy tắc tùy chọn V06–V10 (mặc định tắt)
     std::wstring initialProtectedText;
+    CustomLayout initialCustomLayout; // thể thức riêng hiện tại (điền sẵn tab Thể thức riêng)
     bool applyRequested = false;
     StandardId resolvedStandard = StandardId::General;
     bool autoDetected = false;
@@ -43,6 +44,7 @@ struct OptionsDialogData
     bool skipBookmark = true;
     bool fixHeadersFooters = false;  // tùy chọn sửa ký tự trong header/footer có sẵn (không đổi bố cục)
     RuleOptions rules;               // quy tắc tùy chọn V06–V10 đang chọn trong hộp thoại
+    CustomLayout customLayout;       // thể thức riêng đang chọn trong hộp thoại
     std::wstring protectedText;
     // Thiết lập mặc định & preset (bản làm việc trong hộp thoại)
     PresetStore presetStore;

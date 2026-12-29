@@ -6,8 +6,61 @@
 
 namespace gotchu {
 
-enum class StandardId { General = 0, Admin = 1, Apa = 2 };
+enum class StandardId { General = 0, Admin = 1, Apa = 2, Custom = 3 };
 enum class PlanAlign { Left = 0, Center = 1, Right = 2, Justify = 3 };
+
+// Thể thức riêng (tùy chỉnh) có áp dụng thể thức không (Quy định chung thì không).
+inline bool standardHasLayout(StandardId standard) { return standard != StandardId::General; }
+
+// Vị trí số trang của thể thức riêng.
+enum class PageNumberPlace
+{
+    None = 0,
+    HeaderLeft = 1,
+    HeaderCenter = 2,
+    HeaderRight = 3,
+    FooterLeft = 4,
+    FooterCenter = 5,
+    FooterRight = 6
+};
+
+// Thể thức riêng do người dùng định nghĩa (lưu trong Profile/preset): khổ giấy, lề, phông, cỡ,
+// giãn dòng, thụt đầu dòng, canh lề, khoảng cách đoạn, vị trí số trang, ẩn số trang trang đầu.
+// Đơn vị: cm (kích thước), pt (cỡ chữ / khoảng cách đoạn), lần (giãn dòng).
+struct CustomLayout
+{
+    float pageWidthCm = 21.0f;
+    float pageHeightCm = 29.7f;
+    float marginTopCm = 2.0f;
+    float marginBottomCm = 2.0f;
+    float marginLeftCm = 3.0f;
+    float marginRightCm = 1.5f;
+    float headerDistanceCm = 1.0f;
+    float footerDistanceCm = 1.0f;
+    std::wstring fontName = L"Times New Roman";
+    float fontSize = 14.0f;
+    float lineSpacing = 1.5f;         // số lần giãn dòng (0.8 - 5.0; 1.0 = đơn, 1.5, 2.0 = đôi)
+    float firstLineIndentCm = 1.0f;   // dương = thụt đầu dòng, âm = thụt treo
+    PlanAlign align = PlanAlign::Justify;
+    float spaceBeforePt = 0.0f;
+    float spaceAfterPt = 6.0f;
+    PageNumberPlace pageNumber = PageNumberPlace::FooterCenter;
+    bool hideFirstPage = false;
+};
+
+inline bool operator==(const CustomLayout& a, const CustomLayout& b)
+{
+    auto approx = [](float x, float y) { float d = x - y; return d > -0.0001f && d < 0.0001f; };
+    return approx(a.pageWidthCm, b.pageWidthCm) && approx(a.pageHeightCm, b.pageHeightCm) &&
+           approx(a.marginTopCm, b.marginTopCm) && approx(a.marginBottomCm, b.marginBottomCm) &&
+           approx(a.marginLeftCm, b.marginLeftCm) && approx(a.marginRightCm, b.marginRightCm) &&
+           approx(a.headerDistanceCm, b.headerDistanceCm) && approx(a.footerDistanceCm, b.footerDistanceCm) &&
+           a.fontName == b.fontName && approx(a.fontSize, b.fontSize) &&
+           approx(a.lineSpacing, b.lineSpacing) && approx(a.firstLineIndentCm, b.firstLineIndentCm) &&
+           a.align == b.align && approx(a.spaceBeforePt, b.spaceBeforePt) && approx(a.spaceAfterPt, b.spaceAfterPt) &&
+           a.pageNumber == b.pageNumber && a.hideFirstPage == b.hideFirstPage;
+}
+inline bool operator!=(const CustomLayout& a, const CustomLayout& b) { return !(a == b); }
 // V09 — vị trí dấu thanh trong vần mở oa/oe/uy: Keep = giữ nguyên (mặc định),
 // Old = kiểu cũ (hoà, thuỷ, khoẻ), New = kiểu mới (hòa, thủy, khỏe).
 enum class ToneStyle { Keep = 0, Old = 1, New = 2 };
@@ -91,7 +144,9 @@ struct ParagraphStyle
     bool hasRightIndent = false;
     float rightIndent = 0;
     bool hasLineSpacingRule = false;
-    int lineSpacingRule = 0; // 0 = đơn, 1 = 1,5 dòng, 2 = đôi
+    int lineSpacingRule = 0; // 0 = đơn, 1 = 1,5 dòng, 2 = đôi, 5 = bội số (dùng kèm lineSpacing)
+    bool hasLineSpacing = false;
+    float lineSpacing = 0;   // điểm (pt) khi lineSpacingRule = 5 (12 điểm = 1 dòng)
     bool hasSpaceBefore = false;
     float spaceBefore = 0;
     bool hasSpaceAfter = false;
@@ -140,6 +195,7 @@ struct DetectionResult
 struct PageNumberSpec
 {
     bool enabled = false;
+    bool inFooter = false; // false = đầu trang (header), true = chân trang (footer)
     PlanAlign align = PlanAlign::Center;
     float fontSize = 12;
     bool hideFirstPage = false;
@@ -162,6 +218,7 @@ struct PageLayoutSpec
 
     static constexpr float cm = 72.0f / 2.54f;
     static PageLayoutSpec forStandard(StandardId standard);
+    static PageLayoutSpec fromCustom(const CustomLayout& custom);
 };
 
 // ---------------- Normalizer ----------------
@@ -197,6 +254,7 @@ std::wstring cleanText(const std::wstring& text);
 std::wstring matchKey(const std::wstring& text);
 LayoutPlan planAdmin(const std::vector<ParagraphInfo>& paragraphs);
 LayoutPlan planApa(const std::vector<ParagraphInfo>& paragraphs);
+LayoutPlan planCustom(const std::vector<ParagraphInfo>& paragraphs, const CustomLayout& custom);
 
 // ---------------- Labels (tiếng Việt; add-in bọc thêm tiếng Anh) ----------------
 const wchar_t* styleKindLabel(const std::wstring& key);

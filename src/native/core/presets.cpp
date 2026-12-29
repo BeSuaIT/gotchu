@@ -1,6 +1,10 @@
 #include "presets.h"
 #include "text_util.h"
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <cwchar>
+#include <cwctype>
 
 namespace gotchu {
 
@@ -16,6 +20,7 @@ const wchar_t* standardChoiceKey(StandardChoice choice)
     case StandardChoice::General: return L"general";
     case StandardChoice::Admin: return L"admin";
     case StandardChoice::Apa: return L"apa";
+    case StandardChoice::Custom: return L"custom";
     default: return L"auto";
     }
 }
@@ -26,6 +31,7 @@ StandardChoice parseStandardChoice(const std::wstring& value)
     if (v == L"general" || v == L"quy định chung") return StandardChoice::General;
     if (v == L"admin" || v == L"hành chính") return StandardChoice::Admin;
     if (v == L"apa" || v == L"apa 7") return StandardChoice::Apa;
+    if (v == L"custom" || v == L"tùy chỉnh" || v == L"thể thức riêng") return StandardChoice::Custom;
     return StandardChoice::Auto;
 }
 
@@ -55,6 +61,103 @@ static bool parseBool(const std::wstring& value, bool fallback)
     return fallback;
 }
 
+static bool parseDecimal(const std::wstring& value, double& out)
+{
+    std::wstring v = trim(value);
+    for (size_t i = 0; i < v.size(); i++) if (v[i] == L',') v[i] = L'.';
+    if (v.empty()) return false;
+    wchar_t* end = nullptr;
+    double d = wcstod(v.c_str(), &end);
+    if (end == v.c_str()) return false;
+    while (*end && isWhiteSpace(*end)) end++;
+    if (*end != 0) return false;
+    out = d;
+    return true;
+}
+
+static float parseFloatField(const std::wstring& value, float fallback, float lo, float hi)
+{
+    double d = 0.0;
+    if (!parseDecimal(value, d)) return fallback;
+    if (d < (double)lo) d = (double)lo;
+    if (d > (double)hi) d = (double)hi;
+    return (float)d;
+}
+
+static std::wstring formatDecimal(float value)
+{
+    wchar_t buf[64];
+    swprintf_s(buf, L"%.3f", (double)value);
+    std::wstring s = buf;
+    if (s.find(L'.') != std::wstring::npos)
+    {
+        while (!s.empty() && s.back() == L'0') s.pop_back();
+        if (!s.empty() && s.back() == L'.') s.pop_back();
+    }
+    if (s == L"-0") s = L"0";
+    return s;
+}
+
+static std::wstring cleanFontName(const std::wstring& raw)
+{
+    std::wstring s = trim(raw);
+    for (size_t i = 0; i < s.size(); i++) if (s[i] < 0x20) s[i] = L' ';
+    s = trim(s);
+    if (s.size() > 64) s.resize(64);
+    s = trimRight(s);
+    if (s.empty()) s = L"Times New Roman";
+    return s;
+}
+
+static const wchar_t* alignKey(PlanAlign align)
+{
+    switch (align)
+    {
+    case PlanAlign::Center: return L"center";
+    case PlanAlign::Right: return L"right";
+    case PlanAlign::Justify: return L"justify";
+    default: return L"left";
+    }
+}
+
+static PlanAlign parseAlignKey(const std::wstring& value, PlanAlign fallback)
+{
+    std::wstring v = toLower(trim(value));
+    if (v == L"left" || v == L"trái") return PlanAlign::Left;
+    if (v == L"center" || v == L"centre" || v == L"giữa") return PlanAlign::Center;
+    if (v == L"right" || v == L"phải") return PlanAlign::Right;
+    if (v == L"justify" || v == L"đều" || v == L"đều hai bên") return PlanAlign::Justify;
+    return fallback;
+}
+
+static const wchar_t* pageNumberPlaceKey(PageNumberPlace place)
+{
+    switch (place)
+    {
+    case PageNumberPlace::None: return L"none";
+    case PageNumberPlace::HeaderLeft: return L"header-left";
+    case PageNumberPlace::HeaderCenter: return L"header-center";
+    case PageNumberPlace::HeaderRight: return L"header-right";
+    case PageNumberPlace::FooterLeft: return L"footer-left";
+    case PageNumberPlace::FooterCenter: return L"footer-center";
+    case PageNumberPlace::FooterRight: return L"footer-right";
+    default: return L"footer-center";
+    }
+}
+
+static PageNumberPlace parsePageNumberPlaceKey(const std::wstring& value, PageNumberPlace fallback)
+{
+    std::wstring v = toLower(trim(value));
+    if (v == L"none" || v == L"off" || v == L"0") return PageNumberPlace::None;
+    if (v == L"header-left") return PageNumberPlace::HeaderLeft;
+    if (v == L"header-center") return PageNumberPlace::HeaderCenter;
+    if (v == L"header-right") return PageNumberPlace::HeaderRight;
+    if (v == L"footer-left") return PageNumberPlace::FooterLeft;
+    if (v == L"footer-center") return PageNumberPlace::FooterCenter;
+    if (v == L"footer-right") return PageNumberPlace::FooterRight;
+    return fallback;
+}
+
 static void applyField(Profile& profile, const std::wstring& key, const std::wstring& value)
 {
     if (key == L"standard") profile.standard = parseStandardChoice(value);
@@ -70,6 +173,24 @@ static void applyField(Profile& profile, const std::wstring& key, const std::wst
     else if (key == L"v08bullets") profile.rules.v08Bullets = parseBool(value, profile.rules.v08Bullets);
     else if (key == L"v09tone") profile.rules.v09Tone = parseToneStyle(value);
     else if (key == L"v10dates") profile.rules.v10Dates = parseBool(value, profile.rules.v10Dates);
+    // Thể thức riêng (thiếu khóa = mặc định của CustomLayout để tương thích presets.txt cũ).
+    else if (key == L"custompagewidth") profile.custom.pageWidthCm = parseFloatField(value, profile.custom.pageWidthCm, 5.0f, 60.0f);
+    else if (key == L"custompageheight") profile.custom.pageHeightCm = parseFloatField(value, profile.custom.pageHeightCm, 5.0f, 60.0f);
+    else if (key == L"custommargintop") profile.custom.marginTopCm = parseFloatField(value, profile.custom.marginTopCm, 0.0f, 10.0f);
+    else if (key == L"custommarginbottom") profile.custom.marginBottomCm = parseFloatField(value, profile.custom.marginBottomCm, 0.0f, 10.0f);
+    else if (key == L"custommarginleft") profile.custom.marginLeftCm = parseFloatField(value, profile.custom.marginLeftCm, 0.0f, 10.0f);
+    else if (key == L"custommarginright") profile.custom.marginRightCm = parseFloatField(value, profile.custom.marginRightCm, 0.0f, 10.0f);
+    else if (key == L"customheaderdistance") profile.custom.headerDistanceCm = parseFloatField(value, profile.custom.headerDistanceCm, 0.0f, 10.0f);
+    else if (key == L"customfooterdistance") profile.custom.footerDistanceCm = parseFloatField(value, profile.custom.footerDistanceCm, 0.0f, 10.0f);
+    else if (key == L"customfont") profile.custom.fontName = cleanFontName(value);
+    else if (key == L"customfontsize") profile.custom.fontSize = parseFloatField(value, profile.custom.fontSize, 6.0f, 72.0f);
+    else if (key == L"customlinespacing") profile.custom.lineSpacing = parseFloatField(value, profile.custom.lineSpacing, 0.8f, 5.0f);
+    else if (key == L"customfirstlineindent") profile.custom.firstLineIndentCm = parseFloatField(value, profile.custom.firstLineIndentCm, -5.0f, 5.0f);
+    else if (key == L"customalign") profile.custom.align = parseAlignKey(value, profile.custom.align);
+    else if (key == L"customspacebefore") profile.custom.spaceBeforePt = parseFloatField(value, profile.custom.spaceBeforePt, 0.0f, 100.0f);
+    else if (key == L"customspaceafter") profile.custom.spaceAfterPt = parseFloatField(value, profile.custom.spaceAfterPt, 0.0f, 100.0f);
+    else if (key == L"custompagenumber") profile.custom.pageNumber = parsePageNumberPlaceKey(value, profile.custom.pageNumber);
+    else if (key == L"customhidefirstpage") profile.custom.hideFirstPage = parseBool(value, profile.custom.hideFirstPage);
 }
 
 static std::wstring cleanPresetName(const std::wstring& raw)
@@ -205,6 +326,41 @@ static void appendProfile(std::wstring& out, const Profile& profile)
     out += toneStyleKey(profile.rules.v09Tone);
     out += L"\r\nv10Dates=";
     out += profile.rules.v10Dates ? L"1" : L"0";
+    // Thể thức riêng (luôn lưu kèm profile/preset; thiếu khóa ở tệp cũ = mặc định CustomLayout).
+    out += L"\r\ncustomPageWidth=";
+    out += formatDecimal(profile.custom.pageWidthCm);
+    out += L"\r\ncustomPageHeight=";
+    out += formatDecimal(profile.custom.pageHeightCm);
+    out += L"\r\ncustomMarginTop=";
+    out += formatDecimal(profile.custom.marginTopCm);
+    out += L"\r\ncustomMarginBottom=";
+    out += formatDecimal(profile.custom.marginBottomCm);
+    out += L"\r\ncustomMarginLeft=";
+    out += formatDecimal(profile.custom.marginLeftCm);
+    out += L"\r\ncustomMarginRight=";
+    out += formatDecimal(profile.custom.marginRightCm);
+    out += L"\r\ncustomHeaderDistance=";
+    out += formatDecimal(profile.custom.headerDistanceCm);
+    out += L"\r\ncustomFooterDistance=";
+    out += formatDecimal(profile.custom.footerDistanceCm);
+    out += L"\r\ncustomFont=";
+    out += cleanFontName(profile.custom.fontName);
+    out += L"\r\ncustomFontSize=";
+    out += formatDecimal(profile.custom.fontSize);
+    out += L"\r\ncustomLineSpacing=";
+    out += formatDecimal(profile.custom.lineSpacing);
+    out += L"\r\ncustomFirstLineIndent=";
+    out += formatDecimal(profile.custom.firstLineIndentCm);
+    out += L"\r\ncustomAlign=";
+    out += alignKey(profile.custom.align);
+    out += L"\r\ncustomSpaceBefore=";
+    out += formatDecimal(profile.custom.spaceBeforePt);
+    out += L"\r\ncustomSpaceAfter=";
+    out += formatDecimal(profile.custom.spaceAfterPt);
+    out += L"\r\ncustomPageNumber=";
+    out += pageNumberPlaceKey(profile.custom.pageNumber);
+    out += L"\r\ncustomHideFirstPage=";
+    out += profile.custom.hideFirstPage ? L"1" : L"0";
     out += L"\r\n";
 }
 
@@ -212,9 +368,13 @@ std::wstring serializePresetStore(const PresetStore& store)
 {
     std::wstring out;
     out += L"# Gọt Chữ — thiết lập mặc định và preset\r\n";
-    out += L"# standard: auto | general | admin | apa; scope: document | selection; 1/0 = bật/tắt\r\n";
+    out += L"# standard: auto | general | admin | apa | custom; scope: document | selection; 1/0 = bật/tắt\r\n";
     out += L"# headersFooters: sửa ký tự trong đầu/chân trang có sẵn (không đổi bố cục)\r\n";
     out += L"# quy tắc tùy chọn: v06Spaces, v07Ellipsis, v08Bullets, v10Dates (1/0); v09Tone: keep | old | new\r\n";
+    out += L"# thể thức riêng (standard=custom): customPageWidth/Height, customMargin*, (cm); customFont; customFontSize (pt);\r\n";
+    out += L"#   customLineSpacing (lần); customFirstLineIndent (cm, âm = treo); customAlign: left | center | right | justify;\r\n";
+    out += L"#   customSpaceBefore/After (pt); customPageNumber: none | header-left | header-center | header-right | footer-left | footer-center | footer-right;\r\n";
+    out += L"#   customHeaderDistance/FooterDistance (cm); customHideFirstPage (1/0)\r\n";
     out += L"\r\n[default]\r\n";
     appendProfile(out, store.defaultProfile);
 

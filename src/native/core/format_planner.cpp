@@ -612,6 +612,72 @@ LayoutPlan planApa(const std::vector<ParagraphInfo>& paragraphs)
     return plan;
 }
 
+// Thể thức riêng: áp dụng cho mọi đoạn cấp thân bài (trừ đoạn trong bảng / đoạn bị bỏ qua).
+// Đoạn đã canh giữa được giữ canh giữa và không thụt đầu dòng; các đoạn khác theo đúng thiết lập.
+LayoutPlan planCustom(const std::vector<ParagraphInfo>& paragraphs, const CustomLayout& custom)
+{
+    LayoutPlan plan;
+    const float cm = PageLayoutSpec::cm;
+    const float indent = custom.firstLineIndentCm * cm;
+
+    auto makeStyle = [&](const wchar_t* kind, PlanAlign align, float firstLineIndent) {
+        auto s = std::make_shared<ParagraphStyle>();
+        s->kind = kind;
+        s->hasAlign = true;
+        s->align = align;
+        s->hasFirstLineIndent = true;
+        s->firstLineIndent = firstLineIndent;
+        s->hasLeftIndent = true;
+        s->leftIndent = 0;
+        s->hasRightIndent = true;
+        s->rightIndent = 0;
+        s->hasSpaceBefore = true;
+        s->spaceBefore = custom.spaceBeforePt;
+        s->hasSpaceAfter = true;
+        s->spaceAfter = custom.spaceAfterPt;
+        s->hasLineSpacingRule = true;
+        float m = custom.lineSpacing;
+        if (m <= 0.0f) m = 1.0f;
+        auto approx = [](float a, float b) { float d = a - b; return d > -0.005f && d < 0.005f; };
+        if (approx(m, 1.0f)) s->lineSpacingRule = 0;
+        else if (approx(m, 1.5f)) s->lineSpacingRule = 1;
+        else if (approx(m, 2.0f)) s->lineSpacingRule = 2;
+        else
+        {
+            s->lineSpacingRule = 5; // wdLineSpaceMultiple: LineSpacing tính bằng điểm, 12 pt = 1 dòng
+            s->hasLineSpacing = true;
+            s->lineSpacing = 12.0f * m;
+        }
+        return s;
+    };
+
+    ParagraphStylePtr bodyStyle = makeStyle(L"body", custom.align, indent);
+    ParagraphStylePtr centeredStyle = makeStyle(L"centered", PlanAlign::Center, 0.0f);
+
+    for (const ParagraphInfo& info : paragraphs)
+    {
+        if (info.inTable || info.skipped)
+        {
+            plan.styles.push_back(nullptr);
+            continue;
+        }
+        if (info.isCentered)
+        {
+            plan.styles.push_back(centeredStyle);
+            bump(plan.counts, L"centered");
+        }
+        else
+        {
+            plan.styles.push_back(bodyStyle);
+            bump(plan.counts, L"body");
+        }
+    }
+
+    plan.notes.push_back(L"Thể thức riêng: đoạn đã canh giữa được giữ canh giữa và không thụt đầu dòng; các đoạn khác theo thiết lập (không đổi in đậm/nghiêng).");
+    plan.notes.push_back(L"Đoạn trong bảng và đoạn được bỏ qua (tô vàng / bookmark) không bị áp thể thức; không tự tạo tiêu đề, đường kẻ, khung hay dàn lại bảng.");
+    return plan;
+}
+
 PageLayoutSpec PageLayoutSpec::forStandard(StandardId standard)
 {
     PageLayoutSpec spec;
@@ -645,6 +711,36 @@ PageLayoutSpec PageLayoutSpec::forStandard(StandardId standard)
     spec.pageNumber.align = PlanAlign::Center;
     spec.pageNumber.fontSize = 13.0f;
     spec.pageNumber.hideFirstPage = true;
+    return spec;
+}
+
+PageLayoutSpec PageLayoutSpec::fromCustom(const CustomLayout& custom)
+{
+    PageLayoutSpec spec;
+    spec.pageWidth = custom.pageWidthCm * cm;
+    spec.pageHeight = custom.pageHeightCm * cm;
+    spec.topMargin = custom.marginTopCm * cm;
+    spec.bottomMargin = custom.marginBottomCm * cm;
+    spec.leftMargin = custom.marginLeftCm * cm;
+    spec.rightMargin = custom.marginRightCm * cm;
+    spec.headerDistance = custom.headerDistanceCm * cm;
+    spec.footerDistance = custom.footerDistanceCm * cm;
+    spec.fontName = custom.fontName.empty() ? L"Times New Roman" : custom.fontName;
+    spec.fontSize = custom.fontSize;
+    spec.color = 0;
+    spec.pageNumber.enabled = custom.pageNumber != PageNumberPlace::None;
+    switch (custom.pageNumber)
+    {
+    case PageNumberPlace::HeaderLeft: spec.pageNumber.inFooter = false; spec.pageNumber.align = PlanAlign::Left; break;
+    case PageNumberPlace::HeaderCenter: spec.pageNumber.inFooter = false; spec.pageNumber.align = PlanAlign::Center; break;
+    case PageNumberPlace::HeaderRight: spec.pageNumber.inFooter = false; spec.pageNumber.align = PlanAlign::Right; break;
+    case PageNumberPlace::FooterLeft: spec.pageNumber.inFooter = true; spec.pageNumber.align = PlanAlign::Left; break;
+    case PageNumberPlace::FooterCenter: spec.pageNumber.inFooter = true; spec.pageNumber.align = PlanAlign::Center; break;
+    case PageNumberPlace::FooterRight: spec.pageNumber.inFooter = true; spec.pageNumber.align = PlanAlign::Right; break;
+    default: spec.pageNumber.inFooter = false; spec.pageNumber.align = PlanAlign::Center; break;
+    }
+    spec.pageNumber.fontSize = custom.fontSize;
+    spec.pageNumber.hideFirstPage = custom.hideFirstPage;
     return spec;
 }
 
@@ -684,6 +780,7 @@ const wchar_t* standardLabel(StandardId standard)
     {
     case StandardId::Admin: return L"Hành chính & hồ sơ dự án (NĐ 30/2020/NĐ-CP)";
     case StandardId::Apa: return L"Học thuật (APA 7)";
+    case StandardId::Custom: return L"Thể thức riêng (tùy chỉnh)";
     default: return L"Quy định chung (V01–V05)";
     }
 }
@@ -694,6 +791,7 @@ const wchar_t* shortStandardLabel(StandardId standard)
     {
     case StandardId::Admin: return L"NĐ 30/2020/NĐ-CP";
     case StandardId::Apa: return L"APA 7";
+    case StandardId::Custom: return L"Thể thức riêng";
     default: return L"Quy định chung";
     }
 }

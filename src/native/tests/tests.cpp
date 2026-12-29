@@ -2,6 +2,7 @@
 #include "../core/presets.h"
 #include "../core/text_util.h"
 #include <cstdio>
+#include <cmath>
 #include <iostream>
 #include <random>
 #include <sstream>
@@ -843,6 +844,175 @@ int main()
         True(parseToneStyle(L"kiểu cũ") == ToneStyle::Old, L"parseToneStyle vi old");
         True(parseToneStyle(L"kiểu mới") == ToneStyle::New, L"parseToneStyle vi new");
         True(parseToneStyle(L"khác") == ToneStyle::Keep, L"parseToneStyle unknown");
+    });
+
+    Test(L"Thể thức riêng — preset roundtrip, chuẩn custom & tương thích presets.txt cũ", [] {
+        True(standardChoiceKey(StandardChoice::Custom) == std::wstring(L"custom"), L"key custom");
+        True(parseStandardChoice(L"CUSTOM") == StandardChoice::Custom, L"parse custom upper");
+        True(parseStandardChoice(L"tùy chỉnh") == StandardChoice::Custom, L"parse custom vi");
+        True(parseStandardChoice(L"thể thức riêng") == StandardChoice::Custom, L"parse custom vi 2");
+        True(parseStandardChoice(L"khác") == StandardChoice::Auto, L"parse unknown still auto");
+
+        PresetStore store;
+        CustomLayout& d = store.defaultProfile.custom;
+        d.pageWidthCm = 21.59f; d.pageHeightCm = 27.94f;
+        d.marginTopCm = 1.9f; d.marginBottomCm = 1.8f; d.marginLeftCm = 2.5f; d.marginRightCm = 2.5f;
+        d.headerDistanceCm = 1.1f; d.footerDistanceCm = 1.2f;
+        d.fontName = L"Times New Roman"; d.fontSize = 13.0f;
+        d.lineSpacing = 1.15f; d.firstLineIndentCm = 0.75f; d.align = PlanAlign::Justify;
+        d.spaceBeforePt = 3.0f; d.spaceAfterPt = 9.0f;
+        d.pageNumber = PageNumberPlace::HeaderRight; d.hideFirstPage = true;
+        store.defaultProfile.standard = StandardChoice::Custom;
+
+        Preset uni;
+        uni.name = L"Đại học X";
+        uni.profile.standard = StandardChoice::Custom;
+        uni.profile.fixText = true;
+        uni.profile.applyLayout = true;
+        CustomLayout& u = uni.profile.custom;
+        u.pageWidthCm = 29.7f; u.pageHeightCm = 21.0f;
+        u.marginTopCm = 2.0f; u.marginBottomCm = 2.0f; u.marginLeftCm = 3.5f; u.marginRightCm = 2.0f;
+        u.fontName = L"Arial"; u.fontSize = 12.5f; u.lineSpacing = 1.5f;
+        u.firstLineIndentCm = -1.27f; u.align = PlanAlign::Left; u.spaceBeforePt = 0.0f; u.spaceAfterPt = 6.0f;
+        u.pageNumber = PageNumberPlace::FooterRight; u.hideFirstPage = false;
+        Preset agency;
+        agency.name = L"Cơ quan Y";
+        agency.profile.standard = StandardChoice::Custom;
+        agency.profile.custom.fontName = L"Times New Roman";
+        agency.profile.custom.pageNumber = PageNumberPlace::None;
+        store.presets.push_back(uni);
+        store.presets.push_back(agency);
+
+        std::wstring text = serializePresetStore(store);
+        True(text.find(L"standard=custom") != std::wstring::npos, L"serialize standard=custom");
+        True(text.find(L"customPageWidth=29.7") != std::wstring::npos, L"serialize width");
+        True(text.find(L"customPageHeight=21") != std::wstring::npos, L"serialize height");
+        True(text.find(L"customMarginTop=1.9") != std::wstring::npos, L"serialize margin");
+        True(text.find(L"customFont=Arial") != std::wstring::npos, L"serialize font");
+        True(text.find(L"customFontSize=12.5") != std::wstring::npos, L"serialize font size");
+        True(text.find(L"customLineSpacing=1.15") != std::wstring::npos, L"serialize line spacing");
+        True(text.find(L"customFirstLineIndent=-1.27") != std::wstring::npos, L"serialize negative indent");
+        True(text.find(L"customAlign=left") != std::wstring::npos, L"serialize align");
+        True(text.find(L"customPageNumber=footer-right") != std::wstring::npos, L"serialize page number");
+        True(text.find(L"customHideFirstPage=1") != std::wstring::npos, L"serialize hide first");
+
+        PresetStore back = parsePresetStore(text);
+        EqI((int)back.presets.size(), 2, L"custom preset count");
+        True(back.defaultProfile == store.defaultProfile, L"custom default roundtrip");
+        True(back.defaultProfile.standard == StandardChoice::Custom, L"custom default standard");
+        EqW(back.presets[0].name, L"Đại học X", L"custom preset 1 name");
+        EqW(back.presets[1].name, L"Cơ quan Y", L"custom preset 2 name");
+        True(back.presets[0].profile == uni.profile, L"custom preset 1 roundtrip");
+        True(back.presets[1].profile == agency.profile, L"custom preset 2 roundtrip");
+        True(back.presets[0].profile.custom.pageNumber == PageNumberPlace::FooterRight &&
+             !back.presets[0].profile.custom.hideFirstPage, L"preset 1 page number fields");
+        True(back.presets[1].profile.custom.pageNumber == PageNumberPlace::None, L"preset 2 no page number");
+
+        // presets.txt cũ (không có khóa custom*) -> CustomLayout mặc định.
+        PresetStore legacy = parsePresetStore(L"[default]\r\nstandard=admin\r\n[preset]\r\nname=Cũ\r\nstandard=custom\r\nlayout=1\r\n");
+        True(legacy.defaultProfile.custom == CustomLayout(), L"legacy default custom layout default");
+        True(legacy.presets[0].profile.custom == CustomLayout(), L"legacy preset custom layout default");
+        True(legacy.presets[0].profile.standard == StandardChoice::Custom, L"legacy preset standard custom");
+
+        // Chấp nhận dấu phẩy thập phân; giá trị sai/ngoài khoảng bị kẹp hoặc giữ mặc định.
+        PresetStore parsed = parsePresetStore(
+            L"[default]\r\nstandard=custom\r\ncustomPageWidth=999\r\ncustomPageHeight=abc\r\n"
+            L"customMarginTop=2,5\r\ncustomMarginLeft=-3\r\ncustomFont=\r\ncustomFontSize=4\r\n"
+            L"customLineSpacing=99\r\ncustomFirstLineIndent=-9\r\ncustomAlign=weird\r\n"
+            L"customSpaceAfter=12,25\r\ncustomPageNumber=bogus\r\ncustomHideFirstPage=yes\r\n");
+        const CustomLayout& pc = parsed.defaultProfile.custom;
+        True(fabs(pc.pageWidthCm - 60.0f) < 0.001f, L"clamp width");
+        True(fabs(pc.pageHeightCm - 29.7f) < 0.001f, L"invalid height keeps default");
+        True(fabs(pc.marginTopCm - 2.5f) < 0.001f, L"comma decimal margin");
+        True(fabs(pc.marginLeftCm - 0.0f) < 0.001f, L"clamp negative margin");
+        EqW(pc.fontName, L"Times New Roman", L"empty font fallback");
+        True(fabs(pc.fontSize - 6.0f) < 0.001f, L"clamp font size");
+        True(fabs(pc.lineSpacing - 5.0f) < 0.001f, L"clamp line spacing");
+        True(fabs(pc.firstLineIndentCm - (-5.0f)) < 0.001f, L"clamp negative indent");
+        True(pc.align == PlanAlign::Justify, L"invalid align keeps default");
+        True(fabs(pc.spaceAfterPt - 12.25f) < 0.001f, L"comma decimal spacing");
+        True(pc.pageNumber == PageNumberPlace::FooterCenter, L"invalid page number keeps default");
+        True(pc.hideFirstPage, L"parse hide first yes");
+        EqI((int)factoryProfile().standard, (int)StandardChoice::Auto, L"factory standard auto");
+        True(factoryProfile().custom == CustomLayout(), L"factory custom layout default");
+    });
+
+    Test(L"Thể thức riêng — planCustom & PageLayoutSpec::fromCustom", [] {
+        auto para = [](const wchar_t* text, bool table, bool centered, bool skipped) {
+            return ParagraphInfo(text, table, centered, false, skipped);
+        };
+        std::vector<ParagraphInfo> paras = {
+            para(L"Mở đầu", false, false, false),
+            para(L"TIÊU ĐỀ", false, true, false),
+            para(L"Ô bảng", true, false, false),
+            para(L"Bỏ qua", false, false, true),
+            para(L"Thân bài", false, false, false)
+        };
+
+        CustomLayout c;
+        c.align = PlanAlign::Right;
+        c.firstLineIndentCm = 1.5f;
+        c.lineSpacing = 1.15f;
+        c.spaceBeforePt = 3.0f;
+        c.spaceAfterPt = 9.0f;
+        LayoutPlan plan = planCustom(paras, c);
+        EqI((int)plan.styles.size(), 5, L"custom styles count");
+        True(plan.styles[0] != nullptr && plan.styles[0]->kind == L"body", L"custom body style kind");
+        True(plan.styles[0]->hasAlign && plan.styles[0]->align == PlanAlign::Right, L"custom body align");
+        True(plan.styles[0]->hasFirstLineIndent && fabs(plan.styles[0]->firstLineIndent - 1.5f * PageLayoutSpec::cm) < 0.01f, L"custom body indent");
+        True(plan.styles[0]->hasLineSpacingRule && plan.styles[0]->lineSpacingRule == 5 && plan.styles[0]->hasLineSpacing &&
+             fabs(plan.styles[0]->lineSpacing - 13.8f) < 0.01f, L"custom multiple line spacing 1.15");
+        True(fabs(plan.styles[0]->spaceBefore - 3.0f) < 0.001f && fabs(plan.styles[0]->spaceAfter - 9.0f) < 0.001f, L"custom paragraph spacing");
+        True(plan.styles[1] != nullptr && plan.styles[1]->kind == L"centered" && plan.styles[1]->align == PlanAlign::Center &&
+             plan.styles[1]->firstLineIndent == 0.0f, L"custom centered paragraph keeps center, no indent");
+        True(plan.styles[2] == nullptr, L"custom table paragraph skipped");
+        True(plan.styles[3] == nullptr, L"custom skipped paragraph null");
+        True(plan.styles[4] != nullptr && plan.styles[4]->kind == L"body" && plan.styles[4]->align == PlanAlign::Right, L"custom last body");
+        EqI(plan.counts.at(L"body"), 2, L"custom body count");
+        EqI(plan.counts.at(L"centered"), 1, L"custom centered count");
+        EqI((int)plan.notes.size(), 2, L"custom notes count");
+
+        // Các mức giãn dòng phổ biến dùng đúng LineSpacingRule của Word; 2.0 -> đôi, 1.0 -> đơn.
+        c.lineSpacing = 1.5f;
+        LayoutPlan p15 = planCustom({ paras[0] }, c);
+        True(p15.styles[0]->lineSpacingRule == 1 && !p15.styles[0]->hasLineSpacing, L"custom line spacing 1.5 rule");
+        c.lineSpacing = 2.0f;
+        LayoutPlan p20 = planCustom({ paras[0] }, c);
+        True(p20.styles[0]->lineSpacingRule == 2 && !p20.styles[0]->hasLineSpacing, L"custom line spacing 2.0 rule");
+        c.lineSpacing = 1.0f;
+        LayoutPlan p10 = planCustom({ paras[0] }, c);
+        True(p10.styles[0]->lineSpacingRule == 0 && !p10.styles[0]->hasLineSpacing, L"custom line spacing 1.0 rule");
+
+        // PageLayoutSpec::fromCustom: đổi đơn vị cm -> pt, vị trí số trang, khổ ngang, ẩn trang đầu.
+        CustomLayout pageSpec;
+        pageSpec.pageWidthCm = 29.7f; pageSpec.pageHeightCm = 21.0f;
+        pageSpec.marginTopCm = 1.5f; pageSpec.marginBottomCm = 1.6f; pageSpec.marginLeftCm = 2.0f; pageSpec.marginRightCm = 2.1f;
+        pageSpec.headerDistanceCm = 0.8f; pageSpec.footerDistanceCm = 0.9f;
+        pageSpec.fontName = L"Arial"; pageSpec.fontSize = 13.0f;
+        pageSpec.pageNumber = PageNumberPlace::FooterRight; pageSpec.hideFirstPage = true;
+        PageLayoutSpec ps = PageLayoutSpec::fromCustom(pageSpec);
+        const float cm = PageLayoutSpec::cm;
+        True(fabs(ps.pageWidth - 29.7f * cm) < 0.01f && fabs(ps.pageHeight - 21.0f * cm) < 0.01f, L"custom page dimensions");
+        True(fabs(ps.topMargin - 1.5f * cm) < 0.01f && fabs(ps.bottomMargin - 1.6f * cm) < 0.01f &&
+             fabs(ps.leftMargin - 2.0f * cm) < 0.01f && fabs(ps.rightMargin - 2.1f * cm) < 0.01f, L"custom margins");
+        True(fabs(ps.headerDistance - 0.8f * cm) < 0.01f && fabs(ps.footerDistance - 0.9f * cm) < 0.01f, L"custom header/footer distance");
+        EqW(ps.fontName, L"Arial", L"custom page font");
+        True(fabs(ps.fontSize - 13.0f) < 0.001f, L"custom page font size");
+        True(ps.pageNumber.enabled && ps.pageNumber.inFooter && ps.pageNumber.align == PlanAlign::Right &&
+             ps.pageNumber.hideFirstPage && fabs(ps.pageNumber.fontSize - 13.0f) < 0.001f, L"custom footer right page number");
+        pageSpec.pageNumber = PageNumberPlace::HeaderLeft;
+        PageLayoutSpec ph = PageLayoutSpec::fromCustom(pageSpec);
+        True(ph.pageNumber.enabled && !ph.pageNumber.inFooter && ph.pageNumber.align == PlanAlign::Left, L"custom header left page number");
+        pageSpec.pageNumber = PageNumberPlace::None;
+        PageLayoutSpec pn = PageLayoutSpec::fromCustom(pageSpec);
+        True(!pn.pageNumber.enabled, L"custom no page number");
+
+        // StandardId::Custom dùng quy tắc ký tự của Quy định chung (không phải APA).
+        NormalizeResult nr = normalizeText(L"Anh & em \"nói\" 45-67 – hết.", StandardId::Custom);
+        EqW(nr.text, L"Anh và em “nói” 45-67 - hết.", L"custom text rules = General");
+        True(standardHasLayout(StandardId::Custom) && standardHasLayout(StandardId::Admin) &&
+             standardHasLayout(StandardId::Apa) && !standardHasLayout(StandardId::General), L"standardHasLayout");
+        True(std::wstring(shortStandardLabel(StandardId::Custom)) == L"Thể thức riêng", L"custom short label");
     });
 
     printLine(L"");

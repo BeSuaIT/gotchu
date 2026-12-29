@@ -10,6 +10,10 @@
 #include <commctrl.h>
 #define _RICHEDIT_VER 0x0210
 #include <richedit.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cmath>
+#include <cwchar>
 #include <string>
 #include <vector>
 
@@ -576,6 +580,110 @@ std::wstring originLabel(const wd::ParagraphSnapshot& p)
 }
 
 // ======================================================================
+// Custom layout helpers (thể thức riêng)
+// ======================================================================
+
+// Số thập phân hiển thị theo ngôn ngữ (vi: dấu phẩy, en: dấu chấm), bỏ số 0 thừa.
+std::wstring formatNum(double value, int decimals = 2)
+{
+    wchar_t buf[64];
+    swprintf_s(buf, L"%.*f", decimals, value);
+    std::wstring s = buf;
+    if (s.find(L'.') != std::wstring::npos)
+    {
+        while (!s.empty() && s.back() == L'0') s.pop_back();
+        if (!s.empty() && s.back() == L'.') s.pop_back();
+    }
+    if (s == L"-0") s = L"0";
+    if (!loc::isEn())
+    {
+        for (size_t i = 0; i < s.size(); i++) if (s[i] == L'.') s[i] = L',';
+    }
+    return s;
+}
+
+// Giá trị hiển thị trong ô nhập (luôn dùng dấu chấm, bỏ số 0 thừa; người dùng vẫn nhập được dấu phẩy).
+std::wstring formatEditNum(float value)
+{
+    wchar_t buf[64];
+    swprintf_s(buf, L"%.3f", (double)value);
+    std::wstring s = buf;
+    if (s.find(L'.') != std::wstring::npos)
+    {
+        while (!s.empty() && s.back() == L'0') s.pop_back();
+        if (!s.empty() && s.back() == L'.') s.pop_back();
+    }
+    if (s == L"-0") s = L"0";
+    return s;
+}
+
+bool parseCustomNum(const std::wstring& raw, double& out)
+{
+    std::wstring s = trim(raw);
+    for (size_t i = 0; i < s.size(); i++) if (s[i] == L',') s[i] = L'.';
+    if (s.empty()) return false;
+    wchar_t* end = nullptr;
+    double d = wcstod(s.c_str(), &end);
+    if (end == s.c_str()) return false;
+    while (*end && isWhiteSpace(*end)) end++;
+    if (*end != 0) return false;
+    out = d;
+    return true;
+}
+
+const wchar_t* pageNumberPlaceUiKey(PageNumberPlace place)
+{
+    switch (place)
+    {
+    case PageNumberPlace::HeaderLeft: return L"options.custom.pagenum.header_left";
+    case PageNumberPlace::HeaderCenter: return L"options.custom.pagenum.header_center";
+    case PageNumberPlace::HeaderRight: return L"options.custom.pagenum.header_right";
+    case PageNumberPlace::FooterLeft: return L"options.custom.pagenum.footer_left";
+    case PageNumberPlace::FooterCenter: return L"options.custom.pagenum.footer_center";
+    case PageNumberPlace::FooterRight: return L"options.custom.pagenum.footer_right";
+    default: return L"options.custom.pagenum.none";
+    }
+}
+
+const wchar_t* customAlignUiKey(PlanAlign align)
+{
+    switch (align)
+    {
+    case PlanAlign::Left: return L"options.custom.align.left";
+    case PlanAlign::Center: return L"options.custom.align.center";
+    case PlanAlign::Right: return L"options.custom.align.right";
+    default: return L"options.custom.align.justify";
+    }
+}
+
+std::wstring customLayoutSummaryText(const CustomLayout& c)
+{
+    std::wstring out;
+    auto add = [&out](const std::wstring& s) {
+        if (!out.empty()) out += L", ";
+        out += s;
+    };
+    add(loc::f(L"custom.summary.page", { formatNum(c.pageWidthCm), formatNum(c.pageHeightCm) }));
+    add(loc::f(L"custom.summary.margins", { formatNum(c.marginTopCm), formatNum(c.marginBottomCm),
+                                            formatNum(c.marginLeftCm), formatNum(c.marginRightCm) }));
+    add(loc::f(L"custom.summary.font", { c.fontName, formatNum(c.fontSize) }));
+    add(loc::f(L"custom.summary.line", { formatNum(c.lineSpacing) }));
+    add(loc::f(L"custom.summary.indent", { formatNum(c.firstLineIndentCm) }));
+    add(loc::f(L"custom.summary.align", { loc::t(customAlignUiKey(c.align)) }));
+    add(loc::f(L"custom.summary.spacing", { formatNum(c.spaceBeforePt), formatNum(c.spaceAfterPt) }));
+    if (c.pageNumber == PageNumberPlace::None)
+    {
+        add(loc::t(L"custom.summary.no_page_number"));
+    }
+    else
+    {
+        add(loc::f(L"custom.summary.page_number", { loc::t(pageNumberPlaceUiKey(c.pageNumber)) }));
+        if (c.hideFirstPage) add(loc::t(L"custom.summary.hide_first"));
+    }
+    return out;
+}
+
+// ======================================================================
 // Result dialog
 // ======================================================================
 
@@ -643,6 +751,8 @@ std::wstring buildResultSummary(const ResultDialogData& d)
         {
             if (pair.second > 0) line(L"  • " + loc::styleKind(pair.first) + L" ×" + std::to_wstring(pair.second));
         }
+        if (s.layoutStandard == StandardId::Custom)
+            line(loc::f(L"result.custom_layout", { customLayoutSummaryText(s.customLayout) }));
         line(loc::t(L"result.layout_applied"));
         line(L"");
     }
@@ -840,6 +950,7 @@ struct OptionsState
     int footerTop = 0;
     HWND dlg = nullptr;
     bool updatingPreset = false;
+    bool loadingCustom = false; // đang nạp giá trị thể thức riêng vào controls (bỏ qua EN_CHANGE/CBN_SELCHANGE)
     bool richPreview = false; // IDC_PREVIEW_EDIT là RichEdit (tô màu)
     bool hasPreview = false;
     PreviewResult preview;
@@ -860,6 +971,7 @@ StandardId manualStandardFromCombo(HWND dlg)
     case 1: return StandardId::General;
     case 2: return StandardId::Admin;
     case 3: return StandardId::Apa;
+    case 4: return StandardId::Custom;
     default: return (StandardId)(-1);
     }
 }
@@ -892,6 +1004,7 @@ void showTabPage(HWND dlg, int tab)
     bool detailsTab = tab == 1;
     bool protectedTab = tab == 2;
     bool rulesTab = tab == 3;
+    bool customTab = tab == 4;
     ShowWindow(GetDlgItem(dlg, IDC_PREVIEW_LEGEND), previewTab ? SW_SHOW : SW_HIDE);
     HWND preview = GetDlgItem(dlg, IDC_PREVIEW_EDIT);
     ShowWindow(preview, previewTab ? SW_SHOW : SW_HIDE);
@@ -905,6 +1018,19 @@ void showTabPage(HWND dlg, int tab)
         IDC_CHK_V10, IDC_V10_DESC, IDC_RULES_NOTE
     };
     for (int id : kRuleControls) ShowWindow(GetDlgItem(dlg, id), rulesTab ? SW_SHOW : SW_HIDE);
+    static const int kCustomControls[] = {
+        IDC_CUSTOM_HEADING, IDC_CUSTOM_PAGE_LABEL, IDC_CUSTOM_CBO_PAGE,
+        IDC_CUSTOM_WIDTH_LABEL, IDC_CUSTOM_EDIT_WIDTH, IDC_CUSTOM_HEIGHT_LABEL, IDC_CUSTOM_EDIT_HEIGHT,
+        IDC_CUSTOM_MARGIN_TOP_LABEL, IDC_CUSTOM_EDIT_MARGIN_TOP, IDC_CUSTOM_MARGIN_BOTTOM_LABEL, IDC_CUSTOM_EDIT_MARGIN_BOTTOM,
+        IDC_CUSTOM_MARGIN_LEFT_LABEL, IDC_CUSTOM_EDIT_MARGIN_LEFT, IDC_CUSTOM_MARGIN_RIGHT_LABEL, IDC_CUSTOM_EDIT_MARGIN_RIGHT,
+        IDC_CUSTOM_HEADER_DIST_LABEL, IDC_CUSTOM_EDIT_HEADER_DIST, IDC_CUSTOM_FOOTER_DIST_LABEL, IDC_CUSTOM_EDIT_FOOTER_DIST,
+        IDC_CUSTOM_FONT_LABEL, IDC_CUSTOM_CBO_FONT, IDC_CUSTOM_FONT_SIZE_LABEL, IDC_CUSTOM_EDIT_FONT_SIZE,
+        IDC_CUSTOM_LINE_SPACING_LABEL, IDC_CUSTOM_EDIT_LINE_SPACING, IDC_CUSTOM_ALIGN_LABEL, IDC_CUSTOM_CBO_ALIGN,
+        IDC_CUSTOM_INDENT_LABEL, IDC_CUSTOM_EDIT_INDENT, IDC_CUSTOM_SPACE_BEFORE_LABEL, IDC_CUSTOM_EDIT_SPACE_BEFORE,
+        IDC_CUSTOM_SPACE_AFTER_LABEL, IDC_CUSTOM_EDIT_SPACE_AFTER, IDC_CUSTOM_PAGE_NUMBER_LABEL, IDC_CUSTOM_CBO_PAGE_NUMBER,
+        IDC_CUSTOM_CHK_HIDE_FIRST, IDC_CUSTOM_NOTE
+    };
+    for (int id : kCustomControls) ShowWindow(GetDlgItem(dlg, id), customTab ? SW_SHOW : SW_HIDE);
     if (previewTab) scrollReadOnlyToTop(preview);
     if (detailsTab) scrollReadOnlyToTop(details);
 }
@@ -942,6 +1068,183 @@ void copyReport(HWND dlg, OptionsState* state)
     else showInfo(dlg, loc::t(L"options.copy_failed"));
 }
 
+// ---- Thể thức riêng (tab Custom layout) ----
+
+const float kPagePresetW[4] = { 21.0f, 14.8f, 21.59f, 21.59f };
+const float kPagePresetH[4] = { 29.7f, 21.0f, 27.94f, 35.56f };
+
+int pagePresetIndex(float w, float h)
+{
+    for (int i = 0; i < 4; i++)
+    {
+        if (fabs((double)w - kPagePresetW[i]) < 0.05 && fabs((double)h - kPagePresetH[i]) < 0.05) return i;
+    }
+    return 4; // Tùy chỉnh
+}
+
+void setCtlText(HWND dlg, int id, const std::wstring& text)
+{
+    HWND h = GetDlgItem(dlg, id);
+    if (h) SetWindowTextW(h, text.c_str());
+}
+
+double readNumLenient(HWND dlg, int id, double fallback, double lo, double hi)
+{
+    double v = 0.0;
+    if (!parseCustomNum(ui::getText(dlg, id), v)) return fallback;
+    if (v < lo) v = lo;
+    if (v > hi) v = hi;
+    return v;
+}
+
+PlanAlign readAlignCombo(HWND dlg)
+{
+    int sel = (int)SendMessageW(GetDlgItem(dlg, IDC_CUSTOM_CBO_ALIGN), CB_GETCURSEL, 0, 0);
+    switch (sel)
+    {
+    case 0: return PlanAlign::Left;
+    case 1: return PlanAlign::Center;
+    case 2: return PlanAlign::Right;
+    default: return PlanAlign::Justify;
+    }
+}
+
+PageNumberPlace readPageNumberCombo(HWND dlg)
+{
+    int sel = (int)SendMessageW(GetDlgItem(dlg, IDC_CUSTOM_CBO_PAGE_NUMBER), CB_GETCURSEL, 0, 0);
+    if (sel < 0 || sel > 6) sel = 5; // FooterCenter
+    return (PageNumberPlace)sel;
+}
+
+std::wstring cleanFontField(const std::wstring& raw)
+{
+    std::wstring s = trim(raw);
+    for (size_t i = 0; i < s.size(); i++) if (s[i] < 0x20) s[i] = L' ';
+    s = trim(s);
+    if (s.size() > 64) s.resize(64);
+    s = trimRight(s);
+    return s;
+}
+
+CustomLayout readCustomLenient(HWND dlg)
+{
+    CustomLayout c;
+    c.pageWidthCm = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_WIDTH, 21.0, 5.0, 60.0);
+    c.pageHeightCm = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_HEIGHT, 29.7, 5.0, 60.0);
+    c.marginTopCm = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_MARGIN_TOP, 2.0, 0.0, 10.0);
+    c.marginBottomCm = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_MARGIN_BOTTOM, 2.0, 0.0, 10.0);
+    c.marginLeftCm = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_MARGIN_LEFT, 3.0, 0.0, 10.0);
+    c.marginRightCm = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_MARGIN_RIGHT, 1.5, 0.0, 10.0);
+    c.headerDistanceCm = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_HEADER_DIST, 1.0, 0.0, 10.0);
+    c.footerDistanceCm = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_FOOTER_DIST, 1.0, 0.0, 10.0);
+    std::wstring font = cleanFontField(ui::getText(dlg, IDC_CUSTOM_CBO_FONT));
+    c.fontName = font.empty() ? L"Times New Roman" : font;
+    c.fontSize = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_FONT_SIZE, 14.0, 6.0, 72.0);
+    c.lineSpacing = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_LINE_SPACING, 1.5, 0.8, 5.0);
+    c.firstLineIndentCm = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_INDENT, 1.0, -5.0, 5.0);
+    c.align = readAlignCombo(dlg);
+    c.spaceBeforePt = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_SPACE_BEFORE, 0.0, 0.0, 100.0);
+    c.spaceAfterPt = (float)readNumLenient(dlg, IDC_CUSTOM_EDIT_SPACE_AFTER, 6.0, 0.0, 100.0);
+    c.pageNumber = readPageNumberCombo(dlg);
+    c.hideFirstPage = isChecked(dlg, IDC_CUSTOM_CHK_HIDE_FIRST);
+    return c;
+}
+
+void loadCustomIntoControls(HWND dlg, OptionsState* state, const CustomLayout& c)
+{
+    bool prev = state ? state->loadingCustom : false;
+    if (state) state->loadingCustom = true;
+    setCtlText(dlg, IDC_CUSTOM_EDIT_WIDTH, formatEditNum(c.pageWidthCm));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_HEIGHT, formatEditNum(c.pageHeightCm));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_MARGIN_TOP, formatEditNum(c.marginTopCm));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_MARGIN_BOTTOM, formatEditNum(c.marginBottomCm));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_MARGIN_LEFT, formatEditNum(c.marginLeftCm));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_MARGIN_RIGHT, formatEditNum(c.marginRightCm));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_HEADER_DIST, formatEditNum(c.headerDistanceCm));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_FOOTER_DIST, formatEditNum(c.footerDistanceCm));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_FONT_SIZE, formatEditNum(c.fontSize));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_LINE_SPACING, formatEditNum(c.lineSpacing));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_INDENT, formatEditNum(c.firstLineIndentCm));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_SPACE_BEFORE, formatEditNum(c.spaceBeforePt));
+    setCtlText(dlg, IDC_CUSTOM_EDIT_SPACE_AFTER, formatEditNum(c.spaceAfterPt));
+    SendMessageW(GetDlgItem(dlg, IDC_CUSTOM_CBO_PAGE), CB_SETCURSEL, pagePresetIndex(c.pageWidthCm, c.pageHeightCm), 0);
+    HWND fontCombo = GetDlgItem(dlg, IDC_CUSTOM_CBO_FONT);
+    LRESULT found = SendMessageW(fontCombo, CB_FINDSTRINGEXACT, (WPARAM)-1, (LPARAM)c.fontName.c_str());
+    if (found != CB_ERR) SendMessageW(fontCombo, CB_SETCURSEL, (WPARAM)found, 0);
+    else { SendMessageW(fontCombo, CB_SETCURSEL, (WPARAM)-1, 0); SetWindowTextW(fontCombo, c.fontName.c_str()); }
+    SendMessageW(GetDlgItem(dlg, IDC_CUSTOM_CBO_ALIGN), CB_SETCURSEL, (WPARAM)(int)c.align, 0);
+    SendMessageW(GetDlgItem(dlg, IDC_CUSTOM_CBO_PAGE_NUMBER), CB_SETCURSEL, (WPARAM)(int)c.pageNumber, 0);
+    SendMessageW(GetDlgItem(dlg, IDC_CUSTOM_CHK_HIDE_FIRST), BM_SETCHECK, c.hideFirstPage ? BST_CHECKED : BST_UNCHECKED, 0);
+    if (state) state->loadingCustom = prev;
+}
+
+void showCustomFieldError(HWND dlg, const std::wstring& error, int badControl)
+{
+    showError(dlg, error);
+    HWND h = badControl ? GetDlgItem(dlg, badControl) : nullptr;
+    if (h)
+    {
+        SetFocus(h);
+        wchar_t cls[32] = { 0 };
+        GetClassNameW(h, cls, 32);
+        if (_wcsicmp(cls, L"Edit") == 0) SendMessageW(h, EM_SETSEL, 0, -1);
+    }
+}
+
+// Kiểm tra chặt giá trị các ô Thể thức riêng; trả về thông báo lỗi và control cần focus nếu sai.
+bool validateCustomControls(HWND dlg, CustomLayout& out, std::wstring& error, int& badControl)
+{
+    error.clear();
+    badControl = 0;
+    CustomLayout c;
+    auto range = [&](int id, const wchar_t* labelKey, double lo, double hi, float& target) -> bool {
+        double v = 0.0;
+        if (!parseCustomNum(ui::getText(dlg, id), v) || v < lo - 1e-9 || v > hi + 1e-9)
+        {
+            std::wstring loText = formatNum(lo, 2);
+            std::wstring hiText = formatNum(hi, 2);
+            error = loc::f(L"options.custom.err.range", { loc::t(labelKey), loText, hiText });
+            badControl = id;
+            return false;
+        }
+        target = (float)v;
+        return true;
+    };
+    if (!range(IDC_CUSTOM_EDIT_WIDTH, L"options.custom.width", 5.0, 60.0, c.pageWidthCm)) return false;
+    if (!range(IDC_CUSTOM_EDIT_HEIGHT, L"options.custom.height", 5.0, 60.0, c.pageHeightCm)) return false;
+    if (!range(IDC_CUSTOM_EDIT_MARGIN_TOP, L"options.custom.margin_top", 0.0, 10.0, c.marginTopCm)) return false;
+    if (!range(IDC_CUSTOM_EDIT_MARGIN_BOTTOM, L"options.custom.margin_bottom", 0.0, 10.0, c.marginBottomCm)) return false;
+    if (!range(IDC_CUSTOM_EDIT_MARGIN_LEFT, L"options.custom.margin_left", 0.0, 10.0, c.marginLeftCm)) return false;
+    if (!range(IDC_CUSTOM_EDIT_MARGIN_RIGHT, L"options.custom.margin_right", 0.0, 10.0, c.marginRightCm)) return false;
+    if (c.marginLeftCm + c.marginRightCm > c.pageWidthCm - 1.0f + 1e-4f ||
+        c.marginTopCm + c.marginBottomCm > c.pageHeightCm - 1.0f + 1e-4f)
+    {
+        error = loc::t(L"options.custom.err.margins");
+        badControl = IDC_CUSTOM_EDIT_MARGIN_LEFT;
+        return false;
+    }
+    if (!range(IDC_CUSTOM_EDIT_HEADER_DIST, L"options.custom.header_distance", 0.0, 10.0, c.headerDistanceCm)) return false;
+    if (!range(IDC_CUSTOM_EDIT_FOOTER_DIST, L"options.custom.footer_distance", 0.0, 10.0, c.footerDistanceCm)) return false;
+    std::wstring font = cleanFontField(ui::getText(dlg, IDC_CUSTOM_CBO_FONT));
+    if (font.empty())
+    {
+        error = loc::t(L"options.custom.err.font");
+        badControl = IDC_CUSTOM_CBO_FONT;
+        return false;
+    }
+    c.fontName = font;
+    if (!range(IDC_CUSTOM_EDIT_FONT_SIZE, L"options.custom.font_size", 6.0, 72.0, c.fontSize)) return false;
+    if (!range(IDC_CUSTOM_EDIT_LINE_SPACING, L"options.custom.line_spacing", 0.8, 5.0, c.lineSpacing)) return false;
+    if (!range(IDC_CUSTOM_EDIT_INDENT, L"options.custom.indent", -5.0, 5.0, c.firstLineIndentCm)) return false;
+    if (!range(IDC_CUSTOM_EDIT_SPACE_BEFORE, L"options.custom.space_before", 0.0, 100.0, c.spaceBeforePt)) return false;
+    if (!range(IDC_CUSTOM_EDIT_SPACE_AFTER, L"options.custom.space_after", 0.0, 100.0, c.spaceAfterPt)) return false;
+    c.align = readAlignCombo(dlg);
+    c.pageNumber = readPageNumberCombo(dlg);
+    c.hideFirstPage = isChecked(dlg, IDC_CUSTOM_CHK_HIDE_FIRST);
+    out = c;
+    return true;
+}
+
 void updateStandardInfo(HWND dlg, OptionsState* state)
 {
     HWND chkLayout = GetDlgItem(dlg, IDC_CHK_LAYOUT);
@@ -966,6 +1269,11 @@ void updateStandardInfo(HWND dlg, OptionsState* state)
     text += L"\r\n";
     text += loc::guideShort(manual);
     text += L"\r\n\r\n";
+    if (manual == StandardId::Custom)
+    {
+        text += loc::f(L"options.info.custom_note", { customLayoutSummaryText(readCustomLenient(dlg)) });
+        text += L"\r\n\r\n";
+    }
     text += loc::t(L"options.info.rules_heading");
     text += L"\r\n";
     for (const auto& bullet : loc::guideBullets(manual))
@@ -1006,6 +1314,7 @@ std::wstring suggestPresetName(int standardChoice)
     case 1: return loc::t(L"options.preset.suggest.general");
     case 2: return loc::t(L"options.preset.suggest.admin");
     case 3: return loc::t(L"options.preset.suggest.apa");
+    case 4: return loc::t(L"options.preset.suggest.custom");
     default: return loc::t(L"options.preset.suggest.auto");
     }
 }
@@ -1036,7 +1345,7 @@ Profile readProfileFromControls(HWND dlg)
 {
     Profile p;
     int sel = (int)SendMessageW(GetDlgItem(dlg, IDC_CBO_STD), CB_GETCURSEL, 0, 0);
-    if (sel < 0 || sel > 3) sel = 0;
+    if (sel < 0 || sel > 4) sel = 0;
     p.standard = (StandardChoice)sel;
     p.useSelection = isChecked(dlg, IDC_RAD_SEL);
     p.fixText = isChecked(dlg, IDC_CHK_TEXT);
@@ -1046,6 +1355,7 @@ Profile readProfileFromControls(HWND dlg)
     p.skipBookmark = isChecked(dlg, IDC_CHK_SKIP_BOOKMARK);
     p.fixHeadersFooters = isChecked(dlg, IDC_CHK_HEADERS_FOOTERS);
     p.rules = readRulesFromControls(dlg);
+    p.custom = readCustomLenient(dlg);
     return p;
 }
 
@@ -1054,11 +1364,10 @@ void loadProfileIntoControls(HWND dlg, OptionsState* state, const Profile& profi
     bool prev = state->updatingPreset;
     state->updatingPreset = true;
     int sel = (int)profile.standard;
-    if (sel < 0 || sel > 3) sel = 0;
+    if (sel < 0 || sel > 4) sel = 0;
     SendMessageW(GetDlgItem(dlg, IDC_CBO_STD), CB_SETCURSEL, sel, 0);
     SendMessageW(GetDlgItem(dlg, IDC_RAD_DOC), BM_SETCHECK, profile.useSelection ? BST_UNCHECKED : BST_CHECKED, 0);
     SendMessageW(GetDlgItem(dlg, IDC_RAD_SEL), BM_SETCHECK, profile.useSelection ? BST_CHECKED : BST_UNCHECKED, 0);
-    updateStandardInfo(dlg, state);
     SendMessageW(GetDlgItem(dlg, IDC_CHK_TEXT), BM_SETCHECK, profile.fixText ? BST_CHECKED : BST_UNCHECKED, 0);
     bool layoutChecked = profile.standard != StandardChoice::General && profile.applyLayout;
     SendMessageW(GetDlgItem(dlg, IDC_CHK_LAYOUT), BM_SETCHECK, layoutChecked ? BST_CHECKED : BST_UNCHECKED, 0);
@@ -1066,6 +1375,9 @@ void loadProfileIntoControls(HWND dlg, OptionsState* state, const Profile& profi
     SendMessageW(GetDlgItem(dlg, IDC_CHK_SKIP_BOOKMARK), BM_SETCHECK, profile.skipBookmark ? BST_CHECKED : BST_UNCHECKED, 0);
     SendMessageW(GetDlgItem(dlg, IDC_CHK_HEADERS_FOOTERS), BM_SETCHECK, profile.fixHeadersFooters ? BST_CHECKED : BST_UNCHECKED, 0);
     loadRulesIntoControls(dlg, profile.rules);
+    loadCustomIntoControls(dlg, state, profile.custom);
+    // Cập nhật bảng thông tin sau khi đã nạp cả controls Thể thức riêng (để tóm tắt đúng preset vừa chọn).
+    updateStandardInfo(dlg, state);
     state->updatingPreset = prev;
 }
 
@@ -1087,6 +1399,29 @@ void syncPresetCombo(HWND dlg, OptionsState* state)
         }
     }
     SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_SETCURSEL, index, 0);
+}
+
+void onCustomEdited(HWND dlg, OptionsState* state)
+{
+    if (!state || state->loadingCustom) return;
+    // Sửa bất kỳ mục nào trong Thể thức riêng → chuyển chuẩn sang Thể thức riêng (index 4).
+    SendMessageW(GetDlgItem(dlg, IDC_CBO_STD), CB_SETCURSEL, 4, 0);
+    updateStandardInfo(dlg, state);
+    invalidatePreview(dlg, state);
+    syncPresetCombo(dlg, state);
+}
+
+void syncPagePresetFromEdits(HWND dlg, OptionsState* state)
+{
+    if (!state || state->loadingCustom) return;
+    double w = 0.0, h = 0.0;
+    int idx = 4;
+    if (parseCustomNum(ui::getText(dlg, IDC_CUSTOM_EDIT_WIDTH), w) &&
+        parseCustomNum(ui::getText(dlg, IDC_CUSTOM_EDIT_HEIGHT), h))
+        idx = pagePresetIndex((float)w, (float)h);
+    state->loadingCustom = true;
+    SendMessageW(GetDlgItem(dlg, IDC_CUSTOM_CBO_PAGE), CB_SETCURSEL, idx, 0);
+    state->loadingCustom = false;
 }
 
 void fillPresetCombo(HWND dlg, OptionsState* state)
@@ -1121,6 +1456,16 @@ void onPresetComboChanged(HWND dlg, OptionsState* state)
 void onSavePresetClicked(HWND dlg, OptionsState* state)
 {
     OptionsDialogData* data = state->data;
+    {
+        CustomLayout checked;
+        std::wstring customErr;
+        int badControl = 0;
+        if (!validateCustomControls(dlg, checked, customErr, badControl))
+        {
+            showCustomFieldError(dlg, customErr, badControl);
+            return;
+        }
+    }
     std::wstring initial;
     int presetIndex = (int)SendMessageW(GetDlgItem(dlg, IDC_CBO_PRESET), CB_GETCURSEL, 0, 0);
     if (presetIndex >= 2 && (size_t)(presetIndex - 2) < data->presetStore.presets.size())
@@ -1191,6 +1536,16 @@ void onDeletePresetClicked(HWND dlg, OptionsState* state)
 void onSaveDefaultClicked(HWND dlg, OptionsState* state)
 {
     OptionsDialogData* data = state->data;
+    {
+        CustomLayout checked;
+        std::wstring customErr;
+        int badControl = 0;
+        if (!validateCustomControls(dlg, checked, customErr, badControl))
+        {
+            showCustomFieldError(dlg, customErr, badControl);
+            return;
+        }
+    }
     data->presetStore.defaultProfile = readProfileFromControls(dlg);
     data->presetStoreDirty = true;
     data->defaultChanged = true;
@@ -1258,7 +1613,18 @@ void runPreview(HWND dlg, OptionsState* state)
         bool autoDetected = false;
         DetectionResult detection;
         resolveStandard(dlg, snapshot.processableText, resolved, autoDetected, detection);
-        bool wantsLayout = layoutOn && (resolved == StandardId::Admin || resolved == StandardId::Apa);
+        CustomLayout customForPreview;
+        if (resolved == StandardId::Custom)
+        {
+            std::wstring customErr;
+            int badControl = 0;
+            if (!validateCustomControls(dlg, customForPreview, customErr, badControl))
+            {
+                showCustomFieldError(dlg, customErr, badControl);
+                return;
+            }
+        }
+        bool wantsLayout = layoutOn && standardHasLayout(resolved);
         if (!textOn && !wantsLayout)
         {
             showInfo(dlg, loc::t(L"err.no_action"));
@@ -1392,7 +1758,9 @@ void runPreview(HWND dlg, OptionsState* state)
                 const wd::ParagraphSnapshot& p = snapshot.paragraphs[pi];
                 infos.push_back(ParagraphInfo(paraNorm[pi], p.inTable, p.isCentered, p.isBold, p.skipped));
             }
-            plan = resolved == StandardId::Apa ? planApa(infos) : planAdmin(infos);
+            if (resolved == StandardId::Apa) plan = planApa(infos);
+            else if (resolved == StandardId::Admin) plan = planAdmin(infos);
+            else plan = planCustom(infos, customForPreview);
             hasPlan = true;
         }
 
@@ -1545,6 +1913,8 @@ void runPreview(HWND dlg, OptionsState* state)
                 if (pair.second > 0) counts += L"  " + loc::styleKind(pair.first) + L" ×" + std::to_wstring(pair.second) + L";";
             }
             line(counts);
+            if (resolved == StandardId::Custom)
+                line(loc::f(L"preview.custom_layout", { customLayoutSummaryText(customForPreview) }));
             line(loc::t(L"preview.layout_note"));
         }
         setEditText(dlg, IDC_SUMMARY_EDIT, summary);
@@ -1626,6 +1996,18 @@ void requestApply(HWND dlg, OptionsState* state)
     try
     {
         Profile profile = readProfileFromControls(dlg);
+        if (profile.standard == StandardChoice::Custom)
+        {
+            CustomLayout checkedCustom;
+            std::wstring customErr;
+            int badControl = 0;
+            if (!validateCustomControls(dlg, checkedCustom, customErr, badControl))
+            {
+                showCustomFieldError(dlg, customErr, badControl);
+                return;
+            }
+            profile.custom = checkedCustom;
+        }
         bool selection = profile.useSelection;
         bool textOn = profile.fixText;
         bool trackOn = isChecked(dlg, IDC_CHK_TRACK);
@@ -1646,7 +2028,7 @@ void requestApply(HWND dlg, OptionsState* state)
         DetectionResult detection;
         resolveStandard(dlg, snapshot.processableText, resolved, autoDetected, detection);
 
-        bool wantsLayout = profile.applyLayout && (resolved == StandardId::Admin || resolved == StandardId::Apa);
+        bool wantsLayout = profile.applyLayout && standardHasLayout(resolved);
         if (!textOn && !wantsLayout)
         {
             showInfo(dlg, loc::t(L"err.no_action"));
@@ -1654,6 +2036,7 @@ void requestApply(HWND dlg, OptionsState* state)
         }
 
         OptionsDialogData* data = state->data;
+        data->customLayout = profile.custom;
         data->resolvedStandard = resolved;
         data->autoDetected = autoDetected;
         data->hasDetection = autoDetected;
@@ -1732,7 +2115,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         HWND combo = ui::control(hwnd, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
                                  0, IDC_CBO_STD, 30, 162, 276, 220, g.body);
         const wchar_t* standardItems[] = {
-            L"options.standard.auto", L"options.standard.general", L"options.standard.admin", L"options.standard.apa"
+            L"options.standard.auto", L"options.standard.general", L"options.standard.admin", L"options.standard.apa", L"options.standard.custom"
         };
         for (const wchar_t* key : standardItems)
         {
@@ -1784,8 +2167,8 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         // Tab control: Xem trước (tô màu) / Chi tiết thay đổi / Từ điển bảo vệ / Quy tắc thêm (V06–V10).
         HWND tabs = ui::control(hwnd, WC_TABCONTROLW, L"", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP, 0,
                                 IDC_TAB_PAGES, 342, 300, 608, 406, g.body);
-        const wchar_t* tabKeys[] = { L"options.tab.preview", L"options.tab.details", L"options.tab.protected", L"options.tab.rules" };
-        for (int ti = 0; ti < 4; ti++)
+        const wchar_t* tabKeys[] = { L"options.tab.preview", L"options.tab.details", L"options.tab.protected", L"options.tab.rules", L"options.tab.custom" };
+        for (int ti = 0; ti < 5; ti++)
         {
             std::wstring text = loc::t(tabKeys[ti]);
             TCITEMW item;
@@ -1834,6 +2217,88 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_V10, 358, 582, 576, 22, g.body);
         ui::label(hwnd, IDC_V10_DESC, loc::t(L"options.rules.v10.desc"), 376, 604, 558, 18, g.smallFont, SS_NOPREFIX);
         ui::label(hwnd, IDC_RULES_NOTE, loc::t(L"options.rules.note"), 358, 634, 576, 46, g.smallFont, SS_NOPREFIX);
+
+        // Trang "Thể thức riêng": khổ giấy, lề, phông, giãn dòng, thụt dòng, canh lề, khoảng cách đoạn, số trang.
+        ui::label(hwnd, IDC_CUSTOM_HEADING, loc::t(L"options.custom.heading"), 356, 328, 588, 18, g.smallBold, SS_NOPREFIX);
+        auto cLabel = [&](int id, const wchar_t* key, int x, int y, int w) {
+            ui::label(hwnd, id, loc::t(key), x, y, w, 18, g.smallFont, SS_NOPREFIX);
+        };
+        auto cEdit = [&](int id, int x, int y, int w) {
+            ui::control(hwnd, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, WS_EX_CLIENTEDGE,
+                        id, x, y, w, 22, g.body);
+        };
+        auto cCombo = [&](int id, int x, int y, int w, bool editable) {
+            DWORD style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | (editable ? (CBS_DROPDOWN | CBS_AUTOHSCROLL) : CBS_DROPDOWNLIST);
+            return ui::control(hwnd, L"COMBOBOX", L"", style, 0, id, x, y, w, 200, g.body);
+        };
+        auto fillCombo = [](HWND combo, const wchar_t* const* keys, int count, bool localized) {
+            for (int i = 0; i < count; i++)
+            {
+                std::wstring item = localized ? loc::t(keys[i]) : keys[i];
+                SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)item.c_str());
+            }
+        };
+
+        cLabel(IDC_CUSTOM_PAGE_LABEL, L"options.custom.page", 358, 358, 110);
+        HWND pageCombo = cCombo(IDC_CUSTOM_CBO_PAGE, 470, 354, 170, false);
+        const wchar_t* pageItems[] = { L"options.custom.page.a4", L"options.custom.page.a5", L"options.custom.page.letter",
+                                       L"options.custom.page.legal", L"options.custom.page.custom" };
+        fillCombo(pageCombo, pageItems, 5, true);
+        cLabel(IDC_CUSTOM_WIDTH_LABEL, L"options.custom.width", 358, 388, 70);
+        cEdit(IDC_CUSTOM_EDIT_WIDTH, 428, 384, 60);
+        cLabel(IDC_CUSTOM_HEIGHT_LABEL, L"options.custom.height", 504, 388, 64);
+        cEdit(IDC_CUSTOM_EDIT_HEIGHT, 568, 384, 74);
+
+        struct FieldRow { int labelId; const wchar_t* key; int editId; int labelY; int editY; };
+        FieldRow leftRows[] = {
+            { IDC_CUSTOM_MARGIN_TOP_LABEL, L"options.custom.margin_top", IDC_CUSTOM_EDIT_MARGIN_TOP, 416, 412 },
+            { IDC_CUSTOM_MARGIN_BOTTOM_LABEL, L"options.custom.margin_bottom", IDC_CUSTOM_EDIT_MARGIN_BOTTOM, 444, 440 },
+            { IDC_CUSTOM_MARGIN_LEFT_LABEL, L"options.custom.margin_left", IDC_CUSTOM_EDIT_MARGIN_LEFT, 472, 468 },
+            { IDC_CUSTOM_MARGIN_RIGHT_LABEL, L"options.custom.margin_right", IDC_CUSTOM_EDIT_MARGIN_RIGHT, 500, 496 },
+            { IDC_CUSTOM_HEADER_DIST_LABEL, L"options.custom.header_distance", IDC_CUSTOM_EDIT_HEADER_DIST, 528, 524 },
+            { IDC_CUSTOM_FOOTER_DIST_LABEL, L"options.custom.footer_distance", IDC_CUSTOM_EDIT_FOOTER_DIST, 556, 552 },
+            { IDC_CUSTOM_LINE_SPACING_LABEL, L"options.custom.line_spacing", IDC_CUSTOM_EDIT_LINE_SPACING, 584, 580 },
+            { IDC_CUSTOM_FONT_SIZE_LABEL, L"options.custom.font_size", IDC_CUSTOM_EDIT_FONT_SIZE, 612, 608 }
+        };
+        for (const FieldRow& row : leftRows)
+        {
+            cLabel(row.labelId, row.key, 358, row.labelY, 112);
+            cEdit(row.editId, 472, row.editY, 64);
+        }
+
+        cLabel(IDC_CUSTOM_FONT_LABEL, L"options.custom.font", 656, 358, 90);
+        HWND fontCombo = cCombo(IDC_CUSTOM_CBO_FONT, 750, 354, 196, true);
+        static const wchar_t* const fontItems[] = {
+            L"Times New Roman", L"Arial", L"Calibri", L"Cambria", L"Georgia", L"Verdana", L"Tahoma", L"Courier New"
+        };
+        fillCombo(fontCombo, fontItems, 8, false);
+        cLabel(IDC_CUSTOM_ALIGN_LABEL, L"options.custom.align", 656, 388, 90);
+        HWND alignCombo = cCombo(IDC_CUSTOM_CBO_ALIGN, 750, 384, 196, false);
+        const wchar_t* alignItems[] = { L"options.custom.align.left", L"options.custom.align.center",
+                                        L"options.custom.align.right", L"options.custom.align.justify" };
+        fillCombo(alignCombo, alignItems, 4, true);
+        FieldRow rightRows[] = {
+            { IDC_CUSTOM_INDENT_LABEL, L"options.custom.indent", IDC_CUSTOM_EDIT_INDENT, 418, 414 },
+            { IDC_CUSTOM_SPACE_BEFORE_LABEL, L"options.custom.space_before", IDC_CUSTOM_EDIT_SPACE_BEFORE, 446, 442 },
+            { IDC_CUSTOM_SPACE_AFTER_LABEL, L"options.custom.space_after", IDC_CUSTOM_EDIT_SPACE_AFTER, 474, 470 }
+        };
+        for (const FieldRow& row : rightRows)
+        {
+            cLabel(row.labelId, row.key, 656, row.labelY, 198);
+            cEdit(row.editId, 862, row.editY, 84);
+        }
+        cLabel(IDC_CUSTOM_PAGE_NUMBER_LABEL, L"options.custom.page_number", 656, 504, 136);
+        HWND pnCombo = cCombo(IDC_CUSTOM_CBO_PAGE_NUMBER, 800, 500, 146, false);
+        const wchar_t* pnItems[] = {
+            L"options.custom.pagenum.none", L"options.custom.pagenum.header_left", L"options.custom.pagenum.header_center",
+            L"options.custom.pagenum.header_right", L"options.custom.pagenum.footer_left", L"options.custom.pagenum.footer_center",
+            L"options.custom.pagenum.footer_right"
+        };
+        fillCombo(pnCombo, pnItems, 7, true);
+        ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.custom.hide_first")).c_str(),
+                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CUSTOM_CHK_HIDE_FIRST,
+                    656, 534, 292, 22, g.body);
+        ui::label(hwnd, IDC_CUSTOM_NOTE, loc::t(L"options.custom.note"), 358, 650, 588, 40, g.smallFont, SS_NOPREFIX);
         showTabPage(hwnd, 0);
 
         // Footer.
@@ -1854,7 +2319,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 
         // Giá trị ban đầu (lấy từ thiết lập hiện tại / preset đang dùng).
         int initialStd = d.initialStandardChoice;
-        if (initialStd < 0 || initialStd > 3) initialStd = 0;
+        if (initialStd < 0 || initialStd > 4) initialStd = 0;
         SendMessageW(GetDlgItem(hwnd, IDC_CBO_STD), CB_SETCURSEL, initialStd, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_RAD_DOC), BM_SETCHECK, d.initialSelection ? BST_UNCHECKED : BST_CHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_RAD_SEL), BM_SETCHECK, d.initialSelection ? BST_CHECKED : BST_UNCHECKED, 0);
@@ -1863,6 +2328,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_SKIP_YELLOW), BM_SETCHECK, d.initialSkipYellow ? BST_CHECKED : BST_UNCHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_SKIP_BOOKMARK), BM_SETCHECK, d.initialSkipBookmark ? BST_CHECKED : BST_UNCHECKED, 0);
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_HEADERS_FOOTERS), BM_SETCHECK, d.initialFixHeadersFooters ? BST_CHECKED : BST_UNCHECKED, 0);
+        loadCustomIntoControls(hwnd, state, d.initialCustomLayout);
         updateStandardInfo(hwnd, state);
         bool layoutChecked = initialStd != 1 && d.initialApplyLayout;
         SendMessageW(GetDlgItem(hwnd, IDC_CHK_LAYOUT), BM_SETCHECK, layoutChecked ? BST_CHECKED : BST_UNCHECKED, 0);
@@ -1914,6 +2380,8 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case IDC_V09_DESC:
         case IDC_V10_DESC:
         case IDC_RULES_NOTE:
+        case IDC_CUSTOM_HEADING:
+        case IDC_CUSTOM_NOTE:
             SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::Cream); return (LRESULT)g.brCream;
         case IDC_RULES_V09_LABEL:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::Cream); return (LRESULT)g.brCream;
@@ -1994,6 +2462,45 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             invalidatePreview(hwnd, state);
             updateStandardInfo(hwnd, state);
             syncPresetCombo(hwnd, state);
+            return TRUE;
+        }
+        if (id == IDC_CUSTOM_CBO_PAGE && code == CBN_SELCHANGE)
+        {
+            if (state->loadingCustom) return TRUE;
+            int sel = (int)SendMessageW(GetDlgItem(hwnd, IDC_CUSTOM_CBO_PAGE), CB_GETCURSEL, 0, 0);
+            if (sel >= 0 && sel < 4)
+            {
+                state->loadingCustom = true;
+                setCtlText(hwnd, IDC_CUSTOM_EDIT_WIDTH, formatEditNum(kPagePresetW[sel]));
+                setCtlText(hwnd, IDC_CUSTOM_EDIT_HEIGHT, formatEditNum(kPagePresetH[sel]));
+                state->loadingCustom = false;
+            }
+            onCustomEdited(hwnd, state);
+            return TRUE;
+        }
+        if ((id == IDC_CUSTOM_EDIT_WIDTH || id == IDC_CUSTOM_EDIT_HEIGHT) && code == EN_CHANGE)
+        {
+            if (!state->loadingCustom)
+            {
+                syncPagePresetFromEdits(hwnd, state);
+                onCustomEdited(hwnd, state);
+            }
+            return TRUE;
+        }
+        if ((id == IDC_CUSTOM_EDIT_MARGIN_TOP || id == IDC_CUSTOM_EDIT_MARGIN_BOTTOM ||
+             id == IDC_CUSTOM_EDIT_MARGIN_LEFT || id == IDC_CUSTOM_EDIT_MARGIN_RIGHT ||
+             id == IDC_CUSTOM_EDIT_HEADER_DIST || id == IDC_CUSTOM_EDIT_FOOTER_DIST ||
+             id == IDC_CUSTOM_EDIT_FONT_SIZE || id == IDC_CUSTOM_EDIT_LINE_SPACING ||
+             id == IDC_CUSTOM_EDIT_INDENT || id == IDC_CUSTOM_EDIT_SPACE_BEFORE || id == IDC_CUSTOM_EDIT_SPACE_AFTER) && code == EN_CHANGE)
+        {
+            onCustomEdited(hwnd, state);
+            return TRUE;
+        }
+        if (((id == IDC_CUSTOM_CBO_FONT && (code == CBN_SELCHANGE || code == CBN_EDITCHANGE)) ||
+             ((id == IDC_CUSTOM_CBO_ALIGN || id == IDC_CUSTOM_CBO_PAGE_NUMBER) && code == CBN_SELCHANGE) ||
+             (id == IDC_CUSTOM_CHK_HIDE_FIRST && code == BN_CLICKED)))
+        {
+            onCustomEdited(hwnd, state);
             return TRUE;
         }
         if (id == IDC_CBO_PRESET && code == CBN_SELCHANGE)

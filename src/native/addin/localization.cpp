@@ -20,9 +20,11 @@ const Entry kEntries[] = {
     { L"std.general", L"Quy định chung (V01–V05)", L"General rules (V01–V05)" },
     { L"std.admin", L"Hành chính & hồ sơ dự án (NĐ 30/2020/NĐ-CP)", L"Administrative & project documents (Decree 30/2020/NĐ-CP)" },
     { L"std.apa", L"Học thuật (APA 7)", L"Academic (APA 7)" },
+    { L"std.custom", L"Thể thức riêng (tùy chỉnh)", L"Custom layout (custom format)" },
     { L"short.general", L"Quy định chung", L"General rules" },
     { L"short.admin", L"NĐ 30/2020/NĐ-CP", L"Decree 30/2020/NĐ-CP" },
     { L"short.apa", L"APA 7", L"APA 7" },
+    { L"short.custom", L"Thể thức riêng", L"Custom layout" },
     { L"scope.document", L"toàn bộ tài liệu", L"whole document" },
     { L"scope.selection", L"vùng chọn", L"selection" },
     { L"status.selection", L"Gọt Chữ: chỉ áp dụng cho vùng chọn", L"Gọt Chữ: selection only" },
@@ -47,6 +49,7 @@ const Entry kEntries[] = {
 
     // --- ghi chú của WordAdapter ---
     { L"note.header_footer_present", L"Header/footer đang có nội dung nên phần thể thức giữ nguyên, không tự thêm số trang để tránh trùng hoặc ghi đè (chỉ sửa ký tự nếu bật tùy chọn “Sửa chữ trong đầu/chân trang có sẵn”).", L"The document already has header/footer content, so layout leaves it unchanged and does not add a page number to avoid duplicates or overwriting (characters are fixed only when “Fix text in existing headers/footers” is enabled)." },
+    { L"note.page_number_area_present", L"Vùng đầu/chân trang dành cho số trang đang có nội dung nên giữ nguyên, không tự thêm số trang (thể thức riêng chỉ kiểm tra vùng sẽ chèn số trang).", L"The header/footer area chosen for the page number already has content, so it is left unchanged and no page number is added (custom layout only checks the area where the number would be inserted)." },
     { L"note.multi_section", L"Tài liệu có nhiều section: Gọt Chữ áp dụng khổ giấy/lề cho mọi section nhưng giữ nguyên header/footer hiện có và không tự thêm số trang.", L"This document has multiple sections: Gọt Chữ applies page size/margins to every section but keeps existing headers/footers and does not add page numbers." },
     { L"note.selection_layout", L"Bạn đang áp dụng cho vùng chọn: khổ giấy, lề và số trang không bị thay đổi; chỉ đoạn được chọn được định dạng.", L"You are applying to the selection: page size, margins and page numbers are unchanged; only the selected paragraphs are formatted." },
     { L"note.track_no_revisions", L"Đã bật Theo dõi thay đổi nhưng Word không ghi nhận revision nào (có thể lần Gọt chỉ đổi thiết lập trang hoặc định dạng mà Word không theo dõi).", L"Track Changes was enabled but Word recorded no revisions (the run may only have changed page setup or formatting that Word does not track)." },
@@ -78,6 +81,7 @@ const Entry kEntries[] = {
     { L"result.replaced", L"  → Đã sửa {0} vị trí trong {1} đoạn (đã kiểm tra {2} đoạn).", L"  → Fixed {0} positions in {1} paragraphs ({2} checked)." },
     { L"result.section_layout", L"THỂ THỨC — {0}", L"FORMATTING — {0}" },
     { L"result.layout_applied", L"  → Đã áp dụng cho toàn bộ đoạn cấp thân tài liệu (bỏ qua định dạng bố cục của đoạn trong bảng).", L"  → Applied to body-level paragraphs (table paragraph layout left unchanged)." },
+    { L"result.custom_layout", L"  → Thiết lập: {0}", L"  → Settings: {0}" },
     { L"result.section_notes", L"GHI CHÚ", L"NOTES" },
     { L"result.general_note", L"Ghi chú chung: chỉ ký tự đích được thay đổi; định dạng xung quanh (in đậm/nghiêng/cỡ chữ/màu) được giữ nguyên. Chú thích chân trang, chú thích cuối trang và hộp chữ/hình khối được sửa ký tự (không áp thể thức); đầu/chân trang có sẵn chỉ sửa ký tự khi bật tùy chọn. Không xử lý comment hay tracked changes có sẵn.", L"Note: only the target characters are changed; surrounding formatting (bold/italic/size/colour) is preserved. Footnotes, endnotes and text boxes/shapes get character fixes only (no layout formatting); existing headers/footers get character fixes only when the option is enabled. Comments and existing tracked changes are not processed." },
     { L"result.one_note", L"  • {0}", L"  • {0}" },
@@ -98,12 +102,13 @@ const Entry kEntries[] = {
     { L"options.standard.general", L"Quy định chung — V01 đến V05", L"General rules — V01 to V05" },
     { L"options.standard.admin", L"Hành chính & hồ sơ dự án — NĐ 30/2020/NĐ-CP", L"Administrative & project documents — Decree 30/2020/NĐ-CP" },
     { L"options.standard.apa", L"Học thuật — APA 7", L"Academic — APA 7" },
+    { L"options.standard.custom", L"Thể thức riêng (tùy chỉnh)", L"Custom layout (custom format)" },
     { L"options.scope_label", L"PHẠM VI", L"SCOPE" },
     { L"options.scope.document", L"Toàn bộ tài liệu", L"Whole document" },
     { L"options.scope.selection", L"Vùng chọn (đoạn giao vùng bôi đen)", L"Selection (touched paragraphs)" },
     { L"options.what_label", L"LÀM GÌ?", L"WHAT TO DO" },
     { L"options.check_text", L"Sửa ký tự & dấu câu", L"Fix characters & punctuation" },
-    { L"options.check_layout", L"Áp dụng thể thức trình bày (NĐ 30 / APA 7)", L"Apply layout formatting (Decree 30 / APA 7)" },
+    { L"options.check_layout", L"Áp dụng thể thức (NĐ 30 / APA 7 / riêng)", L"Apply layout (Decree 30 / APA 7 / Custom)" },
     { L"options.check_track", L"Theo dõi thay đổi (Track Changes)", L"Track changes (record as revisions)" },
     { L"options.track_hint", L"Bật: ghi thay đổi thành revision của Word để duyệt Accept/Reject trong thẻ Review; trạng thái Track Changes được khôi phục sau khi Gọt.", L"On: record changes as Word revisions to accept/reject on the Review tab; Track Changes is restored afterwards." },
     { L"options.skip_label", L"BỎ QUA (không sửa ký tự/thể thức)", L"SKIP (no text or layout changes)" },
@@ -138,6 +143,7 @@ const Entry kEntries[] = {
     { L"options.preset.suggest.general", L"Quy định chung", L"General rules" },
     { L"options.preset.suggest.admin", L"Văn bản cơ quan", L"Office documents" },
     { L"options.preset.suggest.apa", L"Tiểu luận APA", L"APA paper" },
+    { L"options.preset.suggest.custom", L"Thể thức riêng", L"Custom layout" },
     { L"preset.builtin.office", L"Văn bản cơ quan", L"Office documents" },
     { L"preset.builtin.apa", L"Tiểu luận APA", L"APA paper" },
     { L"menu.preset.default", L"Áp dụng thiết lập mặc định", L"Apply default settings" },
@@ -147,7 +153,7 @@ const Entry kEntries[] = {
     { L"options.auto.admin", L"• Hành chính / hồ sơ dự án: Quốc hiệu, “Số:”, “Kính gửi:”, “Nơi nhận:”, tên loại văn bản…", L"• Administrative / project documents: national header, “Số:”, “Kính gửi:”, “Nơi nhận:”, document type…" },
     { L"options.auto.academic", L"• Học thuật: “Tài liệu tham khảo” / “References”, DOI, trích dẫn (Tác giả, năm), “et al.”…", L"• Academic: “Tài liệu tham khảo” / “References”, DOI, (Author, year) citations, “et al.”…" },
     { L"options.auto.other", L"• Còn lại: Quy định chung (V01–V05).", L"• Anything else: General rules (V01–V05)." },
-    { L"options.auto.note", L"Thể thức chỉ được áp dụng khi kết quả là Hành chính hoặc APA 7; văn bản thường chỉ sửa ký tự & dấu câu.", L"Formatting is only applied when the result is Administrative or APA 7; ordinary text only gets character and punctuation fixes." },
+    { L"options.auto.note", L"Thể thức chỉ được áp dụng khi kết quả là Hành chính hoặc APA 7; văn bản thường chỉ sửa ký tự & dấu câu. Muốn áp thể thức riêng, chọn “Thể thức riêng (tùy chỉnh)” hoặc sửa một mục trong tab Thể thức riêng.", L"Formatting is only applied when the result is Administrative or APA 7; ordinary text only gets character and punctuation fixes. To apply your own layout, pick “Custom layout (custom format)” or edit any field in the Custom layout tab." },
     { L"options.info.rules_heading", L"Quy tắc chính:", L"Main rules:" },
     { L"options.info.admin_note", L"Chỗ Nghị định không quy định (nháy cong, “và”, phẩy trước “và”…) dùng Quy định chung.", L"Where the Decree is silent (curly quotes, “và”, comma before “và”…), the General rules apply." },
     { L"options.info.apa_note", L"APA 7 thắng Quy định chung: giữ “&” trong trích dẫn/danh mục, dùng en dash cho khoảng trang; câu văn xuôi tiếng Việt vẫn dùng “và”.", L"APA 7 overrides the General rules: keep “&” in citations/references and use en dashes for ranges; Vietnamese prose still uses “và”." },
@@ -166,6 +172,58 @@ const Entry kEntries[] = {
     { L"options.tab.details", L"Chi tiết thay đổi", L"Change details" },
     { L"options.tab.protected", L"Từ điển bảo vệ", L"Protected terms" },
     { L"options.tab.rules", L"Quy tắc thêm", L"Extra rules" },
+    { L"options.tab.custom", L"Thể thức riêng", L"Custom layout" },
+    { L"options.custom.heading", L"THỂ THỨC RIÊNG — KHỔ GIẤY, LỀ, PHÔNG, GIÃN DÒNG, SỐ TRANG", L"CUSTOM LAYOUT — PAGE, MARGINS, FONT, SPACING, PAGE NUMBER" },
+    { L"options.custom.page", L"Khổ giấy", L"Paper size" },
+    { L"options.custom.page.a4", L"A4 — 21 × 29,7 cm", L"A4 — 21 × 29.7 cm" },
+    { L"options.custom.page.a5", L"A5 — 14,8 × 21 cm", L"A5 — 14.8 × 21 cm" },
+    { L"options.custom.page.letter", L"Letter — 21,59 × 27,94 cm", L"Letter — 21.59 × 27.94 cm" },
+    { L"options.custom.page.legal", L"Legal — 21,59 × 35,56 cm", L"Legal — 21.59 × 35.56 cm" },
+    { L"options.custom.page.custom", L"Tùy chỉnh", L"Custom" },
+    { L"options.custom.width", L"Rộng (cm)", L"Width (cm)" },
+    { L"options.custom.height", L"Cao (cm)", L"Height (cm)" },
+    { L"options.custom.margin_top", L"Lề trên (cm)", L"Top margin (cm)" },
+    { L"options.custom.margin_bottom", L"Lề dưới (cm)", L"Bottom margin (cm)" },
+    { L"options.custom.margin_left", L"Lề trái (cm)", L"Left margin (cm)" },
+    { L"options.custom.margin_right", L"Lề phải (cm)", L"Right margin (cm)" },
+    { L"options.custom.header_distance", L"Cách đầu trang (cm)", L"Header distance (cm)" },
+    { L"options.custom.footer_distance", L"Cách chân trang (cm)", L"Footer distance (cm)" },
+    { L"options.custom.font", L"Phông chữ", L"Font" },
+    { L"options.custom.font_size", L"Cỡ chữ (pt)", L"Font size (pt)" },
+    { L"options.custom.line_spacing", L"Giãn dòng (lần)", L"Line spacing (multiple)" },
+    { L"options.custom.align", L"Canh lề", L"Alignment" },
+    { L"options.custom.align.left", L"Trái", L"Left" },
+    { L"options.custom.align.center", L"Giữa", L"Center" },
+    { L"options.custom.align.right", L"Phải", L"Right" },
+    { L"options.custom.align.justify", L"Đều hai bên", L"Justify" },
+    { L"options.custom.indent", L"Thụt đầu dòng (cm, âm = treo)", L"First-line indent (cm, negative = hanging)" },
+    { L"options.custom.space_before", L"Trước đoạn (pt)", L"Space before (pt)" },
+    { L"options.custom.space_after", L"Sau đoạn (pt)", L"Space after (pt)" },
+    { L"options.custom.page_number", L"Vị trí số trang", L"Page number position" },
+    { L"options.custom.pagenum.none", L"Không đánh số trang", L"No page numbers" },
+    { L"options.custom.pagenum.header_left", L"Đầu trang — trái", L"Header — left" },
+    { L"options.custom.pagenum.header_center", L"Đầu trang — giữa", L"Header — centre" },
+    { L"options.custom.pagenum.header_right", L"Đầu trang — phải", L"Header — right" },
+    { L"options.custom.pagenum.footer_left", L"Chân trang — trái", L"Footer — left" },
+    { L"options.custom.pagenum.footer_center", L"Chân trang — giữa", L"Footer — centre" },
+    { L"options.custom.pagenum.footer_right", L"Chân trang — phải", L"Footer — right" },
+    { L"options.custom.hide_first", L"Ẩn số trang ở trang đầu", L"Hide page number on the first page" },
+    { L"options.custom.note", L"Sửa bất kỳ mục nào sẽ chuyển chuẩn sang Thể thức riêng. Đặt Rộng > Cao để xoay ngang; nhập số thập phân bằng dấu chấm hoặc phẩy. Đoạn đã canh giữa được giữ canh giữa; đoạn trong bảng/đoạn bỏ qua không đổi.", L"Editing any field switches the standard to Custom layout. Set Width > Height for landscape; decimals may use a dot or comma. Already-centred paragraphs stay centred; table/skipped paragraphs are left unchanged." },
+    { L"options.custom.err.range", L"Giá trị ở mục “{0}” không hợp lệ — hãy nhập số từ {1} đến {2}.", L"Invalid value for “{0}” — enter a number between {1} and {2}." },
+    { L"options.custom.err.font", L"Hãy nhập tên phông chữ (không để trống).", L"Enter a font name (cannot be empty)." },
+    { L"options.custom.err.margins", L"Lề quá lớn so với khổ giấy — vùng nội dung phải còn ít nhất 1 cm theo cả hai chiều (trái + phải, trên + dưới).", L"Margins are too large for the page size — at least 1 cm of content width and height must remain (left + right, top + bottom)." },
+    { L"options.info.custom_note", L"Thể thức riêng đang dùng: {0}.", L"Current custom layout: {0}." },
+    { L"custom.summary.page", L"khổ {0} × {1} cm", L"page {0} × {1} cm" },
+    { L"custom.summary.margins", L"lề T/B/Tr/P {0}/{1}/{2}/{3} cm", L"margins T/B/L/R {0}/{1}/{2}/{3} cm" },
+    { L"custom.summary.font", L"{0} {1} pt", L"{0} {1} pt" },
+    { L"custom.summary.line", L"giãn dòng {0} lần", L"line spacing {0}×" },
+    { L"custom.summary.indent", L"thụt đầu dòng {0} cm", L"first-line indent {0} cm" },
+    { L"custom.summary.align", L"canh {0}", L"alignment {0}" },
+    { L"custom.summary.spacing", L"trước đoạn {0} pt, sau đoạn {1} pt", L"space before {0} pt, after {1} pt" },
+    { L"custom.summary.page_number", L"số trang: {0}", L"page number: {0}" },
+    { L"custom.summary.no_page_number", L"không đánh số trang", L"no page numbers" },
+    { L"custom.summary.hide_first", L"ẩn số trang ở trang đầu", L"hide page number on the first page" },
+    { L"preview.custom_layout", L"Thể thức riêng: {0}.", L"Custom layout: {0}." },
     { L"options.rules.heading", L"QUY TẮC TÙY CHỌN V06–V10 — MẶC ĐỊNH TẮT", L"OPTIONAL RULES V06–V10 — OFF BY DEFAULT" },
     { L"options.rules.v06", L"V06 — Khoảng trắng thừa", L"V06 — Extra spaces" },
     { L"options.rules.v06.desc", L"Bỏ space thừa trước dấu câu, trong ngoặc (sau “(” và trước “)”), nhiều space liền nhau và cuối đoạn.", L"Removes extra spaces before punctuation, inside brackets (after “(” and before “)”), repeated spaces and trailing spaces." },
@@ -291,6 +349,11 @@ const Entry kEntries[] = {
     { L"guide.admin.short", L"A4 · lề T/D 2 cm, trái 3 cm, phải 1,6 cm · Times New Roman 14 · giãn dòng 1,5 · thụt đầu dòng 1 cm", L"A4 · margins T/B 2 cm, left 3 cm, right 1.6 cm · Times New Roman 14 · 1.5 line spacing · 1 cm first-line indent" },
     { L"guide.apa.short", L"A4 · lề 2,54 cm · Times New Roman 12 · giãn dòng đôi · thụt đầu dòng 1,27 cm · canh trái", L"A4 · 2.54 cm margins · Times New Roman 12 · double spacing · 1.27 cm first-line indent · left-aligned" },
     { L"guide.general.short", L"Gạch dài → “-” · nháy thẳng → nháy cong · “&” → “và” · bỏ phẩy trước “và” · nháy đơn cong khi trích lồng", L"Dashes → “-” · straight → curly quotes · “&” → “và” · no comma before “và” · curly single quotes for nested quotations" },
+    { L"guide.custom.short", L"Thể thức riêng: dùng quy tắc ký tự của Quy định chung (V01–V05) rồi áp đúng khổ giấy, lề, phông, cỡ chữ, giãn dòng, thụt đầu dòng, canh lề, khoảng cách đoạn và số trang bạn đặt trong tab Thể thức riêng.", L"Custom layout: uses General character rules (V01–V05) and applies exactly the page size, margins, font, font size, line spacing, first-line indent, alignment, paragraph spacing and page numbers set in the Custom layout tab." },
+    { L"guide.custom.1", L"Thể thức riêng thay cho NĐ 30 / APA 7: bạn tự quyết định khổ giấy (kể cả khổ ngang), lề, phông, cỡ, giãn dòng, thụt đầu dòng, canh lề, khoảng cách đoạn, vị trí số trang và ẩn số trang đầu.", L"Custom layout replaces Decree 30 / APA 7: you decide the paper size (including landscape), margins, font, size, line spacing, first-line indent, alignment, paragraph spacing, page-number position and whether to hide it on the first page." },
+    { L"guide.custom.2", L"Chỉ áp dụng cho đoạn cấp thân bài (bỏ qua đoạn trong bảng / đoạn tô vàng, bookmark); đoạn đã canh giữa được giữ canh giữa và không thụt đầu dòng; in đậm/nghiêng có sẵn được giữ nguyên.", L"Applied to body-level paragraphs only (table paragraphs and skipped yellow-highlight/bookmark paragraphs are left unchanged); already-centred paragraphs stay centred with no first-line indent; existing bold/italic is preserved." },
+    { L"guide.custom.3", L"Số trang: đặt ở đầu hoặc chân trang (trái / giữa / phải) hoặc tắt; có thể ẩn ở trang đầu; phông và cỡ số trang theo phông/cỡ chữ đã chọn. Chỉ thêm số trang khi vùng đầu/chân trang tương ứng đang trống.", L"Page numbers: header or footer (left / centre / right) or off; optionally hidden on the first page; the number uses the selected font and size. Only added when the chosen header/footer area is empty." },
+    { L"guide.custom.4", L"Lưu thành nhiều preset riêng (vd. “Đại học X”, “Cơ quan Y”): chỉnh trong tab Thể thức riêng rồi bấm “Lưu thành preset…”. Chọn preset ở thanh PRESET hoặc menu “Áp dụng preset” để Gọt ngay; có thể “Lưu làm mặc định” để Gọt nhanh dùng luôn.", L"Save as many custom presets as you like (e.g. “University X”, “Agency Y”): edit in the Custom layout tab, then click “Save as preset…”. Pick it from the PRESET bar or the “Apply preset” menu to run immediately; “Save as default” makes Quick normalize use it." },
     { L"guide.general.1", L"V01 — gạch dài (—, –), dấu trừ (−) và biến thể gạch ngang → gạch nối ngắn -.", L"V01 — em dash (—), en dash (–), minus (−) and other dash variants → short hyphen -." },
     { L"guide.general.2", L"V02 — nháy kép thẳng \"…\" → nháy kép cong “…”.", L"V02 — straight double quotes \"…\" → curly double quotes “…”." },
     { L"guide.general.3", L"V03 — “&” → “và” trong phần tiếng Việt; giữ trong tên/viết tắt tiếng Anh như R&D, Johnson & Johnson.", L"V03 — “&” → “và” in Vietnamese text; kept in English names/abbreviations such as R&D, Johnson & Johnson." },
@@ -386,6 +449,7 @@ std::wstring standard(StandardId standard)
     {
     case StandardId::Admin: return t(L"std.admin");
     case StandardId::Apa: return t(L"std.apa");
+    case StandardId::Custom: return t(L"std.custom");
     default: return t(L"std.general");
     }
 }
@@ -396,6 +460,7 @@ std::wstring shortStandard(StandardId standard)
     {
     case StandardId::Admin: return t(L"short.admin");
     case StandardId::Apa: return t(L"short.apa");
+    case StandardId::Custom: return t(L"short.custom");
     default: return t(L"short.general");
     }
 }
@@ -430,6 +495,7 @@ std::wstring guideShort(StandardId standard)
     {
     case StandardId::Admin: return t(L"guide.admin.short");
     case StandardId::Apa: return t(L"guide.apa.short");
+    case StandardId::Custom: return t(L"guide.custom.short");
     default: return t(L"guide.general.short");
     }
 }
@@ -437,7 +503,8 @@ std::wstring guideShort(StandardId standard)
 std::vector<std::wstring> guideBullets(StandardId standard)
 {
     const wchar_t* prefix = standard == StandardId::Admin ? L"guide.admin." :
-                            (standard == StandardId::Apa ? L"guide.apa." : L"guide.general.");
+                            (standard == StandardId::Apa ? L"guide.apa." :
+                            (standard == StandardId::Custom ? L"guide.custom." : L"guide.general."));
     std::vector<std::wstring> out;
     for (int i = 1; i <= 12; i++)
     {
@@ -482,7 +549,11 @@ std::wstring noteText(const std::wstring& vietnameseNote)
         { L"Trang bìa, phân cấp tiêu đề, bảng, hình và nội dung danh mục tài liệu tham khảo không được tự động dàn trang.", nullptr, L"Title pages, heading levels, tables, figures and reference-list content are not reformatted automatically." },
         { L"Đoạn đã canh giữa hoặc in đậm được coi là tiêu đề và giữ nguyên canh lề/thụt dòng hiện có.", nullptr, L"Centred or bold paragraphs are treated as headings and keep their existing alignment/indentation." },
         { L"Mục “Tài liệu tham khảo” / “References” được nhận diện theo đúng tên mục; các mục sau đó được thụt treo đến khi gặp “Phụ lục” / “Appendix”.", nullptr, L"The “Tài liệu tham khảo” / “References” heading is matched by name; following entries get a hanging indent until “Phụ lục” / “Appendix”." },
-        { L"Đã bật Theo dõi thay đổi nhưng Word không ghi nhận revision nào (có thể lần Gọt chỉ đổi thiết lập trang hoặc định dạng mà Word không theo dõi).", nullptr, L"Track Changes was enabled but Word recorded no revisions (the run may only have changed page setup or formatting that Word does not track)." }
+        { L"Đã bật Theo dõi thay đổi nhưng Word không ghi nhận revision nào (có thể lần Gọt chỉ đổi thiết lập trang hoặc định dạng mà Word không theo dõi).", nullptr, L"Track Changes was enabled but Word recorded no revisions (the run may only have changed page setup or formatting that Word does not track)." },
+        { L"Header/footer đang có nội dung nên phần thể thức giữ nguyên, không tự thêm số trang để tránh trùng hoặc ghi đè (chỉ sửa ký tự nếu bật tùy chọn “Sửa chữ trong đầu/chân trang có sẵn”).", nullptr, L"The document already has header/footer content, so layout leaves it unchanged and does not add a page number to avoid duplicates or overwriting (characters are fixed only when “Fix text in existing headers/footers” is enabled)." },
+        { L"Vùng đầu/chân trang dành cho số trang đang có nội dung nên giữ nguyên, không tự thêm số trang (thể thức riêng chỉ kiểm tra vùng sẽ chèn số trang).", nullptr, L"The header/footer area chosen for the page number already has content, so it is left unchanged and no page number is added (custom layout only checks the area where the number would be inserted)." },
+        { L"Thể thức riêng: đoạn đã canh giữa được giữ canh giữa và không thụt đầu dòng; các đoạn khác theo thiết lập (không đổi in đậm/nghiêng).", nullptr, L"Custom layout: already-centred paragraphs stay centred with no first-line indent; other paragraphs follow your settings (bold/italic is kept)." },
+        { L"Đoạn trong bảng và đoạn được bỏ qua (tô vàng / bookmark) không bị áp thể thức; không tự tạo tiêu đề, đường kẻ, khung hay dàn lại bảng.", nullptr, L"Table paragraphs and skipped paragraphs (yellow highlight / bookmark) are left unformatted; no headings, rules, frames or table layout are created." }
     };
     for (size_t i = 0; i < _countof(map); i++)
         if (vietnameseNote == map[i].key) return map[i].en;

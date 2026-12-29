@@ -11,7 +11,8 @@ enum class StandardChoice
     Auto = 0,
     General = 1,
     Admin = 2,
-    Apa = 3
+    Apa = 3,
+    Custom = 4
 };
 
 struct Profile
@@ -25,6 +26,8 @@ struct Profile
     bool fixHeadersFooters = false; // tùy chọn: sửa ký tự trong header/footer đã có nội dung (không đổi bố cục)
     // Quy tắc tùy chọn V06–V10 (mặc định tắt; lưu trong cùng profile/preset).
     RuleOptions rules;
+    // Thể thức riêng (standard=Custom): luôn lưu kèm profile/preset để chuyển qua lại không mất thiết lập.
+    CustomLayout custom;
 };
 
 inline bool operator==(const Profile& a, const Profile& b)
@@ -35,7 +38,7 @@ inline bool operator==(const Profile& a, const Profile& b)
            a.fixHeadersFooters == b.fixHeadersFooters &&
            a.rules.v06Spaces == b.rules.v06Spaces && a.rules.v07Ellipsis == b.rules.v07Ellipsis &&
            a.rules.v08Bullets == b.rules.v08Bullets && a.rules.v09Tone == b.rules.v09Tone &&
-           a.rules.v10Dates == b.rules.v10Dates;
+           a.rules.v10Dates == b.rules.v10Dates && a.custom == b.custom;
 }
 inline bool operator!=(const Profile& a, const Profile& b) { return !(a == b); }
 

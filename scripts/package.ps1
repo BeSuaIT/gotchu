@@ -96,6 +96,14 @@ LƯU Ý AN TOÀN
   (tùy chọn gồm thư mục con), chọn chuẩn/quy tắc rồi Gọt và lưu bản sao cạnh tệp gốc (hậu tố -gotchu) hoặc
   ghi đè có xác nhận; có báo cáo từng tệp. Tệp không có thay đổi được bỏ qua (không tạo bản sao/không ghi đè).
   Chỉ xử lý tệp .docx; tệp đang mở trong Word, tệp chỉ đọc (khi ghi đè) hoặc tệp hỏng sẽ báo lỗi riêng.
+- Thể thức riêng: tab "Thể thức riêng" trong Tùy chọn & Xem trước cho phép tự định nghĩa khổ giấy (A4/A5/Letter/Legal
+  hoặc kích thước cm, kể cả khổ ngang), lề trên/dưới/trái/phải, khoảng cách đầu/chân trang, phông chữ, cỡ chữ,
+  giãn dòng (lần), thụt đầu dòng (cm; âm = thụt treo), canh lề, khoảng cách trước/sau đoạn, vị trí số trang
+  (đầu/chân trang: trái/giữa/phải hoặc không đánh số) và ẩn số trang ở trang đầu. Chọn "Thể thức riêng (tùy chỉnh)"
+  ở mục chuẩn hoặc sửa bất kỳ ô nào trong tab; dùng chung quy tắc ký tự của Quy định chung (V01-V05) và quy tắc thêm.
+  Chỉnh xong bấm "Lưu thành preset..." để tạo nhiều preset riêng (vd. "Đại học X", "Cơ quan Y") hoặc "Lưu làm mặc định";
+  chọn lại preset ở thanh PRESET / menu "Áp dụng preset" để Gọt ngay (kể cả Gọt nhanh và Gọt hàng loạt với thể thức hiện tại).
+  Đoạn đã canh giữa được giữ canh giữa, không thụt đầu dòng; đoạn trong bảng/đoạn bỏ qua không bị áp thể thức.
 - Không thu thập hay gửi dữ liệu tài liệu ra ngoài máy.
 - Bộ cài không ký số code-signing: Windows SmartScreen có thể hỏi; chỉ chạy tệp từ nguồn bạn tin cậy.
 
