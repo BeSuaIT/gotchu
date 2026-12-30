@@ -183,14 +183,16 @@
         <group id="grpSpacing" label="Giãn chữ" getVisible="GetVisible">
           <box id="boxGianChu" boxStyle="horizontal">
             <button id="spacing_condense" label="◀" size="normal" imageMso="FontSizeDecreaseWord" onAction="OnAction"
-                    screentip="Co chữ lại" supertip="Co chữ đang chọn –0,1 pt (giới hạn –1,5 pt)."/>
+                    screentip="Co chữ lại" supertip="Co chữ đang chọn theo bước đã đặt (mặc định –0,1 pt, giới hạn –1,5 pt)."/>
             <button id="spacing_normal" label="⬤" size="normal" onAction="OnAction"
                     screentip="Về Normal" supertip="Bỏ co/giãn chữ (khoảng cách ký tự về 0 pt)."/>
             <button id="spacing_expand" label="▶" size="normal" imageMso="FontSizeIncreaseWord" onAction="OnAction"
-                    screentip="Giãn chữ ra" supertip="Giãn chữ đang chọn +0,1 pt (giới hạn 3 pt)."/>
+                    screentip="Giãn chữ ra" supertip="Giãn chữ đang chọn theo bước đã đặt (mặc định +0,1 pt, giới hạn 3 pt)."/>
           </box>
           <button id="tool_fit_orphan" label="Co vừa đoạn" size="normal" onAction="OnAction"
                   screentip="Co vừa đoạn" supertip="Co chữ các đoạn đang chọn từng 0,1 pt cho tới khi dòng cuối không còn chữ lẻ (1–2 từ). Không co được thì giữ nguyên đoạn."/>
+          <button id="spacing_options" label="Tùy chọn giãn chữ…" size="normal" onAction="OnAction"
+                  screentip="Tùy chọn giãn chữ" supertip="Đặt bước co/giãn chữ mỗi lần bấm nút ◀ hoặc ▶ (mặc định 0,1 pt; có thể đổi thành 0,2 hoặc 0,3 pt…)."/>
         </group>
 
         <group id="grpView" label="Hiển thị" getVisible="GetVisible">

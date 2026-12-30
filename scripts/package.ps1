@@ -152,6 +152,10 @@ LƯU Ý AN TOÀN
   bản/dấu góc/ký hiệu soạn thảo; Chèn mã QR; các thao tác Trình bày thành nút riêng. Bỏ mục Ngôn ngữ
   khỏi Tùy chọn (đổi tại menu Thông tin); sửa dấu & trong menu Quy tắc & giới hạn; cập nhật tài liệu
   song ngữ và ảnh giao diện.
+- [3.4.0] Thêm "Tùy chọn giãn chữ…" trong nhóm Giãn chữ: đặt bước co/giãn mỗi lần bấm nút ◀/▶
+  (mặc định 0,1 pt, cho phép 0,05–2,0 pt, lưu registry CharSpacingStepCondense/Expand);
+  hộp thoại Chèn mã QR được làm lại theo giao diện Fluent đồng bộ (tiêu đề xanh, logo, footer nút);
+  cập nhật tài liệu/ảnh/PDF.
 - Không gửi nội dung tài liệu ra ngoài máy. Khi bật tự động kiểm tra cập nhật, add-in chỉ đọc thông tin
   bản phát hành mới nhất trên api.github.com (tối đa 1 lần/24 giờ). Hộp thoại báo lỗi chỉ mở trang tạo
   issue trên GitHub với nội dung được điền sẵn; dữ liệu chỉ được gửi khi bạn bấm "Submit new issue".

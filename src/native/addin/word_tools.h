@@ -75,6 +75,9 @@ int applyIyDoc(IDispatch* app, bool useI, int& wordsChanged);
 int applyDecimalCommaDoc(IDispatch* app, int& numbersChanged);
 // dir: -1 co lại, 0 về normal, +1 giãn ra; trả về true nếu đã áp dụng
 bool adjustSelectionSpacing(IDispatch* app, int dir);
+// Bước co/giãn mỗi lần bấm (pt), mặc định 0.1, cho phép 0.05–2.0; lưu registry.
+double getCharSpacingStep(bool expand);
+void setCharSpacingStep(bool expand, double value);
 
 struct FitResult
 {

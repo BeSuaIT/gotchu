@@ -3,6 +3,7 @@
 #include "app_error.h"
 #include "localization.h"
 #include "log.h"
+#include "../common/util.h"
 #include "../core/gotchu_core.h"
 #include "../core/text_util.h"
 #include "../../../third_party/qrcodegen/qrcodegen.hpp"
@@ -1649,6 +1650,31 @@ int applyDecimalCommaDoc(IDispatch* app, int& numbersChanged)
 // Co / giãn chữ theo vùng chọn
 // ======================================================================
 
+double getCharSpacingStep(bool expand)
+{
+    bool found = false;
+    std::wstring raw = util::getRegString(HKEY_CURRENT_USER, L"Software\\BeSuaIT\\Gotchu",
+                                          expand ? L"CharSpacingStepExpand" : L"CharSpacingStepCondense", 0, &found);
+    if (!found) return 0.1;
+    wchar_t* end = nullptr;
+    double v = wcstod(raw.c_str(), &end);
+    if (end == raw.c_str() || !(v >= 0.05 && v <= 2.0)) return 0.1;
+    return std::round(v * 100.0) / 100.0;
+}
+
+void setCharSpacingStep(bool expand, double value)
+{
+    if (!(value >= 0.05 && value <= 2.0)) value = 0.1;
+    value = std::round(value * 100.0) / 100.0;
+    wchar_t buf[32];
+    swprintf(buf, 32, L"%.2f", value);
+    std::wstring s = buf;
+    while (s.size() > 1 && s.back() == L'0') s.pop_back();
+    if (!s.empty() && s.back() == L'.') s.pop_back();
+    util::setRegString(HKEY_CURRENT_USER, L"Software\\BeSuaIT\\Gotchu",
+                       expand ? L"CharSpacingStepExpand" : L"CharSpacingStepCondense", s);
+}
+
 bool adjustSelectionSpacing(IDispatch* app, int dir)
 {
     Obj doc = activeDocument(app);
@@ -1666,7 +1692,9 @@ bool adjustSelectionSpacing(IDispatch* app, int dir)
     }
     double cur = doubleProp(font.get(), L"Spacing");
     if (cur > 1000 || cur < -1000) cur = 0; // wdUndefined
-    double next = cur + (dir > 0 ? 0.1 : -0.1);
+    double step = getCharSpacingStep(dir > 0);
+    double next = cur + (dir > 0 ? step : -step);
+    next = std::round(next * 100.0) / 100.0;
     if (next < -1.5) next = -1.5;
     if (next > 3.0) next = 3.0;
     disp::putProp(font.get(), L"Spacing", Var::fromDouble(next));

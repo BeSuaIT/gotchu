@@ -55,7 +55,7 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 
 | Tệp | Vai trò |
 | --- | --- |
-| `src/native/version.h` | Phiên bản dùng chung (3.3.0) + macro cho RC/C++. |
+| `src/native/version.h` | Phiên bản dùng chung (3.4.0) + macro cho RC/C++. |
 | `src/native/core/text_util.h` | Phân loại ký tự Unicode (chữ, số, khoảng trắng, dấu kết hợp), chuẩn hóa hoa/thường, trim, `formatString`. |
 | `src/native/core/gotchu_core.h` | Kiểu dữ liệu: `StandardId`, `ToneStyle { Keep, Old, New }`, `RuleOptions` (V06–V10, mặc định tắt), `Counts` (gồm `spaces/ellipsis/bullet/tone/date`), `Hunk`, `ParagraphStyle`, `ParagraphInfo` (có cờ `skipped`), `LayoutPlan`, `NormalizeResult`, `DetectionResult`, `PageLayoutSpec`; khai báo `normalizeSpaces/normalizeEllipsis/normalizeBulletMarkers/normalizeTonePlacement/normalizeDecreeDates`, `normalizeText/normalizeBlock` có `protectedTerms` + `RuleOptions`, `parseProtectedTerms`, `joinProtectedTerms`. |
 | `src/native/core/normalizer.cpp` | V01–V05 & APA: gạch dài, nháy cong (máy trạng thái), `&` → “và”, bỏ phẩy trước “và”, khoảng số en dash, bảo vệ số điện thoại; **Từ điển bảo vệ** (vùng khớp không phân biệt hoa/thường → ký tự Private Use → khôi phục nguyên văn); **quy tắc tùy chọn V06–V10** chạy sau V01–V05/APA theo thứ tự V07 → V08 → V09 → V10 → V06 (`normalizeSpaces`, `normalizeEllipsis`, `normalizeBulletMarkers`, `normalizeTonePlacement` với bảng 50 ký tự nguyên âm có dấu, `normalizeDecreeDates`); `normalizeText`, `normalizeBlock`, `parseProtectedTerms`, `joinProtectedTerms`. |
@@ -528,3 +528,19 @@ struct ApplySummary { Counts counts; int processedParagraphs, skippedParagraphs,
 - Lõi `dist\Gotchu.Tests.exe`: 62/62.
 - Automation Word `test-feature13.ps1` **33/33** trên build cuối: ribbon cơ bản/đầy đủ, menu Thông tin hiện đúng `&` và đủ 6 mục (dấu ✓ ngôn ngữ), Options không còn control ngôn ngữ (1120/1121), định dạng trang giấy, kiểm tra thể thức + xóa chú thích, chèn đường kẻ, chèn số trang, chuẩn hóa bố cục 2 khối, sửa xuống dòng/khoảng trắng, chèn trang ngang (3 section 0,1,0), xóa trang thừa, cỡ chữ 13, bỏ dấu (bảo vệ Quốc hiệu), i/y, dấu phẩy thập phân, Unicode TCVN3, co/giãn chữ, co vừa đoạn (báo cần vùng chọn), xóa ký tự thừa Excel, căn ô/lặp tiêu đề, tô vàng, chèn mã QR (ảnh 99,2 pt), hiển thị, bật/tắt Hiện đủ công cụ (registry FullTools).
 - Bộ cài `test-setup33.ps1` (kế thừa `test-setup32.ps1`, cập nhật phiên bản 3.3.0): **57/57** (cài im lặng/GUI, gỡ cài đặt, cài lại DLL 3.3.0, zip 3.3.0 + HUONG-DAN.txt).
+
+## 13. Kiến trúc 3.4.0 — Tùy chọn giãn chữ & hộp thoại QR theo phong cách Fluent
+
+### 13.1. Thay đổi
+
+- **Hộp thoại Chèn mã QR:** bỏ resource dialog tĩnh (LTEXT/EDITTEXT/DEFPUSHBUTTON) — `IDD_QR` nay là template rỗng như `IDD_MONEY`/`IDD_ABOUT`; `tools_ui.cpp` dựng động bằng `ToolsGfx` (header xanh đậm 72 px + logo + tiêu đề/phụ đề, nền `Cream`, footer `FooterBg` + đường kẻ, edit viền `WS_EX_CLIENTEDGE`). Control mới: `IDC_QR_TITLE 7101`, `IDC_QR_SUBTITLE 7102`, `IDC_QR_LABEL 7103`, `IDC_QR_TEXT 7104`, `IDC_QR_HINT 7105`, `IDC_QR_BTN_INSERT 7110`, `IDC_QR_BTN_CANCEL 7111`. `QrState` + `QrDlgProc` xử lý `WM_CTLCOLORSTATIC/EDIT/BTN`, `WM_PAINT` (`paintStyledChrome`), Enter/Esc (`IDOK`/`IDCANCEL`), điền sẵn `wt::selectionText` ≤ 600 ký tự; `submitQr` gọi `wt::insertQrCode`.
+- **Hộp thoại Tùy chọn giãn chữ:** `IDD_SPACING_OPTS 211` (template rỗng), `SpacingState` + `SpacingDlgProc`, `showSpacingOptionsDialog(hInst, owner)`; control `IDC_SP_CONDENSE_LABEL 7201`, `IDC_SP_EXPAND_LABEL 7202`, `IDC_SP_EDIT_CONDENSE 7203`, `IDC_SP_EDIT_EXPAND 7204`, `IDC_SP_HINT 7205`, `IDC_SP_BTN_SAVE 7210`, `IDC_SP_BTN_CANCEL 7211`. `formatStepValue` hiển thị theo ngôn ngữ (vi dấu phẩy, en dấu chấm); `parseStepValue` chấp nhận cả `,`/`.`; kiểm tra `0,05 <= v <= 2,0` và làm tròn 2 chữ số; sai → MessageBox `spacing_opts.invalid`, giữ hộp thoại, chọn ô sai.
+- **Lưu trữ & áp dụng bước:** `word_extra.cpp` thêm `getCharSpacingStep(bool expand)` / `setCharSpacingStep(bool expand, double value)` đọc/ghi chuỗi gọn (`0.2`, `0.3`) tại `HKCU\Software\BeSuaIT\Gotchu\CharSpacingStepCondense` / `CharSpacingStepExpand`; thiếu/hỏng → 0,1 pt. `adjustSelectionSpacing` dùng bước này, làm tròn 2 chữ số, kẹp [–1,5; 3] pt; `fitSelectedParagraphs` vẫn 0,1 pt.
+- **Ribbon:** `grpSpacing` thêm `spacing_options` (“Tùy chọn giãn chữ…” / “Spacing options…”) trong cả `ribbon.xml`/`ribbon.en.xml`; `addin.cpp` `executeAction` gọi `showSpacingOptionsDialog(g_hInst, wd::ownerWindow(g_app))`; supertip ◀/▶ ghi “theo bước đã đặt (mặc định 0,1 pt)”.
+- **Chuỗi mới (`localization.cpp`, cả VI/EN):** `qr.heading`, `qr.subtitle`, `spacing_opts.*` (window_title, heading, subtitle, condense_label, expand_label, hint, save, cancel, invalid).
+
+### 13.2. Kiểm thử 3.4.0
+
+- Lõi `Gotchu.Tests.exe`: **62/62**.
+- Automation Word `test-feature14.ps1` **13/13**: hộp thoại QR (đúng ID mới, kích thước Fluent > 500×330, điền sẵn vùng chọn, chèn ảnh 3,5 cm); Tùy chọn giãn chữ (đủ 2 ô nhập + Lưu/Hủy, mặc định 0,1/0,1, chặn giá trị 5, lưu registry 0.2/0.3, ◀ cho –0,2 rồi ▶ cộng 0,3, ⬤ về 0, mở lại hiển thị 0,2/0,3).
+- `test-feature13.ps1` **33/33** (hồi quy 3.3.0 với bước mặc định 0,1); bộ cài `test-setup34.ps1` **57/57**.

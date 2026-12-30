@@ -33,3 +33,4 @@ void toolFitOrphan(HWND owner, IDispatch* app);
 void toolCleanExcel(HWND owner, IDispatch* app);
 void showQrCodeDialog(HINSTANCE hInst, HWND owner, IDispatch* app);
 void toolUnicode(HWND owner, IDispatch* app);
+void showSpacingOptionsDialog(HINSTANCE hInst, HWND owner);

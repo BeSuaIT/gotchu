@@ -183,14 +183,16 @@
         <group id="grpSpacing" label="Character spacing" getVisible="GetVisible">
           <box id="boxGianChu" boxStyle="horizontal">
             <button id="spacing_condense" label="◀" size="normal" imageMso="FontSizeDecreaseWord" onAction="OnAction"
-                    screentip="Condense" supertip="Condense the selected text by 0.1 pt (limit –1.5 pt)."/>
+                    screentip="Condense" supertip="Condense the selected text by the configured step (default 0.1 pt, limit –1.5 pt)."/>
             <button id="spacing_normal" label="⬤" size="normal" onAction="OnAction"
                     screentip="Reset to Normal" supertip="Reset character spacing to 0 pt."/>
             <button id="spacing_expand" label="▶" size="normal" imageMso="FontSizeIncreaseWord" onAction="OnAction"
-                    screentip="Expand" supertip="Expand the selected text by 0.1 pt (limit 3 pt)."/>
+                    screentip="Expand" supertip="Expand the selected text by the configured step (default 0.1 pt, limit 3 pt)."/>
           </box>
           <button id="tool_fit_orphan" label="Fit paragraphs" size="normal" onAction="OnAction"
                   screentip="Fit paragraphs" supertip="Condense the selected paragraphs 0.1 pt at a time until the last line no longer has an orphan (1–2 words). Leaves a paragraph unchanged if it cannot fit."/>
+          <button id="spacing_options" label="Spacing options…" size="normal" onAction="OnAction"
+                  screentip="Character spacing options" supertip="Set the condense/expand step for each ◀ or ▶ click (default 0.1 pt; for example 0.2 or 0.3 pt)."/>
         </group>
 
         <group id="grpView" label="View" getVisible="GetVisible">

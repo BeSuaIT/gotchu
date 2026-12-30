@@ -34,14 +34,15 @@ Bạn viết xong văn bản nhưng vẫn lẫn gạch dài `–`, nháy thẳng
 - **Tiện ích (3.1.0 → 3.3.0):** **Đọc số tiền** thành chữ tiếng Việt rồi chèn ngay sau số đang chọn; nhóm **Bảng và ảnh**: căn giữa bảng/ảnh, lặp dòng tiêu đề bảng, căn giữa ô, căn trên ô, xóa ký tự thừa khi dán từ Excel, giữ cùng đoạn sau, tô vàng chỗ còn để dấu `...`; **Chèn mã QR** (ảnh 3,5 cm) từ URL/văn bản đang chọn.
 - **Menu Thông tin gọn & tự cập nhật (3.2.0):** một menu **Thông tin** gồm Quy tắc & giới hạn, Hướng dẫn sử dụng (bản Việt/Anh, mở theo ngôn ngữ đang dùng), đổi ngôn ngữ Việt/Anh, Kiểm tra cập nhật…, Báo lỗi / đề xuất… và **Thông tin Add-in**. Bộ cài kiểm tra cả bộ cài lẫn Add-in đang cài: có bộ cài mới thì bắt cập nhật bộ cài trước (kèm **Có gì mới**); trong Word, cập nhật tự động tải & ghi đè DLL mới, nhắc lưu tài liệu rồi đóng hẳn Word — mở lại sẽ báo cập nhật thành công.
 - **Ribbon chia nhóm theo việc & thêm công cụ (3.3.0):** tab **Gọt Chữ** gọn theo 4 nhóm **Gọt văn bản · Kiểm tra · Bố cục và trang · Tiện ích** và **Thông tin**; tích **Hiện đủ công cụ** để hiện thêm **Bảng và ảnh**, **Chữ và dấu**, **Giãn chữ**, **Hiển thị**, **Chèn mã QR**. Có thêm **Kiểm tra thể thức** (chú thích kèm cách sửa, không tự sửa văn bản) + **Xóa chú thích kiểm tra**; **Định dạng trang giấy** (A4, lề NĐ 30); **Chuẩn hóa bố cục** (Quốc hiệu – Tiêu ngữ – Cơ quan ban hành, Nơi nhận – Người ký thành bảng; sửa xuống dòng & khoảng trắng); **Chèn đường kẻ**; **Chèn số trang**; **Chèn trang ngang/dọc**; **Xóa trang thừa**; **Cỡ chữ 13/14/15**; **Bỏ dấu** kiểu oà/uý – òa/úy; **i/y**; **Dấu phẩy thập phân**; **Chuyển Unicode** (.VnTime/VNI → Times New Roman); **Co/giãn chữ**, **Co vừa đoạn**; **Hiển thị** ranh giới văn bản/dấu góc/ký hiệu soạn thảo.
+- **Tùy chỉnh bước giãn chữ & hộp thoại QR đồng bộ (3.4.0):** bấm **Giãn chữ → Tùy chọn giãn chữ…** để đặt bước co/giãn mỗi lần bấm nút ◀ / ▶ (mặc định 0,1 pt; đổi được 0,05–2,0 pt, ví dụ 0,2 hoặc 0,3); hộp thoại **Chèn mã QR** được làm lại theo giao diện Fluent (tiêu đề xanh, logo, footer nút) đồng bộ với Đọc số tiền / Thông tin Add-in.
 - **Dễ dùng & riêng tư:** giao diện **Tiếng Việt / English**, tài liệu hướng dẫn **PDF offline** ngay trong add-in (cả tiếng Việt và tiếng Anh), gửi báo lỗi lên GitHub không cần biết GitHub. Mọi xử lý diễn ra **trên máy bạn**; không gửi nội dung tài liệu đi đâu.
 
 ## Cài đặt
 
 **Yêu cầu:** Windows 7 SP1 trở lên · Microsoft Word desktop 2007–365 (32-bit hoặc 64-bit) · **không cần** .NET, Visual C++ Runtime hay quyền Administrator.
 
-1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest), tải **`Gotchu-Setup-3.3.0.exe`** (kèm tệp `.sha256` nếu muốn đối chiếu).
-2. Chạy `Gotchu-Setup-3.3.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
+1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest), tải **`Gotchu-Setup-3.4.0.exe`** (kèm tệp `.sha256` nếu muốn đối chiếu).
+2. Chạy `Gotchu-Setup-3.4.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
 3. Chọn **Tiếng Việt** hoặc **English** ở góc trên bên phải, đóng Word nếu đang mở, rồi bấm **Cài đặt**.
 4. Cài xong, bấm **Mở Word** ngay trên bộ cài — mọi công cụ nằm trên **một tab duy nhất tên “Gọt Chữ”** trên ribbon Word.
 
@@ -49,13 +50,13 @@ Bạn viết xong văn bản nhưng vẫn lẫn gạch dài `–`, nháy thẳng
 
 | Bộ cài (Tiếng Việt) | Bộ cài (English) |
 | :---: | :---: |
-| <img src="docs/screenshots/setup-vi.png" width="380" alt="Bộ cài Gọt Chữ 3.3.0 — Tiếng Việt, có nút Mở Word"> | <img src="docs/screenshots/setup-en.png" width="380" alt="Gọt Chữ 3.3.0 installer — English, with Open Word button"> |
+| <img src="docs/screenshots/setup-vi.png" width="380" alt="Bộ cài Gọt Chữ 3.4.0 — Tiếng Việt, có nút Mở Word"> | <img src="docs/screenshots/setup-en.png" width="380" alt="Gọt Chữ 3.4.0 installer — English, with Open Word button"> |
 
 **Cài im lặng / phòng máy** (không cần Administrator, không hiện giao diện):
 
 ```powershell
-Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # hoặc /lang=en
-Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.4.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # hoặc /lang=en
+Start-Process .\Gotchu-Setup-3.4.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 Mã thoát: `0` thành công · `1` lỗi cài/gỡ · `2` Word đang mở · `3` tham số không hợp lệ. Gỡ cài đặt cũng bằng nút **Gỡ cài đặt** trong bộ cài.
@@ -79,7 +80,7 @@ Sau khi cài, mở Word và bấm tab **Gọt Chữ** trên ribbon:
 | Kiểm tra lỗi thể thức (có chú thích cách sửa) / xóa chú thích | **Kiểm tra thể thức** · **Xóa chú thích kiểm tra** (nhóm **Kiểm tra**) |
 | Định dạng trang giấy, chuẩn hóa khối Quốc hiệu/Kính gửi/Nơi nhận – Người ký, chèn đường kẻ, số trang, trang ngang/dọc, xóa trang thừa | Nhóm **Bố cục và trang** |
 | Đọc số tiền thành chữ / căn giữa bảng, ảnh, lặp dòng tiêu đề, xóa ký tự thừa, chèn mã QR… | **Đọc số tiền** (nhóm **Tiện ích**); bật **Hiện đủ công cụ** để mở **Bảng và ảnh**, **Chữ và dấu**, **Giãn chữ**, **Hiển thị**, **Chèn mã QR** |
-| Cỡ chữ 13/14/15, bỏ dấu oà/uý – òa/úy, i/y, dấu phẩy thập phân, chuyển Unicode (.VnTime/VNI), co/giãn chữ, co vừa đoạn | Bật **Hiện đủ công cụ** → nhóm **Chữ và dấu** · **Giãn chữ** |
+| Cỡ chữ 13/14/15, bỏ dấu oà/uý – òa/úy, i/y, dấu phẩy thập phân, chuyển Unicode (.VnTime/VNI), co/giãn chữ, co vừa đoạn | Bật **Hiện đủ công cụ** → nhóm **Chữ và dấu** · **Giãn chữ**; bấm **Tùy chọn giãn chữ…** để đổi bước co/giãn mỗi lần bấm (mặc định 0,1 pt) |
 | Xem quy tắc, hướng dẫn (theo ngôn ngữ đang dùng), đổi ngôn ngữ, kiểm tra cập nhật, báo lỗi, xem phiên bản | Menu **Thông tin** (nhóm **Thông tin**) |
 
 - **Lần đầu dùng:** bấm thử **Xem trước** trong **Tùy chọn…** để thấy chính xác chỗ nào sẽ được sửa trước khi bấm **Áp dụng**.
@@ -119,6 +120,10 @@ Sau khi cài, mở Word và bấm tab **Gọt Chữ** trên ribbon:
 | **Tab Gọt Chữ — bật Hiện đủ công cụ** | **Menu Thông tin** |
 | :---: | :---: |
 | <img src="docs/screenshots/ribbon-full.png" width="640" alt="Tab Gọt Chữ khi bật Hiện đủ công cụ: thêm Bảng và ảnh, Chữ và dấu, Giãn chữ, Hiển thị, Chèn mã QR"> | <img src="docs/screenshots/info-menu.png" width="300" alt="Menu Thông tin: Quy tắc & giới hạn, Hướng dẫn sử dụng, Tiếng Việt/English, Kiểm tra cập nhật, Báo lỗi/đề xuất, Thông tin Add-in"> |
+
+| **Chèn mã QR** — hộp thoại Fluent đồng bộ | **Tùy chọn giãn chữ** — đổi bước co/giãn mỗi lần bấm |
+| :---: | :---: |
+| <img src="docs/screenshots/qr-dialog.png" width="360" alt="Hộp thoại Chèn mã QR: tiêu đề xanh, logo, ô nội dung, nút Chèn mã QR và Hủy"> | <img src="docs/screenshots/spacing-options.png" width="360" alt="Hộp thoại Tùy chọn giãn chữ: bước co chữ và bước giãn chữ mỗi lần bấm, mặc định 0,1 pt"> |
 
 Xem thêm ảnh minh họa từng bước trong [**Hướng dẫn sử dụng**](docs/HUONG-DAN-SU-DUNG.md) (cũng là PDF offline mở từ nút **Hướng dẫn sử dụng** trong Word).
 

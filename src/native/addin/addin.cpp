@@ -924,6 +924,11 @@ void executeAction(const std::wstring& id)
     else if (id == L"spacing_normal") runToolAction([&](HWND o, IDispatch* a) { toolSpacing(o, a, 0); });
     else if (id == L"spacing_expand") runToolAction([&](HWND o, IDispatch* a) { toolSpacing(o, a, 1); });
     else if (id == L"tool_fit_orphan") runToolAction([&](HWND o, IDispatch* a) { toolFitOrphan(o, a); });
+    else if (id == L"spacing_options")
+    {
+        HWND owner = wd::ownerWindow(g_app);
+        showSpacingOptionsDialog(g_hInst, owner);
+    }
     else if (id == L"tool_unicode") runToolAction([&](HWND o, IDispatch* a) { toolUnicode(o, a); });
     else if (id == L"tool_clean_excel") runToolAction([&](HWND o, IDispatch* a) { toolCleanExcel(o, a); });
     else if (id == L"preset_manage") showOptions();

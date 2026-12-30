@@ -10,6 +10,9 @@
 #include "../version.h"
 
 #include <string>
+#include <cmath>
+#include <cwchar>
+#include <cstdlib>
 
 namespace {
 
@@ -567,62 +570,316 @@ void toolCleanExcel(HWND owner, IDispatch* app)
 
 namespace {
 
-struct QrDlgData
+// Khung giao diện Fluent dùng chung cho các hộp thoại nhỏ (Chèn mã QR, Tùy chọn giãn chữ):
+// header xanh đậm + logo + title/subtitle, nền kem, footer kem + nút.
+void paintStyledChrome(HWND hwnd, ToolsGfx& gfx, int footerTop)
+{
+    PAINTSTRUCT ps;
+    HDC hdc = BeginPaint(hwnd, &ps);
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    ui::fillRectColor(hdc, rc, ui::Cream);
+    RECT header = { 0, 0, rc.right, ui::sy(72) };
+    ui::fillRectColor(hdc, header, ui::DarkGreen);
+    RECT accent = { 0, ui::sy(70), rc.right, ui::sy(72) };
+    ui::fillRectColor(hdc, accent, ui::HeaderAccent);
+    RECT footer = { 0, ui::sy(footerTop), rc.right, rc.bottom };
+    ui::fillRectColor(hdc, footer, ui::FooterBg);
+    RECT line = { 0, ui::sy(footerTop), rc.right, ui::sy(footerTop) + 1 };
+    ui::fillRectColor(hdc, line, ui::BorderColor);
+    if (gfx.logo)
+        DrawIconEx(hdc, ui::sx(18), ui::sy(16), gfx.logo, ui::sx(40), ui::sy(40), 0, nullptr, DI_NORMAL);
+    EndPaint(hwnd, &ps);
+}
+
+void selectEditText(HWND dlg, int id)
+{
+    HWND edit = GetDlgItem(dlg, id);
+    if (!edit) return;
+    SetFocus(edit);
+    SendMessageW(edit, EM_SETSEL, 0, -1);
+}
+
+// --- Hộp thoại Chèn mã QR (Fluent, đồng bộ với Đọc số tiền / Thông tin Add-in) ---
+struct QrState
 {
     HINSTANCE hInst = nullptr;
     IDispatch* app = nullptr;
+    HWND dlg = nullptr;
+    ToolsGfx gfx;
+    int footerTop = 284;
 };
+
+QrState* qrState(HWND hwnd) { return (QrState*)GetWindowLongPtrW(hwnd, DWLP_USER); }
+
+void submitQr(HWND hwnd, QrState* st)
+{
+    std::wstring text = trim(ui::getText(hwnd, IDC_QR_TEXT));
+    if (text.empty())
+    {
+        MessageBoxW(hwnd, loc::t(L"qr.empty"), loc::t(L"qr.window_title"), MB_OK | MB_ICONINFORMATION);
+        selectEditText(hwnd, IDC_QR_TEXT);
+        return;
+    }
+    std::wstring err;
+    if (!st || !wt::insertQrCode(st->app, text, err))
+    {
+        std::wstring msg = loc::f(L"qr.failed", { err });
+        MessageBoxW(hwnd, msg.c_str(), loc::t(L"qr.window_title"), MB_OK | MB_ICONERROR);
+        selectEditText(hwnd, IDC_QR_TEXT);
+        return;
+    }
+    EndDialog(hwnd, IDOK);
+}
 
 INT_PTR CALLBACK QrDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    QrDlgData* st = (QrDlgData*)GetWindowLongPtrW(hwnd, DWLP_USER);
+    QrState* st = qrState(hwnd);
     switch (msg)
     {
     case WM_INITDIALOG:
     {
-        st = (QrDlgData*)lParam;
+        st = (QrState*)lParam;
+        st->dlg = hwnd;
+        st->hInst = (HINSTANCE)GetWindowLongPtrW(hwnd, GWLP_HINSTANCE);
         SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)st);
-        SetWindowTextW(hwnd, loc::t(L"qr.window_title"));
-        SetDlgItemTextW(hwnd, IDC_QR_LABEL, loc::t(L"qr.label"));
-        SetDlgItemTextW(hwnd, IDC_QR_HINT, loc::t(L"qr.hint"));
-        SetDlgItemTextW(hwnd, IDOK, loc::t(L"qr.ok"));
-        SetDlgItemTextW(hwnd, IDCANCEL, loc::t(L"qr.cancel"));
+        ui::setDialogIcon(hwnd, st->hInst, IDI_GOTCHU);
+        ui::sizeDialogClient(hwnd, 560, 372);
         ui::centerWindow(hwnd, GetWindow(hwnd, GW_OWNER));
+        SetWindowTextW(hwnd, loc::t(L"qr.window_title"));
+        st->gfx.init(st->hInst);
+        ToolsGfx& g = st->gfx;
+
+        ui::label(hwnd, IDC_QR_TITLE, loc::t(L"qr.heading"), 70, 10, 470, 28, g.fTitle, SS_NOPREFIX);
+        ui::label(hwnd, IDC_QR_SUBTITLE, loc::t(L"qr.subtitle"), 72, 39, 470, 20, g.fSubtitle, SS_NOPREFIX);
+        ui::label(hwnd, IDC_QR_LABEL, loc::t(L"qr.label"), 24, 92, 512, 18, g.fSmallBold, SS_NOPREFIX);
+        HWND edit = ui::control(hwnd, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
+                                WS_EX_CLIENTEDGE, IDC_QR_TEXT, 24, 112, 512, 30, g.fInput);
+        SendMessageW(edit, EM_SETLIMITTEXT, 600, 0);
+        ui::label(hwnd, IDC_QR_HINT, loc::t(L"qr.hint"), 24, 154, 512, 44, g.fSmall, SS_NOPREFIX);
+
+        ui::control(hwnd, L"BUTTON", loc::t(L"qr.ok"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
+                    0, IDC_QR_BTN_INSERT, 252, st->footerTop + 16, 194, 38, g.fButton);
+        ui::control(hwnd, L"BUTTON", loc::t(L"qr.cancel"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+                    0, IDC_QR_BTN_CANCEL, 458, st->footerTop + 16, 78, 38, g.fButton);
+
         std::wstring initial = wt::selectionText(st->app);
-        if (initial.size() <= 600 && !initial.empty()) SetDlgItemTextW(hwnd, IDC_QR_TEXT, initial.c_str());
-        SendDlgItemMessageW(hwnd, IDC_QR_TEXT, EM_SETSEL, 0, -1);
-        SetFocus(GetDlgItem(hwnd, IDC_QR_TEXT));
+        if (initial.size() <= 600 && !initial.empty()) SetWindowTextW(edit, initial.c_str());
+        selectEditText(hwnd, IDC_QR_TEXT);
         return FALSE;
     }
+    case WM_CTLCOLORSTATIC:
+    {
+        if (!st) break;
+        HDC hdc = (HDC)wParam;
+        int id = GetDlgCtrlID((HWND)lParam);
+        if (id == IDC_QR_TITLE || id == IDC_QR_SUBTITLE)
+        {
+            SetTextColor(hdc, id == IDC_QR_TITLE ? ui::HeaderText : ui::HeaderSubText);
+            SetBkColor(hdc, ui::DarkGreen);
+            return (LRESULT)st->gfx.brHeader;
+        }
+        if (id == IDC_QR_LABEL) { SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::Cream); return (LRESULT)st->gfx.brBg; }
+        SetTextColor(hdc, ui::Ink);
+        SetBkColor(hdc, ui::Cream);
+        return (LRESULT)st->gfx.brBg;
+    }
+    case WM_CTLCOLOREDIT:
+    {
+        if (!st) break;
+        HDC hdc = (HDC)wParam;
+        SetTextColor(hdc, ui::Ink);
+        SetBkColor(hdc, ui::White);
+        return (LRESULT)st->gfx.brWhite;
+    }
+    case WM_CTLCOLORBTN:
+    {
+        if (!st) break;
+        HDC hdc = (HDC)wParam;
+        SetTextColor(hdc, ui::Ink);
+        SetBkColor(hdc, ui::FooterBg);
+        return (LRESULT)st->gfx.brFooter;
+    }
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+        if (!st) break;
+        paintStyledChrome(hwnd, st->gfx, st->footerTop);
+        return TRUE;
     case WM_COMMAND:
     {
+        if (!st) break;
         int id = LOWORD(wParam);
-        if (id == IDOK)
+        int code = HIWORD(wParam);
+        if ((id == IDC_QR_BTN_INSERT || id == IDOK) && (code == BN_CLICKED || code == 0))
         {
-            std::wstring text = trim(ui::getText(hwnd, IDC_QR_TEXT));
-            if (text.empty())
-            {
-                MessageBoxW(hwnd, loc::t(L"qr.empty"), loc::t(L"qr.window_title"), MB_OK | MB_ICONINFORMATION);
-                return TRUE;
-            }
-            std::wstring err;
-            if (!st || !wt::insertQrCode(st->app, text, err))
-            {
-                std::wstring m = loc::f(L"qr.failed", { err });
-                MessageBoxW(hwnd, m.c_str(), loc::t(L"qr.window_title"), MB_OK | MB_ICONERROR);
-                return TRUE;
-            }
-            EndDialog(hwnd, IDOK);
+            submitQr(hwnd, st);
             return TRUE;
         }
-        if (id == IDCANCEL)
+        if ((id == IDC_QR_BTN_CANCEL || id == IDCANCEL) && (code == BN_CLICKED || code == 0))
         {
             EndDialog(hwnd, IDCANCEL);
             return TRUE;
         }
         break;
     }
-    default: break;
+    case WM_CLOSE:
+        EndDialog(hwnd, IDCANCEL);
+        return TRUE;
+    default:
+        break;
+    }
+    return FALSE;
+}
+
+// --- Hộp thoại Tùy chọn giãn chữ (bước co / giãn mỗi lần bấm) ---
+struct SpacingState
+{
+    HINSTANCE hInst = nullptr;
+    HWND dlg = nullptr;
+    ToolsGfx gfx;
+    int footerTop = 252;
+};
+
+SpacingState* spacingState(HWND hwnd) { return (SpacingState*)GetWindowLongPtrW(hwnd, DWLP_USER); }
+
+std::wstring formatStepValue(double value)
+{
+    wchar_t buf[32];
+    swprintf(buf, 32, L"%.2f", value);
+    std::wstring s = buf;
+    while (s.size() > 1 && s.back() == L'0') s.pop_back();
+    if (!s.empty() && s.back() == L'.') s.pop_back();
+    if (!loc::isEn())
+        for (wchar_t& c : s) if (c == L'.') c = L',';
+    return s;
+}
+
+bool parseStepValue(const std::wstring& input, double& out)
+{
+    std::wstring s = trim(input);
+    if (s.empty()) return false;
+    for (wchar_t& c : s) if (c == L',') c = L'.';
+    wchar_t* end = nullptr;
+    double v = wcstod(s.c_str(), &end);
+    if (end == s.c_str()) return false;
+    while (*end == L' ' || *end == L'\t') end++;
+    if (*end != 0) return false;
+    if (!(v >= 0.05 && v <= 2.0)) return false;
+    out = std::round(v * 100.0) / 100.0;
+    return true;
+}
+
+INT_PTR CALLBACK SpacingDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    SpacingState* st = spacingState(hwnd);
+    switch (msg)
+    {
+    case WM_INITDIALOG:
+    {
+        st = (SpacingState*)lParam;
+        st->dlg = hwnd;
+        st->hInst = (HINSTANCE)GetWindowLongPtrW(hwnd, GWLP_HINSTANCE);
+        SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)st);
+        ui::setDialogIcon(hwnd, st->hInst, IDI_GOTCHU);
+        ui::sizeDialogClient(hwnd, 560, 340);
+        ui::centerWindow(hwnd, GetWindow(hwnd, GW_OWNER));
+        SetWindowTextW(hwnd, loc::t(L"spacing_opts.window_title"));
+        st->gfx.init(st->hInst);
+        ToolsGfx& g = st->gfx;
+
+        ui::label(hwnd, IDC_QR_TITLE, loc::t(L"spacing_opts.heading"), 70, 10, 470, 28, g.fTitle, SS_NOPREFIX);
+        ui::label(hwnd, IDC_QR_SUBTITLE, loc::t(L"spacing_opts.subtitle"), 72, 39, 470, 20, g.fSubtitle, SS_NOPREFIX);
+        ui::label(hwnd, IDC_SP_CONDENSE_LABEL, loc::t(L"spacing_opts.condense_label"), 24, 92, 240, 18, g.fSmallBold, SS_NOPREFIX);
+        HWND e1 = ui::control(hwnd, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
+                              WS_EX_CLIENTEDGE, IDC_SP_EDIT_CONDENSE, 24, 112, 220, 32, g.fInput);
+        SendMessageW(e1, EM_SETLIMITTEXT, 10, 0);
+        ui::label(hwnd, IDC_SP_EXPAND_LABEL, loc::t(L"spacing_opts.expand_label"), 296, 92, 240, 18, g.fSmallBold, SS_NOPREFIX);
+        HWND e2 = ui::control(hwnd, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
+                              WS_EX_CLIENTEDGE, IDC_SP_EDIT_EXPAND, 296, 112, 220, 32, g.fInput);
+        SendMessageW(e2, EM_SETLIMITTEXT, 10, 0);
+        SetWindowTextW(e1, formatStepValue(wt::getCharSpacingStep(false)).c_str());
+        SetWindowTextW(e2, formatStepValue(wt::getCharSpacingStep(true)).c_str());
+        ui::label(hwnd, IDC_SP_HINT, loc::t(L"spacing_opts.hint"), 24, 164, 512, 70, g.fSmall, SS_NOPREFIX);
+
+        ui::control(hwnd, L"BUTTON", loc::t(L"spacing_opts.save"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
+                    0, IDC_SP_BTN_SAVE, 252, st->footerTop + 16, 194, 38, g.fButton);
+        ui::control(hwnd, L"BUTTON", loc::t(L"spacing_opts.cancel"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+                    0, IDC_SP_BTN_CANCEL, 458, st->footerTop + 16, 78, 38, g.fButton);
+        selectEditText(hwnd, IDC_SP_EDIT_CONDENSE);
+        return FALSE;
+    }
+    case WM_CTLCOLORSTATIC:
+    {
+        if (!st) break;
+        HDC hdc = (HDC)wParam;
+        int id = GetDlgCtrlID((HWND)lParam);
+        if (id == IDC_QR_TITLE || id == IDC_QR_SUBTITLE)
+        {
+            SetTextColor(hdc, id == IDC_QR_TITLE ? ui::HeaderText : ui::HeaderSubText);
+            SetBkColor(hdc, ui::DarkGreen);
+            return (LRESULT)st->gfx.brHeader;
+        }
+        if (id == IDC_SP_CONDENSE_LABEL || id == IDC_SP_EXPAND_LABEL) { SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::Cream); return (LRESULT)st->gfx.brBg; }
+        SetTextColor(hdc, ui::Ink);
+        SetBkColor(hdc, ui::Cream);
+        return (LRESULT)st->gfx.brBg;
+    }
+    case WM_CTLCOLOREDIT:
+    {
+        if (!st) break;
+        HDC hdc = (HDC)wParam;
+        SetTextColor(hdc, ui::Ink);
+        SetBkColor(hdc, ui::White);
+        return (LRESULT)st->gfx.brWhite;
+    }
+    case WM_CTLCOLORBTN:
+    {
+        if (!st) break;
+        HDC hdc = (HDC)wParam;
+        SetTextColor(hdc, ui::Ink);
+        SetBkColor(hdc, ui::FooterBg);
+        return (LRESULT)st->gfx.brFooter;
+    }
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+        if (!st) break;
+        paintStyledChrome(hwnd, st->gfx, st->footerTop);
+        return TRUE;
+    case WM_COMMAND:
+    {
+        if (!st) return TRUE;
+        int id = LOWORD(wParam);
+        int code = HIWORD(wParam);
+        if ((id == IDC_SP_BTN_SAVE || id == IDOK) && (code == BN_CLICKED || code == 0))
+        {
+            double condense = 0.1, expand = 0.1;
+            bool ok1 = parseStepValue(ui::getText(hwnd, IDC_SP_EDIT_CONDENSE), condense);
+            bool ok2 = parseStepValue(ui::getText(hwnd, IDC_SP_EDIT_EXPAND), expand);
+            if (!ok1 || !ok2)
+            {
+                MessageBoxW(hwnd, loc::t(L"spacing_opts.invalid"), loc::t(L"spacing_opts.window_title"), MB_OK | MB_ICONINFORMATION);
+                selectEditText(hwnd, ok1 ? IDC_SP_EDIT_EXPAND : IDC_SP_EDIT_CONDENSE);
+                return TRUE;
+            }
+            wt::setCharSpacingStep(false, condense);
+            wt::setCharSpacingStep(true, expand);
+            EndDialog(hwnd, IDOK);
+            return TRUE;
+        }
+        if ((id == IDC_SP_BTN_CANCEL || id == IDCANCEL) && (code == BN_CLICKED || code == 0))
+        {
+            EndDialog(hwnd, IDCANCEL);
+            return TRUE;
+        }
+        break;
+    }
+    case WM_CLOSE:
+        EndDialog(hwnd, IDCANCEL);
+        return TRUE;
+    default:
+        break;
     }
     return FALSE;
 }
@@ -631,10 +888,19 @@ INT_PTR CALLBACK QrDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
 void showQrCodeDialog(HINSTANCE hInst, HWND owner, IDispatch* app)
 {
-    QrDlgData st;
+    QrState st;
     st.hInst = hInst;
     st.app = app;
     DialogBoxParamW(hInst, MAKEINTRESOURCEW(IDD_QR), owner, QrDlgProc, (LPARAM)&st);
+    st.gfx.destroy();
+}
+
+void showSpacingOptionsDialog(HINSTANCE hInst, HWND owner)
+{
+    SpacingState st;
+    st.hInst = hInst;
+    DialogBoxParamW(hInst, MAKEINTRESOURCEW(IDD_SPACING_OPTS), owner, SpacingDlgProc, (LPARAM)&st);
+    st.gfx.destroy();
 }
 
 void toolUnicode(HWND owner, IDispatch* app)

@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng Gọt Chữ 3.3.0
+# Hướng dẫn sử dụng Gọt Chữ 3.4.0
 
 Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, không cần .NET hay Visual C++ Runtime), dùng để chuẩn hóa ký tự, dấu câu và thể thức văn bản tiếng Việt theo **Quy định chung**, **Nghị định 30/2020/NĐ-CP**, **APA 7** hoặc **thể thức riêng** của cơ quan/trường học. Tài liệu này là bản PDF nhúng sẵn trong add-in (mở từ nút **Hướng dẫn sử dụng** trên tab **Gọt Chữ**), không cần kết nối mạng và không thể sửa trực tiếp như tệp Word.
 
@@ -11,7 +11,7 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 | Hệ điều hành | Windows 7 SP1 trở lên (32-bit hoặc 64-bit); khuyến nghị Windows 10/11. |
 | Microsoft Word | Word desktop 2007, 2010, 2013, 2016, 2019, 2021 hoặc Microsoft 365 — cả 32-bit và 64-bit. Không hỗ trợ Word trên web hay Word cho Mac. |
 | Thư viện phụ thuộc | Không cần .NET Framework, không cần Visual C++ Runtime, không cần quyền Administrator. |
-| Tệp | Bộ cài `Gotchu-Setup-3.3.0.exe` hoặc gói zip `Gotchu-3.3.0-win.zip`. |
+| Tệp | Bộ cài `Gotchu-Setup-3.4.0.exe` hoặc gói zip `Gotchu-3.4.0-win.zip`. |
 
 Mọi thao tác ghi của bộ cài và add-in đều nằm trong `HKCU` và `%LOCALAPPDATA%\Gotchu` của người dùng hiện tại.
 
@@ -19,7 +19,7 @@ Mọi thao tác ghi của bộ cài và add-in đều nằm trong `HKCU` và `%L
 
 ### 2.1. Cài đặt bằng giao diện
 
-1. Chạy `Gotchu-Setup-3.3.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký code-signing), chọn **More info → Run anyway** sau khi đã đối chiếu SHA-256 với tệp `.sha256`.
+1. Chạy `Gotchu-Setup-3.4.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký code-signing), chọn **More info → Run anyway** sau khi đã đối chiếu SHA-256 với tệp `.sha256`.
 2. Chọn ngôn ngữ giao diện ở góc trên bên phải (**Tiếng Việt** / **English**). Ngôn ngữ này áp dụng cho cả bộ cài và giao diện Gọt Chữ trong Word.
 3. Đóng hẳn Microsoft Word nếu đang mở, rồi bấm **Cài đặt**. Bộ cài sao chép cả `Gotchu.AddIn.x64.dll` và `Gotchu.AddIn.x86.dll`, đăng ký COM cho cả hai view registry 32-bit/64-bit.
 4. Sau khi cài xong, bấm nút **Mở Word** ngay trên bộ cài để mở Microsoft Word luôn (nút chỉ sáng khi Gọt Chữ đã được cài). Toàn bộ công cụ của Gọt Chữ nằm trên **một tab ribbon duy nhất tên “Gọt Chữ”** (không còn nhóm nút trên tab Home).
@@ -36,10 +36,10 @@ Dùng cho phòng máy hoặc triển khai tự động; **vẫn ghi HKCU, không
 
 ```powershell
 # Cài đặt im lặng, giao diện tiếng Việt (hoặc /lang=en)
-Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.4.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
 
 # Gỡ cài đặt im lặng
-Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.4.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 | Tham số | Ý nghĩa |
@@ -52,7 +52,7 @@ Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/si
 
 ### 2.3. Cài đặt dự phòng bằng PowerShell
 
-Giải nén `Gotchu-3.3.0-win.zip`, mở PowerShell tại thư mục vừa giải nén:
+Giải nén `Gotchu-3.4.0-win.zip`, mở PowerShell tại thư mục vừa giải nén:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Language vi
@@ -411,9 +411,9 @@ Bản 3.3.0 làm lại ribbon theo phong cách của add-in **Chuẩn hóa thể
   - **i / y:** đổi cách viết giữa **Kiểu i** (hi vọng, kỉ niệm, kĩ thuật, lí luận, mĩ thuật, tỉ lệ, sĩ…) và **Kiểu y** (hy vọng, kỷ niệm, kỹ thuật, lý luận, mỹ thuật, tỷ lệ, sỹ…) theo từng từ, giữ nguyên hoa/thường.
   - **Dấu phẩy thập phân:** chuyển cách viết số kiểu Mỹ/anh sang Việt Nam: `1,234,567.89` → `1.234.567,89`; `0.5` → `0,5`; bỏ qua ngày tháng (`05.01.2026`) và số có nhiều dấu chấm (`3.2.0`).
   - **Chuyển Unicode:** chuyển các đoạn đang dùng font bảng mã cũ (.VnTime, .VnArial, VNI-Times, VNI-Helve…) sang Unicode và đặt phông **Times New Roman**; font TCVN3 có hậu tố H (VnTimeH…) được hiểu là chữ hoa.
-- **Giãn chữ:** **◀** co chữ vùng đang chọn –0,1 pt mỗi lần (tối đa –1,5 pt); **⬤** đưa khoảng cách ký tự về 0 pt (Normal); **▶** giãn +0,1 pt mỗi lần (tối đa 3 pt); **Co vừa đoạn:** với các đoạn đang chọn, nếu dòng cuối còn 1–2 từ lẻ thì co dần khoảng cách ký tự từng 0,1 pt cho đến khi dòng cuối không còn chữ lẻ; không co được trong giới hạn thì giữ nguyên đoạn và báo số đoạn đã co/không co được.
+- **Giãn chữ:** **◀** co chữ vùng đang chọn theo bước đã đặt (mặc định –0,1 pt, tối đa –1,5 pt); **⬤** đưa khoảng cách ký tự về 0 pt (Normal); **▶** giãn theo bước đã đặt (mặc định +0,1 pt, tối đa 3 pt); bấm **Tùy chọn giãn chữ…** để đổi bước co/giãn mỗi lần bấm (0,05–2,0 pt, xem mục 20); **Co vừa đoạn:** với các đoạn đang chọn, nếu dòng cuối còn 1–2 từ lẻ thì co dần khoảng cách ký tự từng 0,1 pt cho đến khi dòng cuối không còn chữ lẻ; không co được trong giới hạn thì giữ nguyên đoạn và báo số đoạn đã co/không co được.
 - **Hiển thị:** bật/tắt **Ranh giới văn bản**, **Dấu góc**, **Ký hiệu soạn thảo** (đồng bộ với Word Options → Advanced/Display).
-- **Chèn mã QR** (nhóm **Tiện ích**, bật đủ công cụ): bấm **Chèn mã QR**, nhập URL/văn bản (tự điền sẵn nội dung đang chọn nếu có), bấm **Chèn mã QR** — Gọt Chữ tạo ảnh QR 3,5 cm và chèn thành ảnh nội tuyến tại con trỏ (hoặc ngay sau vùng chọn). Nội dung quá dài (khoảng trên 600 ký tự) sẽ báo lỗi.
+- **Chèn mã QR** (nhóm **Tiện ích**, bật đủ công cụ): bấm **Chèn mã QR**, nhập URL/văn bản (tự điền sẵn nội dung đang chọn nếu có), bấm **Chèn mã QR** — Gọt Chữ tạo ảnh QR 3,5 cm và chèn thành ảnh nội tuyến tại con trỏ (hoặc ngay sau vùng chọn). Nội dung quá dài (khoảng trên 600 ký tự) sẽ báo lỗi. Từ 3.4.0 hộp thoại dùng giao diện Fluent đồng bộ với các hộp thoại khác (xem mục 20).
 
 ### 19.4. Thay đổi khác
 
@@ -422,7 +422,21 @@ Bản 3.3.0 làm lại ribbon theo phong cách của add-in **Chuẩn hóa thể
 - Tài liệu **Hướng dẫn sử dụng** và **Quy tắc & giới hạn** (Việt + Anh), README, ảnh giao diện, PDF offline và bộ cài đều được cập nhật theo giao diện mới.
 - Mã QR dùng thư viện mã nguồn mở `qrcodegen` của Project Nayuki (MIT); xem `NOTICE.md` và phần đầu các tệp `third_party/qrcodegen/qrcodegen.*`.
 
-## 20. Liên kết
+## 20. Cập nhật 3.4.0 — Tùy chọn bước giãn chữ & hộp thoại Chèn mã QR đồng bộ
+
+- **Tùy chọn giãn chữ…** (trong nhóm **Giãn chữ**, bật **Hiện đủ công cụ**): mở hộp thoại đặt riêng **bước co chữ** và **bước giãn chữ** cho mỗi lần bấm nút ◀ hoặc ▶.
+  - Mặc định **0,1 pt** cho cả hai; nhập được từ **0,05 đến 2,0 pt** (ví dụ `0,2`, `0.3`, `0,5`); gõ sai hoặc ngoài khoảng sẽ báo lỗi và giữ hộp thoại mở.
+  - Giá trị được lưu ngay vào registry `HKCU\Software\BeSuaIT\Gotchu\CharSpacingStepCondense` và `CharSpacingStepExpand`, dùng cho các lần mở Word sau; nút **Hủy** không đổi thiết lập.
+  - Giới hạn co/giãn vẫn là **–1,5 pt** đến **+3 pt**; **Co vừa đoạn** vẫn tự dò từng 0,1 pt để chính xác.
+  - Ô **⬤** luôn đưa khoảng cách ký tự về 0 pt (Normal). Nếu nhiều đoạn có mức giãn chữ khác nhau, lần bấm đầu tiên được tính từ 0 pt.
+- **Hộp thoại Chèn mã QR làm lại theo giao diện Fluent:** tiêu đề xanh đậm + logo + phụ đề, nền kem, footer nút **Chèn mã QR** / **Hủy**, ô nhập có viền và tự chọn nội dung — đồng bộ với **Đọc số tiền**, **Thông tin Add-in**, **Kiểm tra cập nhật**… Nội dung đang bôi đen được điền sẵn (tối đa 600 ký tự).
+- Ảnh giao diện mới (Việt + Anh), Hướng dẫn sử dụng, Quy tắc & giới hạn, README và 4 PDF offline được cập nhật; mã QR vẫn dùng thư viện `qrcodegen` (MIT).
+
+![Hộp thoại Chèn mã QR theo giao diện Fluent đồng bộ: tiêu đề xanh, logo, ô nội dung, footer nút Chèn mã QR / Hủy](screenshots/qr-dialog.png){width=58%}
+
+![Hộp thoại Tùy chọn giãn chữ: bước co chữ và bước giãn chữ mỗi lần bấm, mặc định 0,1 pt](screenshots/spacing-options.png){width=58%}
+
+## 21. Liên kết
 
 - Dự án & phát hành: <https://github.com/BeSuaIT/gotchu>
 - Releases: <https://github.com/BeSuaIT/gotchu/releases>

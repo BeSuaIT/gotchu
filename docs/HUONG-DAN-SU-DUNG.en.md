@@ -1,4 +1,4 @@
-# Gọt Chữ 3.3.0 — User guide
+# Gọt Chữ 3.4.0 — User guide
 
 Gọt Chữ is a **native COM add-in for Microsoft Word** (C++ / Win32 COM, no .NET or Visual C++ Runtime needed) that standardizes Vietnamese characters, punctuation and document layout for **General rules**, **Decree 30/2020/NĐ-CP**, **APA 7** or your own **Custom layout**. This document is the PDF embedded in the add-in (opened from **Info → User guide**), needs no network and follows the interface language (Vietnamese / English).
 
@@ -11,7 +11,7 @@ Gọt Chữ is a **native COM add-in for Microsoft Word** (C++ / Win32 COM, no .
 | Operating system | Windows 7 SP1 or later (32-bit or 64-bit); Windows 10/11 recommended. |
 | Microsoft Word | Desktop Word 2007, 2010, 2013, 2016, 2019, 2021 or Microsoft 365 — both 32-bit and 64-bit. Word on the web and Word for Mac are not supported. |
 | Dependencies | No .NET Framework, no Visual C++ Runtime, no Administrator rights. |
-| Files | Installer `Gotchu-Setup-3.3.0.exe` or package `Gotchu-3.3.0-win.zip`. |
+| Files | Installer `Gotchu-Setup-3.4.0.exe` or package `Gotchu-3.4.0-win.zip`. |
 
 Everything the installer and the add-in write lives in `HKCU` and `%LOCALAPPDATA%\Gotchu` of the current user.
 
@@ -19,7 +19,7 @@ Everything the installer and the add-in write lives in `HKCU` and `%LOCALAPPDATA
 
 ### 2.1. Install with the installer
 
-1. Run `Gotchu-Setup-3.3.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway** after verifying the SHA-256 against the `.sha256` file.
+1. Run `Gotchu-Setup-3.4.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway** after verifying the SHA-256 against the `.sha256` file.
 2. Choose the interface language in the top-right corner (**Tiếng Việt** / **English**). It applies to both the installer and the Gọt Chữ interface in Word.
 3. Close Microsoft Word if it is open, then click **Install**. The installer copies both `Gotchu.AddIn.x64.dll` and `Gotchu.AddIn.x86.dll` and registers COM in both 32-bit and 64-bit registry views.
 4. When installation finishes, click **Open Word** on the installer (the button is enabled only when Gọt Chữ is installed). All tools are on **one tab named “Gọt Chữ”** on the Word ribbon.
@@ -36,10 +36,10 @@ For computer rooms and automated deployment; **still HKCU only, no Administrator
 
 ```powershell
 # Silent install, Vietnamese UI (or /lang=en)
-Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.4.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
 
 # Silent uninstall
-Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.4.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 | Argument | Meaning |
@@ -52,7 +52,7 @@ Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/si
 
 ### 2.3. Fallback PowerShell install
 
-Extract `Gotchu-3.3.0-win.zip`, open PowerShell in that folder:
+Extract `Gotchu-3.4.0-win.zip`, open PowerShell in that folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Language vi
@@ -395,9 +395,9 @@ Version 3.3.0 redesigns the ribbon in the style of **Chuẩn hóa thể thức**
   - **i / y:** switch between the **i style** (hi vọng, kỉ niệm, kĩ thuật, lí luận, mĩ thuật, tỉ lệ, sĩ…) and **y style** (hy vọng, kỷ niệm, kỹ thuật, lý luận, mỹ thuật, tỷ lệ, sỹ…), word by word, preserving case.
   - **Decimal comma:** converts numbers to Vietnamese style: `1,234,567.89` → `1.234.567,89`; `0.5` → `0,5`; skips dates (`05.01.2026`) and multi-dot numbers (`3.2.0`).
   - **To Unicode:** converts paragraphs typed in legacy fonts (.VnTime, .VnArial, VNI-Times, VNI-Helve…) to Unicode and sets **Times New Roman**; TCVN3 fonts ending in H (VnTimeH…) are treated as capitals.
-- **Character spacing:** **◀** condenses the selection by 0.1 pt per click (limit –1.5 pt); **⬤** resets character spacing to 0 pt; **▶** expands by 0.1 pt per click (limit 3 pt); **Fit paragraphs:** for selected paragraphs whose last line has only 1–2 orphan words, condenses character spacing 0.1 pt at a time until the last line is no longer an orphan; if it cannot fit within the limit the paragraph is left unchanged, and a summary reports fixed/no-orphan/failed/skipped counts.
+- **Character spacing:** **◀** condenses the selection by the configured step (default 0.1 pt, limit –1.5 pt); **⬤** resets character spacing to 0 pt; **▶** expands by the configured step (default 0.1 pt, limit 3 pt); click **Spacing options…** to change the per-click condense/expand step (0.05–2.0 pt, see section 20); **Fit paragraphs:** for selected paragraphs whose last line has only 1–2 orphan words, condenses character spacing 0.1 pt at a time until the last line is no longer an orphan; if it cannot fit within the limit the paragraph is left unchanged, and a summary reports fixed/no-orphan/failed/skipped counts.
 - **View:** toggles for **Text boundaries**, **Crop marks**, **Formatting marks** (same as Word Options).
-- **Insert QR code** (**Tools** group, with all tools on): click **Insert QR code**, enter a URL or text (pre-filled from the current selection if any), click **Insert QR code** — Gọt Chữ creates a 3.5 cm QR image and inserts it as an inline image at the cursor (or right after the selection). Content longer than about 600 characters is rejected.
+- **Insert QR code** (**Tools** group, with all tools on): click **Insert QR code**, enter a URL or text (pre-filled from the current selection if any), click **Insert QR code** — Gọt Chữ creates a 3.5 cm QR image and inserts it as an inline image at the cursor (or right after the selection). Content longer than about 600 characters is rejected. Since 3.4.0 the dialog uses the same Fluent style as the other dialogs (see section 20).
 
 ### 19.4. Other changes
 
@@ -406,7 +406,21 @@ Version 3.3.0 redesigns the ribbon in the style of **Chuẩn hóa thể thức**
 - Both **User guide** and **Rules & limits** (Vietnamese + English), README, UI screenshots, offline PDFs and the installer were updated.
 - QR codes use the open-source `qrcodegen` library by Project Nayuki (MIT); see `NOTICE.md` and the header of `third_party/qrcodegen/qrcodegen.*`.
 
-## 20. Links
+## 20. Update 3.4.0 — custom character-spacing step & matching QR dialog
+
+- **Spacing options…** (in the **Character spacing** group, with **Show all tools** on): opens a dialog to set separate **condense** and **expand** steps applied on each ◀ or ▶ click.
+  - Defaults to **0.1 pt** for both; accepts **0.05 to 2.0 pt** (e.g. `0.2`, `0,3`, `0.5`); invalid or out-of-range values show an error and keep the dialog open.
+  - Saved immediately to registry `HKCU\Software\BeSuaIT\Gotchu\CharSpacingStepCondense` and `CharSpacingStepExpand` for future Word sessions; **Cancel** changes nothing.
+  - Limits remain **–1.5 pt** to **+3 pt**; **Fit paragraphs** still searches in 0.1 pt steps.
+  - **⬤** always resets character spacing to 0 pt (Normal). When a selection mixes spacing values, the first click starts from 0 pt.
+- **Insert QR code dialog rebuilt in the Fluent style:** dark green header + logo + subtitle, cream background, footer buttons **Insert QR code** / **Cancel**, framed input with selected text — matching **Read amount**, **About**, **Check for updates**… The current selection is pre-filled (up to 600 characters).
+- New UI screenshots (Vietnamese + English), User guide, Rules & limits, README and all 4 offline PDFs were updated; QR codes still use `qrcodegen` (MIT).
+
+![Insert QR code dialog in the matching Fluent style: green header, logo, content field, Insert QR code / Cancel footer](screenshots/en/qr-dialog.png){width=58%}
+
+![Character spacing options dialog: condense and expand step per click, default 0.1 pt](screenshots/en/spacing-options.png){width=58%}
+
+## 21. Links
 
 - Project & releases: <https://github.com/BeSuaIT/gotchu>
 - Releases: <https://github.com/BeSuaIT/gotchu/releases>

@@ -17,8 +17,8 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 
 ### 2.1. Bộ cài `Gotchu-Setup-<version>.exe` (khuyên dùng)
 
-1. Tải `Gotchu-Setup-3.3.0.exe` (và tệp `Gotchu-Setup-3.3.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
-2. Chạy `Gotchu-Setup-3.3.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
+1. Tải `Gotchu-Setup-3.4.0.exe` (và tệp `Gotchu-Setup-3.4.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
+2. Chạy `Gotchu-Setup-3.4.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
    - Bộ cài **chưa được ký số code-signing**, nên Windows SmartScreen có thể hiện cảnh báo. Chọn **More info → Run anyway** nếu bạn tải tệp từ trang Releases chính thức.
    - Có thể đối chiếu mã SHA-256 với nội dung tệp `.sha256` trước khi chạy.
 3. Ở góc trên bên phải bộ cài, chọn ngôn ngữ giao diện **Tiếng Việt** hoặc **English**. Lựa chọn này áp dụng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (lưu trong registry, xem mục 2.4).
@@ -43,10 +43,10 @@ Dùng cho phòng máy hoặc triển khai tự động; **vẫn chỉ ghi HKCU, 
 
 ```powershell
 # Cài đặt (hoặc cài đặt lại) im lặng; /lang=vi hoặc /lang=en
-Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.4.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
 
 # Gỡ cài đặt im lặng
-Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.4.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 | Tham số | Ý nghĩa |
@@ -59,13 +59,13 @@ Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wai
 
 ### 2.2. Cài bằng script (dự phòng)
 
-Nếu không chạy được bộ cài, dùng gói zip `Gotchu-3.3.0-win.zip` (cũng có trong Releases):
+Nếu không chạy được bộ cài, dùng gói zip `Gotchu-3.4.0-win.zip` (cũng có trong Releases):
 
 1. Giải nén vào một thư mục bất kỳ, ví dụ `C:\Gotchu`. Trong thư mục có:
 
    ```text
-   Gotchu-Setup-3.3.0.exe
-   Gotchu-Setup-3.3.0.exe.sha256
+   Gotchu-Setup-3.4.0.exe
+   Gotchu-Setup-3.4.0.exe.sha256
    Gotchu.AddIn.x86.dll
    Gotchu.AddIn.x64.dll
    install.ps1
@@ -136,15 +136,18 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
 
 HKCU\Software\BeSuaIT\Gotchu
     Language            = vi | en          (ngôn ngữ giao diện add-in; đổi tại Thông tin → Tiếng Việt / English; thiếu khóa thì theo ngôn ngữ Windows)
-    InstalledVersion    = 3.3.0
+    InstalledVersion    = 3.4.0
     TrackChanges        = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; thiếu khóa = tắt)
     SkipYellowHighlight = 0 | 1             (tùy chọn “Bỏ qua đoạn tô nền vàng” của thiết lập hiện tại — đồng bộ từ presets.txt; thiếu khóa = bật)
     SkipBookmark        = 0 | 1             (tùy chọn “Bỏ qua đoạn có bookmark gotchu_skip” của thiết lập hiện tại; thiếu khóa = bật)
     AutoUpdateCheck     = 0 | 1             (tự động kiểm tra cập nhật khi mở Word; thiếu khóa = bật; đổi trong hộp thoại Kiểm tra cập nhật…)
     LastUpdateCheck     = <unix seconds>    (thời điểm kiểm tra cập nhật tự động gần nhất; tối đa 1 lần/24 giờ)
+    FullTools           = 0 | 1             (chế độ Hiện đủ công cụ trên ribbon; thiếu khóa = 0)
+    CharSpacingStepCondense = <pt>          (bước co chữ mỗi lần bấm ◀, mặc định 0.1; 0.05–2.0)
+    CharSpacingStepExpand   = <pt>          (bước giãn chữ mỗi lần bấm ▶, mặc định 0.1; 0.05–2.0)
 ```
 
-Các giá trị do add-in tự ghi trong `HKCU\Software\BeSuaIT\Gotchu`: `TrackChanges` (Theo dõi thay đổi); `SkipYellowHighlight`, `SkipBookmark` (đồng bộ theo thiết lập hiện tại để tương thích 2.2.0 — nguồn chính từ 2.3.0 là `presets.txt`); `Language` (từ Tùy chọn); `AutoUpdateCheck`, `LastUpdateCheck` (từ hộp thoại Kiểm tra cập nhật). Gỡ cài đặt sẽ xóa cả khóa này.
+Các giá trị do add-in tự ghi trong `HKCU\Software\BeSuaIT\Gotchu`: `TrackChanges` (Theo dõi thay đổi); `SkipYellowHighlight`, `SkipBookmark` (đồng bộ theo thiết lập hiện tại để tương thích 2.2.0 — nguồn chính từ 2.3.0 là `presets.txt`); `Language` (từ Tùy chọn); `AutoUpdateCheck`, `LastUpdateCheck` (từ hộp thoại Kiểm tra cập nhật); `FullTools` (ô Hiện đủ công cụ); `CharSpacingStepCondense`, `CharSpacingStepExpand` (hộp thoại Tùy chọn giãn chữ). Gỡ cài đặt sẽ xóa cả khóa này.
 
 Khi cài đè lên bản cũ (kể cả bản .NET 1.x từng dùng `mscoree.dll`/`Assembly`/`CodeBase`), bộ cài xóa khóa CLSID/ProgID/Add-in cũ trước rồi ghi lại giá trị native.
 
@@ -160,7 +163,7 @@ Tệp trên đĩa:
 %LOCALAPPDATA%\Gotchu\docs\huong-dan-su-dung.pdf # PDF nhúng sẵn Hướng dẫn sử dụng (trích từ resource DLL khi mở lần đầu)
 ```
 
-Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-3.3.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài (từ 3.0.0): mở **Thông tin → Tiếng Việt / English** trên tab **Gọt Chữ** (từ 3.3.0, mục ngôn ngữ trong Tùy chọn đã bỏ), đóng hộp thoại thông báo rồi **đóng hẳn Word và mở lại**; hoặc mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại**; hoặc sửa `Language` trong registry rồi khởi động lại Word.
+Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-3.4.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài (từ 3.0.0): mở **Thông tin → Tiếng Việt / English** trên tab **Gọt Chữ** (từ 3.3.0, mục ngôn ngữ trong Tùy chọn đã bỏ), đóng hộp thoại thông báo rồi **đóng hẳn Word và mở lại**; hoặc mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại**; hoặc sửa `Language` trong registry rồi khởi động lại Word.
 
 ### 2.5. Kiểm tra sau khi cài
 
@@ -262,6 +265,11 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - **Giãn chữ & hiển thị:** co/giãn/normal khoảng cách ký tự theo vùng chọn; Co vừa đoạn; bật/tắt Ranh giới văn bản, Dấu góc, Ký hiệu soạn thảo.
 - **Bảng và ảnh & tiện ích:** các thao tác Trình bày thành nút riêng, thêm **Xóa ký tự thừa (Excel)** và **Chèn mã QR** (ảnh 3,5 cm, dùng thư viện `qrcodegen` MIT).
 - **Tùy chọn:** bỏ mục ngôn ngữ (đổi tại **Thông tin → Tiếng Việt / English**). Tài liệu offline song ngữ, README, ảnh và PDF được cập nhật; chi tiết tại [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md) mục 19 và [QUY-TAC.md](QUY-TAC.md) mục 20.
+
+### 3.6. Tùy chọn giãn chữ & hộp thoại QR (3.4.0)
+
+- **Hộp thoại Chèn mã QR** dùng giao diện Fluent đồng bộ (tiêu đề xanh + logo + phụ đề, footer nút **Chèn mã QR**/**Hủy**, tự điền nội dung đang chọn, giới hạn 600 ký tự).
+- **Tùy chọn giãn chữ…** (nhóm **Giãn chữ**, bật **Hiện đủ công cụ**): đặt riêng **bước co chữ** và **bước giãn chữ** mỗi lần bấm ◀ / ▶, mặc định 0,1 pt, cho phép 0,05–2,0 pt (nhập `0,2` hoặc `0.3`), giá trị sai bị chặn kèm thông báo. Lưu vào `HKCU\Software\BeSuaIT\Gotchu\CharSpacingStepCondense` và `CharSpacingStepExpand`; **Co vừa đoạn** vẫn tự dò từng 0,1 pt. Kiểm thử: tự đặt 0,2/0,3 rồi bấm ◀ thấy –0,2 pt, bấm ▶ thấy cộng 0,3 pt; mở lại hộp thoại thấy giá trị đã lưu.
 
 ## 4. Xử lý sự cố
 

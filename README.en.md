@@ -34,14 +34,15 @@ Your document still has long dashes `–`, straight quotes `"…"`, `&` in the m
 - **Tools (3.1.0 → 3.3.0):** **Read amount** turns a selected amount into Vietnamese words and inserts it right after the number; **Tables & images** group: center tables/images, repeat table header rows, center/top-align cells, clean Excel paste, keep with next, highlight unfilled `...` placeholders; **Insert QR code** (3.5 cm inline image) from a URL or selected text.
 - **One tidy Info menu & self-updates (3.2.0):** a single **Info** menu with Rules & limits, User guide (Vietnamese/English, opened in the current interface language), switch language, Check for updates…, Report an issue… and **About**. The installer checks both itself and the installed add-in: a newer installer blocks Install/Uninstall until you click **Update installer** (with **What's new**); inside Word, automatic updates download and replace the DLLs, ask you to save documents and close Word — on restart it confirms the successful update.
 - **Ribbon grouped by task & many more tools (3.3.0):** the **Gọt Chữ** tab is now compact with four groups **Normalize · Check · Layout & page · Tools** and **Info**; tick **Show all tools** to reveal **Tables & images**, **Text & marks**, **Character spacing**, **View** and **Insert QR code**. Adds **Check formatting** (comments with how to fix, never edits content) + **Remove check comments**; **Page setup** (A4, Decree 30 margins); **Clean up layout** (national title/motto/issuing agency and recipients/signer into tables; fix line breaks & spaces); **Divider lines**; **Insert page numbers**; **Insert landscape/portrait page**; **Remove blank page**; **Font size 13/14/15**; **Tone marks** (oà/uý vs òa/úy); **i/y**; **Decimal comma**; **To Unicode** (.VnTime/VNI → Times New Roman); **Condense/expand**, **Fit paragraphs**; **View** toggles; **Insert QR code**.
+- **Custom character-spacing step & matching QR dialog (3.4.0):** click **Character spacing → Spacing options…** to set the condense/expand step applied on each ◀ / ▶ click (default 0.1 pt, adjustable from 0.05 to 2.0 pt, e.g. 0.2 or 0.3); the **Insert QR code** dialog was rebuilt in the Fluent style (green header, logo, button footer) matching Read amount / About.
 - **Easy & private:** **Vietnamese / English** interface, **offline PDF docs** inside the add-in (both Vietnamese and English), GitHub issue reporting made simple. Everything runs **on your machine**; no document content is ever sent anywhere.
 
 ## Installation
 
 **Requirements:** Windows 7 SP1 or later · desktop Microsoft Word 2007–365 (32-bit or 64-bit) · **no** .NET, Visual C++ Runtime or Administrator rights needed.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-3.3.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-3.3.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-3.4.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-3.4.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. Pick **Tiếng Việt** or **English** in the top-right corner, close Word if it is open, then click **Install**.
 4. When installation finishes, click **Open Word** right on the installer — every tool lives on **one “Gọt Chữ” tab** on the Word ribbon.
 
@@ -49,13 +50,13 @@ Your document still has long dashes `–`, straight quotes `"…"`, `&` in the m
 
 | Installer (Vietnamese) | Installer (English) |
 | :---: | :---: |
-| <img src="docs/screenshots/setup-vi.png" width="380" alt="Gọt Chữ 3.3.0 installer — Vietnamese, with Open Word button"> | <img src="docs/screenshots/setup-en.png" width="380" alt="Gọt Chữ 3.3.0 installer — English, with Open Word button"> |
+| <img src="docs/screenshots/setup-vi.png" width="380" alt="Gọt Chữ 3.4.0 installer — Vietnamese, with Open Word button"> | <img src="docs/screenshots/setup-en.png" width="380" alt="Gọt Chữ 3.4.0 installer — English, with Open Word button"> |
 
 **Silent install / lab deployment** (no Administrator, no UI):
 
 ```powershell
-Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # or /lang=en
-Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.4.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # or /lang=en
+Start-Process .\Gotchu-Setup-3.4.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 Exit codes: `0` success · `1` install/uninstall error · `2` Word is running · `3` invalid arguments. You can also uninstall with the **Uninstall** button in the installer.
@@ -79,7 +80,7 @@ After installation, open Word and click the **Gọt Chữ** tab on the ribbon:
 | Check formatting issues (comments with how to fix) / remove comments | **Check formatting** · **Remove check comments** (**Check** group) |
 | Page setup, clean up title/motto/agency and recipients/signer blocks, divider lines, page numbers, landscape/portrait pages, remove blank page | **Layout & page** group |
 | Read an amount in words / center tables, images, repeat header rows, clean Excel paste, insert a QR code… | **Read amount** (**Tools** group); tick **Show all tools** to reveal **Tables & images**, **Text & marks**, **Character spacing**, **View** and **Insert QR code** |
-| Font size 13/14/15, tone marks, i/y, decimal comma, To Unicode (.VnTime/VNI), condense/expand, fit paragraphs | Tick **Show all tools** → **Text & marks** · **Character spacing** |
+| Font size 13/14/15, tone marks, i/y, decimal comma, To Unicode (.VnTime/VNI), condense/expand, fit paragraphs | Tick **Show all tools** → **Text & marks** · **Character spacing**; click **Spacing options…** to change the per-click step (default 0.1 pt) |
 | Read the rules, guide (current language), switch language, check for updates, report an issue, see version | **Info** menu (**Info** group) |
 
 - **First time?** Click **Preview** in **Options…** to see exactly what will change before you click **Apply**.
@@ -119,6 +120,10 @@ After installation, open Word and click the **Gọt Chữ** tab on the ribbon:
 | **Gọt Chữ tab — Show all tools on** | **Info menu** |
 | :---: | :---: |
 | <img src="docs/screenshots/en/ribbon-full.png" width="640" alt="Gọt Chữ tab with Show all tools on: Tables &amp; images, Text &amp; marks, Character spacing, View and Insert QR code"> | <img src="docs/screenshots/en/info-menu.png" width="300" alt="Info menu: Rules &amp; limits, User guide, Tiếng Việt/English, Check for updates, Report an issue, About"> |
+
+| **Insert QR code** — matching Fluent dialog | **Character spacing options** — custom step per click |
+| :---: | :---: |
+| <img src="docs/screenshots/en/qr-dialog.png" width="360" alt="Insert QR code dialog: green header, logo, content field, Insert QR code and Cancel buttons"> | <img src="docs/screenshots/en/spacing-options.png" width="360" alt="Character spacing options dialog: condense and expand step per click, default 0.1 pt"> |
 
 More step-by-step screenshots (in Vietnamese) are in the [**User guide**](docs/HUONG-DAN-SU-DUNG.md) — also the offline PDF opened from **User guide** in Word.
 

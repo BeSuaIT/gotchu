@@ -2,6 +2,18 @@
 
 Mọi thay đổi chính của Gọt Chữ (tóm tắt, gạch đầu dòng). Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [3.4.0] — 2026-12-30
+
+### Thêm mới
+- **Tùy chọn giãn chữ…** (nhóm **Giãn chữ**): đặt riêng bước co chữ và bước giãn chữ cho mỗi lần bấm nút ◀ / ▶ — mặc định 0,1 pt, chỉnh được từ 0,05 đến 2,0 pt (ví dụ 0,2 hoặc 0,3); lưu registry `CharSpacingStepCondense` / `CharSpacingStepExpand`, chặn giá trị sai; **Co vừa đoạn** vẫn tự dò 0,1 pt.
+
+### Thay đổi
+- **Hộp thoại Chèn mã QR** làm lại theo giao diện Fluent đồng bộ với Đọc số tiền/Thông tin Add-in/Kiểm tra cập nhật (tiêu đề xanh + logo + phụ đề, nền kem, footer nút Chèn mã QR/Hủy, ô nhập tự chọn nội dung).
+- Cập nhật ảnh giao diện (Việt + Anh), Hướng dẫn sử dụng, Quy tắc & giới hạn, README, CAI-DAT, KIEN-TRUC và 4 PDF offline.
+
+### Kiểm thử
+- Lõi 62/62; automation Word `test-feature14.ps1` **13/13** (hộp thoại QR kiểu Fluent + điền sẵn + tạo ảnh 3,5 cm; Tùy chọn giãn chữ mặc định 0,1; chặn giá trị sai; lưu 0,2/0,3; áp dụng ◀ ▶ ⬤; mở lại giữ giá trị); `test-feature13.ps1` **33/33**; bộ cài `test-setup34.ps1` **57/57**.
+
 ## [3.3.0] — 2026-12-30
 
 ### Thêm mới
