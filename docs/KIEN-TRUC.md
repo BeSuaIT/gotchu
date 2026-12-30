@@ -55,7 +55,7 @@ Gotchu-Setup-<version>.exe (Win32 x86, một tệp, nhúng Gotchu.AddIn.x86.dll 
 
 | Tệp | Vai trò |
 | --- | --- |
-| `src/native/version.h` | Phiên bản dùng chung (3.1.0) + macro cho RC/C++. |
+| `src/native/version.h` | Phiên bản dùng chung (3.2.0) + macro cho RC/C++. |
 | `src/native/core/text_util.h` | Phân loại ký tự Unicode (chữ, số, khoảng trắng, dấu kết hợp), chuẩn hóa hoa/thường, trim, `formatString`. |
 | `src/native/core/gotchu_core.h` | Kiểu dữ liệu: `StandardId`, `ToneStyle { Keep, Old, New }`, `RuleOptions` (V06–V10, mặc định tắt), `Counts` (gồm `spaces/ellipsis/bullet/tone/date`), `Hunk`, `ParagraphStyle`, `ParagraphInfo` (có cờ `skipped`), `LayoutPlan`, `NormalizeResult`, `DetectionResult`, `PageLayoutSpec`; khai báo `normalizeSpaces/normalizeEllipsis/normalizeBulletMarkers/normalizeTonePlacement/normalizeDecreeDates`, `normalizeText/normalizeBlock` có `protectedTerms` + `RuleOptions`, `parseProtectedTerms`, `joinProtectedTerms`. |
 | `src/native/core/normalizer.cpp` | V01–V05 & APA: gạch dài, nháy cong (máy trạng thái), `&` → “và”, bỏ phẩy trước “và”, khoảng số en dash, bảo vệ số điện thoại; **Từ điển bảo vệ** (vùng khớp không phân biệt hoa/thường → ký tự Private Use → khôi phục nguyên văn); **quy tắc tùy chọn V06–V10** chạy sau V01–V05/APA theo thứ tự V07 → V08 → V09 → V10 → V06 (`normalizeSpaces`, `normalizeEllipsis`, `normalizeBulletMarkers`, `normalizeTonePlacement` với bảng 50 ký tự nguyên âm có dấu, `normalizeDecreeDates`); `normalizeText`, `normalizeBlock`, `parseProtectedTerms`, `joinProtectedTerms`. |
@@ -209,7 +209,7 @@ Mọi lời gọi Word đều qua `disp::getProp/putProp/call` (IDispatch `GetID
 - **Kiểm tra cập nhật (`updater::check`):**
   - URL: `GOTCHU_UPDATE_FEED` nếu có, mặc định `https://api.github.com/repos/BeSuaIT/gotchu/releases/latest`; GET bằng WinHTTP với `User-Agent: Gotchu-Setup/3.0.0`, `Accept: application/vnd.github+json`, TLS 1.2 (kèm TLS 1.1/1.0), tự theo redirect. Lỗi kết nối được mô tả kèm mã (ví dụ 12175 → lỗi bảo mật TLS/SSL + hướng dẫn KB3140245 cho Windows 7; 12029 → không kết nối được; HTTP 403 → kèm lý do và trường `message` của GitHub nếu có).
   - **Fallback TLS nội bộ:** với URL `https://`, nếu WinHTTP lỗi không phải lỗi HTTP (ví dụ 12175 trên Windows 7 chưa có TLS 1.2, lỗi chứng chỉ, kết nối), `httpGet`/`httpDownload` gọi lại `tlsclient` (mbedTLS 2.28.8 + CA bundle nhúng, TLS 1.2, SNI + kiểm tra hostname, redirect). Biến môi trường `GOTCHU_FORCE_TLS_FALLBACK=1` ép dùng TLS nội bộ để kiểm thử. Nếu cả hai đều lỗi, thông báo gộp cả hai nội dung lỗi (`winError | fallbackError`).
-  - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 3.1.0) <= 0` → đang dùng bản mới nhất.
+  - Parse JSON bằng parser tối giản; đọc `tag_name`; nếu `compareVersions(tag, 3.2.0) <= 0` → đang dùng bản mới nhất.
   - Chọn asset `.exe` tên `Gotchu-Setup-<version>.exe` (fallback asset `.exe` có `Gotchu-Setup`), tìm asset `<tên>.sha256` đi kèm.
 - **Tải & xác minh (`updater::download`):**
   - đích: cùng thư mục với bộ cài hiện tại (`Gotchu-Setup-<version-mới>.exe`), nếu không ghi được thì `%TEMP%\Gotchu\Updates`;
@@ -470,3 +470,29 @@ struct ApplySummary { Counts counts; int processedParagraphs, skippedParagraphs,
 - **Automation Word 365 64-bit**: `test-feature11.ps1` **61/61** (resource ribbon, menu Trình bày, hộp thoại Đọc số tiền — gồm kiểm tra không còn dòng ghi công trong ribbon/menu/hộp thoại, 7 thao tác Trình bày), `test-feature11-en.ps1` **19/19**; hồi quy `test-feature10.ps1` **98/98**, `test-feature10-en.ps1` **29/29**, `test-feature8.ps1` **59/59**, `test-feature5.ps1` **30/30**.
 - **Bộ cài**: `test-setup31.ps1` **57/57** (thêm nút Mở Word: tắt khi chưa cài, sáng sau khi cài, bấm mở Word thật; ghi công ở chân bộ cài; bullet; zip 3.1.0).
 - **Ghi chú harness**: hộp thoại Báo lỗi tự đóng sau khi Gửi rồi mới hiện MessageBox hướng dẫn (cùng tiêu đề, có thể tái sử dụng HWND của dialog vừa đóng) — kịch bản phải tìm MessageBox theo nội dung thay vì loại trừ theo HWND; UIA `Invoke` trên ribbon trả `OK` ngay cả khi một dialog modal khác đang mở chặn Word, nên cần đóng dialog trước.
+
+
+## 11. Kiến trúc 3.2.0 — menu Thông tin, tài liệu song ngữ & cập nhật hai tầng
+
+### 11.1. Thông tin & About
+
+- `ribbon.xml`/`ribbon.en.xml`: nhóm `grpHelp` chỉ còn `dynamicMenu id="mnuInfo"` (`imageMso="Info"`, `getContent="GetInfoMenu"`); callback thứ 9 trong `kCallbackNames`; `buildInfoMenuXml()` dựng 6 mục: `info_rules`, `info_guide`, `info_lang_vi`/`info_lang_en` (dấu ✓ ở ngôn ngữ đang dùng), `info_update`, `info_issue`, `info_about`.
+- `executeAction`: `info_rules`/`info_guide` chọn tài nguyên theo `loc::isEn()` (`IDR_PDF_RULES`/`IDR_PDF_RULES_EN` 120/122, `IDR_PDF_GUIDE`/`IDR_PDF_GUIDE_EN` 121/123); `info_lang_vi|en` ghi registry `Language` rồi thông báo nhắc khởi động lại; `info_about` mở `about.cpp` (`IDD_ABOUT 209`, control 6101–6112: phiên bản, Word Version/Build, bitness, Windows (RtlGetVersion), ngôn ngữ, đường dẫn DLL `util::modulePath(hInst)`, giấy phép, nút Sao chép & Trang dự án).
+- Ảnh minh họa tiếng Anh: `docs/screenshots/en/*.png`; tài liệu `docs/QUY-TAC.en.md`, `docs/HUONG-DAN-SU-DUNG.en.md`; `scripts/build_pdf_docs.py` dựng 4 PDF (`assets/docs/*.pdf`, bản `-en.pdf`); `addin.rc` nhúng RCDATA 120–123.
+
+### 11.2. Cập nhật trong bộ cài
+
+- `updater::check` (`setup/update.cpp`) luôn trả về `UpdateInfo` khi đọc được feed (kể cả khi không có bản mới): `latestVersion`, `assetName/assetUrl/checksumUrl`, `notes` (body), `hasInstallerUpdate = latest > GOTCHU_VERSION`. `GOTCHU_UPDATE_FEED` ghi đè URL feed.
+- `setup_ui.cpp`: `SetupState` thêm `checkOk/installerUpdate/addinUpdate/latestVersion/notesSummary`; `applyUpdatePanel()` tính lại khối cảnh báo: nếu `installerUpdate` → khóa Cài đặt/Gỡ cài đặt/Mở Word, hiện tiêu đề + **Có gì mới** (`util::summarizeReleaseNotes`) + nút `IDC_BTN_UPDATE` (1015) gọi `startInstallerUpdate()` → `updater::download` (tải cùng thư mục bản cũ, SHA-256) → `updater::launchReplacement` (helper xóa bản cũ, mở bản mới) → thoát; nếu không có bản cài mới nhưng Add-in đã cài cũ hơn `latestVersion` → tiêu đề cảnh báo Add-in + đổi nút chính thành “Cập nhật Add-in” (changelog vẫn hiện). Dialog 760×720, khối cảnh báo ở y≈492–616.
+- Chuỗi mới trong `setup_strings.cpp`: `info.installer_latest`, `info.installed_latest`, `info.installed_update`, `update.installer_title`, `update.addin_title`, `update.whats_new`, `update.btn_update_installer`, `update.btn_update_addin`, `update.no_notes`.
+
+### 11.3. Cập nhật trong Word (add-in)
+
+- `common/util.*`: `util::summarizeReleaseNotes(markdown, maxBullets=8, maxChars=900)` (chỉ giữ bullet, bỏ heading/bảng/code/ảnh/định dạng, cắt dòng 150 ký tự, thêm “• ”), `util::sha256Bytes/sha256File` (BCrypt).
+- `addin_update.cpp` viết lại: `fetchReleaseInfo` (WinHTTP JSON: `tag_name`, `html_url`, `body`, `assets[]`; feed = registry `UpdateFeed` → env `GOTCHU_UPDATE_FEED` → GitHub); `downloadInstallerAndApply` (tải `Gotchu-Setup-<ver>.exe` vào `%LOCALAPPDATA%\Gotchu\updates`, kiểm SHA-256, `LoadLibraryEx(..., LOAD_LIBRARY_AS_DATAFILE)` + `FindResource` RCDATA 202/201 để rút DLL, ghi đè `Gotchu.AddIn.x64.dll`/`x86.dll` qua tệp `.new` + đổi tên bản cũ `.old.<pid>`, cập nhật `InstalledVersion`, `PendingUpdateNotice`, `PendingUpdateNotes`).
+- `startAutoCheck`: dọn `.old*`, hiện thông báo **cập nhật thành công** nếu `PendingUpdateNotice == GOTCHU_VERSION_STR` (rồi xóa cờ), sau đó kiểm tra tự động (1 lần/24 giờ) và tự cài nếu có bản mới — thông báo kèm changelog nhắc lưu tài liệu + đóng/mở lại Word.
+- `showUpdateDialog`: dialog `IDD_UPDATE` (640×500; `IDC_UPD_INFO` 5004, `IDC_UPD_NOTES` 5009, `IDC_UPD_BTN_UPDATE` 5010, checkbox tự động 5005, link Releases 5006, Đóng 5007): kiểm tra ở luồng nền, hiện “Đang kiểm tra…” → “Đã có phiên bản mới x.y.z” / “Bạn đang dùng bản mới nhất” + **Có gì mới**; **Cập nhật ngay** tải & cài như tự động rồi hiện thông báo đóng/mở lại.
+
+### 11.4. Kiểm thử 3.2.0
+
+- Lõi 62/62. Automation Word `test-feature12.ps1` **44/44** (kiểm tra cả giao diện Việt và Anh trong cùng kịch bản): menu Thông tin (VI/EN, dấu ✓ ngôn ngữ), Thông tin Add-in, Sao chép thông tin, đổi ngôn ngữ qua menu, tài liệu offline đúng ngôn ngữ (Việt → `quy-tac.pdf`/`huong-dan-su-dung.pdf`; Anh → bản `-en.pdf`), hộp thoại kiểm tra cập nhật với feed giả HTTP cục bộ (có bản mới kèm changelog gạch đầu dòng / bản mới nhất), cập nhật thủ công & tự động (tải – kiểm SHA-256 – rút DLL từ bộ cài – ghi đè – thông báo changelog – `InstalledVersion`/`PendingUpdateNotice`), dọn tệp `.old`, thông báo cập nhật thành công ở lần mở kế tiếp. `test-setup32.ps1` **57/57** (im lặng, GUI, gỡ cài đặt, zip 3.2.0). Luồng cập nhật bộ cài với feed giả (`GOTCHU_UPDATE_FEED`): khóa cài đặt + changelog khi có bộ cài mới, trạng thái bản mới nhất, gợi ý Cập nhật Add-in, tải bản mới cùng thư mục – xóa bản cũ – mở bản mới được kiểm chứng bằng probe riêng trên build 3.2.0. Hồi quy `test-feature11.ps1` **61/61**, `test-feature11-en.ps1` **19/19**.

@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = [
     (ROOT / "docs" / "QUY-TAC.md", ROOT / "assets" / "docs" / "quy-tac.pdf"),
     (ROOT / "docs" / "HUONG-DAN-SU-DUNG.md", ROOT / "assets" / "docs" / "huong-dan-su-dung.pdf"),
+    (ROOT / "docs" / "QUY-TAC.en.md", ROOT / "assets" / "docs" / "quy-tac-en.pdf"),
+    (ROOT / "docs" / "HUONG-DAN-SU-DUNG.en.md", ROOT / "assets" / "docs" / "huong-dan-su-dung-en.pdf"),
 ]
 
 CSS = """

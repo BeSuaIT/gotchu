@@ -490,16 +490,30 @@ const Entry kEntries[] = {
     { L"options.settings.import_read_failed", L"Không đọc được tệp thiết lập:\r\n{0}", L"Could not read the settings file:\r\n{0}" },
     { L"options.settings.import_done", L"Đã nhập thiết lập mặc định và {0} preset từ tệp.", L"Imported the default settings and {0} presets from the file." },
 
-    // --- 3.0.0: kiểm tra cập nhật từ add-in ---
+    // --- 3.0.0 / 3.2.0: kiểm tra & tự cập nhật từ add-in ---
     { L"update.dialog_title", L"Gọt Chữ — Kiểm tra cập nhật", L"Gọt Chữ — Check for updates" },
     { L"update.heading", L"Kiểm tra cập nhật", L"Check for updates" },
-    { L"update.subtitle", L"Tự động khi mở Word hoặc kiểm tra thủ công trên GitHub Releases", L"Automatic on Word startup or manual check on GitHub Releases" },
+    { L"update.subtitle", L"Tự động khi mở Word hoặc kiểm tra thủ công — tự tải và cài bản mới", L"Automatic on Word startup or manual check — downloads and installs new versions" },
     { L"update.current_version", L"Phiên bản hiện tại: Gọt Chữ {0}", L"Current version: Gọt Chữ {0}" },
-    { L"update.auto_check", L"Tự động kiểm tra cập nhật khi mở Word", L"Automatically check for updates when Word starts" },
-    { L"update.info", L"Tự động: khi mở Word, Gọt Chữ kiểm tra bản phát hành mới nhất trên GitHub (tối đa một lần mỗi 24 giờ) và chỉ hiện thông báo nếu có bản mới hơn; không gửi tài liệu hay dữ liệu cá nhân.\r\n\r\nThủ công: mở trang Releases trên GitHub trong trình duyệt để xem và tải bản mới nhất.", L"Automatic: when Word starts, Gọt Chữ checks the latest GitHub release (at most once every 24 hours) and only shows a notice when a newer version exists; no document or personal data is sent.\r\n\r\nManual: open the Releases page on GitHub in your browser to view and download the latest version." },
-    { L"update.btn_releases", L"Mở trang Releases (kiểm tra thủ công)", L"Open Releases page (manual check)" },
-    { L"update.auto_new_title", L"Gọt Chữ — Có bản cập nhật", L"Gọt Chữ — Update available" },
-    { L"update.auto_new_version", L"Đã có phiên bản Gọt Chữ mới: v{0} (bạn đang dùng v{1}).\r\n\r\nBấm OK để mở trang Releases và tải bản mới.", L"A new Gọt Chữ version is available: v{0} (you are using v{1}).\r\n\r\nClick OK to open the Releases page and download it." },
+    { L"update.auto_check", L"Tự động kiểm tra và cập nhật khi mở Word", L"Automatically check and update when Word starts" },
+    { L"update.checking", L"Đang kiểm tra bản mới nhất trên GitHub…", L"Checking the latest release on GitHub…" },
+    { L"update.found", L"Đã có phiên bản mới {0} (bạn đang dùng {1}). Bấm “Cập nhật ngay” để tải và cài bản mới.", L"Version {0} is available (you are using {1}). Click “Update now” to download and install it." },
+    { L"update.latest", L"Bạn đang dùng bản mới nhất ({0}).", L"You are using the latest version ({0})." },
+    { L"update.notes_label", L"Có gì mới:", L"What's new:" },
+    { L"update.btn_update", L"Cập nhật ngay", L"Update now" },
+    { L"update.btn_releases", L"Mở trang Releases trên GitHub", L"Open the Releases page on GitHub" },
+    { L"update.downloading", L"Đang tải và cài đặt bản {0}…", L"Downloading and installing version {0}…" },
+    { L"update.err_check", L"Không kiểm tra được cập nhật.", L"Could not check for updates." },
+    { L"update.failed_check_manual", L"Không kiểm tra được cập nhật: {0}", L"Could not check for updates: {0}" },
+    { L"update.failed_download", L"Không tải/cài được bản mới: {0}", L"Could not download/install the new version: {0}" },
+    { L"update.no_notes", L"Không có ghi chú phát hành.", L"No release notes." },
+    { L"update.err_no_asset", L"Bản phát hành không có tệp bộ cài để tải.", L"The release has no installer file to download." },
+    { L"update.err_checksum", L"Tệp tải về không khớp mã kiểm tra SHA-256.", L"The downloaded file does not match its SHA-256 checksum." },
+    { L"update.err_extract", L"Không đọc được DLL của bản mới từ bộ cài.", L"Could not read the new add-in DLLs from the installer." },
+    { L"update.auto_done_title", L"Gọt Chữ — Đã cập nhật", L"Gọt Chữ — Updated" },
+    { L"update.auto_done_text", L"Đã tải và cài Gọt Chữ {0} vào Word.\r\n\r\nCó gì mới:\r\n{1}\r\n\r\nHãy lưu tất cả tài liệu đang mở, đóng hẳn Word rồi mở lại để dùng bản mới. Khi mở lại, Gọt Chữ sẽ thông báo cập nhật thành công.", L"Gọt Chữ {0} has been downloaded and installed into Word.\r\n\r\nWhat's new:\r\n{1}\r\n\r\nSave all open documents, close Word completely and reopen it to use the new version. On restart, Gọt Chữ will confirm the successful update." },
+    { L"update.done_title", L"Gọt Chữ — Cập nhật thành công", L"Gọt Chữ — Update complete" },
+    { L"update.done_text", L"Gọt Chữ đã được cập nhật thành công lên phiên bản {0}.\r\n\r\nCó gì mới:\r\n{1}", L"Gọt Chữ was successfully updated to version {0}.\r\n\r\nWhat's new:\r\n{1}" },
     { L"update.open_failed", L"Không mở được trang GitHub: {0}", L"Could not open the GitHub page: {0}" },
 
     // --- 3.0.0: tài liệu PDF nhúng offline ---
@@ -576,6 +590,25 @@ const Entry kEntries[] = {
     { L"menu.tools.align_cells_top", L"Căn trên ô", L"Top-align cells" },
     { L"menu.tools.keep_with_next", L"Giữ cùng đoạn sau", L"Keep with next" },
     { L"menu.tools.highlight_placeholders", L"Tô vàng chỗ trống (...)", L"Highlight placeholders (...)" },
+
+    // --- 3.2.0: menu Thông tin, đổi ngôn ngữ, Thông tin Add-in ---
+    { L"menu.info.rules", L"Quy tắc & giới hạn", L"Rules & limits" },
+    { L"menu.info.guide", L"Hướng dẫn sử dụng", L"User guide" },
+    { L"menu.info.lang_vi", L"Tiếng Việt", L"Tiếng Việt" },
+    { L"menu.info.lang_en", L"English", L"English" },
+    { L"menu.info.update", L"Kiểm tra cập nhật…", L"Check for updates…" },
+    { L"menu.info.issue", L"Báo lỗi / đề xuất…", L"Report an issue…" },
+    { L"menu.info.about", L"Thông tin Add-in", L"About" },
+    { L"lang.switched_title", L"Gọt Chữ — Đổi ngôn ngữ", L"Gọt Chữ — Language" },
+    { L"lang.switched", L"Đã chuyển ngôn ngữ giao diện sang {0}. Hãy lưu tài liệu, đóng hẳn Word rồi mở lại để áp dụng.", L"Interface language switched to {0}. Save your documents, close Word completely and reopen it to apply." },
+    { L"about.title", L"Gọt Chữ — Thông tin Add-in", L"Gọt Chữ — About" },
+    { L"about.heading", L"Thông tin Add-in", L"About" },
+    { L"about.subtitle", L"Phiên bản, môi trường Word/Windows và giấy phép", L"Version, Word/Windows environment and license" },
+    { L"about.info", L"Gọt Chữ — Add-in chuẩn hóa văn bản tiếng Việt cho Microsoft Word\r\n\r\nPhiên bản: {0}\r\nMicrosoft Word: {1} ({2})\r\nHệ điều hành: {3}\r\nNgôn ngữ giao diện: {4}\r\nĐường dẫn: {5}\r\n\r\nBản quyền © 2026 Bé Sữa (BeSuaIT)\r\nGiấy phép: CC BY-NC 4.0 (phi thương mại)\r\nDự án: https://github.com/BeSuaIT/gotchu\r\nPhát hành: https://github.com/BeSuaIT/gotchu/releases", L"Gọt Chữ — Vietnamese text normalizer add-in for Microsoft Word\r\n\r\nVersion: {0}\r\nMicrosoft Word: {1} ({2})\r\nOperating system: {3}\r\nInterface language: {4}\r\nPath: {5}\r\n\r\nCopyright © 2026 Bé Sữa (BeSuaIT)\r\nLicense: CC BY-NC 4.0 (non-commercial)\r\nProject: https://github.com/BeSuaIT/gotchu\r\nReleases: https://github.com/BeSuaIT/gotchu/releases" },
+    { L"about.btn_copy", L"Sao chép thông tin", L"Copy info" },
+    { L"about.btn_project", L"Trang dự án", L"Project page" },
+    { L"about.copied", L"Đã sao chép thông tin vào clipboard.", L"Info copied to the clipboard." },
+    { L"about.copy_failed", L"Không sao chép được vào clipboard.", L"Could not copy to the clipboard." },
 };
 
 const Entry* findEntry(const std::wstring& key)

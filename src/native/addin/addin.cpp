@@ -7,6 +7,7 @@
 #include "apa_assistant.h"
 #include "addin_update.h"
 #include "report.h"
+#include "about.h"
 #include "tools_ui.h"
 #include "localization.h"
 #include "log.h"
@@ -231,14 +232,15 @@ const wchar_t* const kCallbackNames[] = {
     L"OnAction",
     L"OnToggle",
     L"GetPresetMenu",
-    L"GetToolsMenu"
+    L"GetToolsMenu",
+    L"GetInfoMenu"
 };
 
 bool isLargeControl(const std::wstring& id)
 {
     static const wchar_t* const ids[] = {
         L"btnQuick", L"btnToggleSelection", L"btnToggleTrack", L"btnOptions", L"btnBatch", L"mnuPresets",
-        L"btnGeneral", L"btnAdmin", L"btnApa", L"btnApaAssistant", L"btnRules", L"btnGuide", L"btnIssues", L"btnUpdate"
+        L"btnGeneral", L"btnAdmin", L"btnApa", L"btnApaAssistant", L"btnRules", L"btnGuide", L"btnIssues", L"btnUpdate", L"mnuInfo"
     };
     for (const wchar_t* x : ids) if (id == x) return true;
     return false;
@@ -681,14 +683,36 @@ void openEmbeddedPdf(int resourceId, const wchar_t* fileName)
 void showUpdateDialogFromRibbon()
 {
     HWND owner = wd::ownerWindow(g_app);
-    bool current = addin_update::autoCheckEnabled();
-    bool selected = current;
-    addin_update::showUpdateDialog(g_hInst, owner, current, selected);
-    if (selected != current)
-    {
-        addin_update::setAutoCheckEnabled(selected);
-        if (selected) addin_update::startAutoCheck();
-    }
+    addin_update::showUpdateDialog(g_hInst, owner);
+}
+
+void openRulesDoc()
+{
+    if (loc::isEn()) openEmbeddedPdf(IDR_PDF_RULES_EN, L"quy-tac-en.pdf");
+    else openEmbeddedPdf(IDR_PDF_RULES, L"quy-tac.pdf");
+}
+
+void openGuideDoc()
+{
+    if (loc::isEn()) openEmbeddedPdf(IDR_PDF_GUIDE_EN, L"huong-dan-su-dung-en.pdf");
+    else openEmbeddedPdf(IDR_PDF_GUIDE, L"huong-dan-su-dung.pdf");
+}
+
+void switchLanguage(const std::wstring& lang)
+{
+    HWND owner = wd::ownerWindow(g_app);
+    std::wstring current = loc::isEn() ? L"en" : L"vi";
+    if (lang == current) return;
+    util::setRegString(HKEY_CURRENT_USER, L"Software\\BeSuaIT\\Gotchu", L"Language", lang);
+    std::wstring name = lang == L"en" ? L"English" : L"Tiếng Việt";
+    std::wstring msg = loc::f(L"lang.switched", { name });
+    MessageBoxW(owner, msg.c_str(), loc::t(L"lang.switched_title"), MB_OK | MB_ICONINFORMATION);
+}
+
+void showAboutFromRibbon()
+{
+    HWND owner = wd::ownerWindow(g_app);
+    showAboutDialog(g_hInst, owner, g_app);
 }
 
 void showReportFromRibbon()
@@ -760,6 +784,31 @@ std::wstring buildToolsMenuXml()
     return xml;
 }
 
+std::wstring buildInfoMenuXml()
+{
+    std::wstring xml = L"<menu xmlns=\"http://schemas.microsoft.com/office/2006/01/customui\">";
+    auto addItem = [&xml](const wchar_t* controlId, const std::wstring& label) {
+        xml += L"<button id=\"";
+        xml += controlId;
+        xml += L"\" label=\"";
+        xml += xmlEscape(label);
+        xml += L"\" onAction=\"OnAction\"/>";
+    };
+    addItem(L"info_rules", loc::t(L"menu.info.rules"));
+    addItem(L"info_guide", loc::t(L"menu.info.guide"));
+    xml += L"<menuSeparator id=\"info_sep1\"/>";
+    bool en = loc::isEn();
+    addItem(L"info_lang_vi", std::wstring(en ? L"" : L"✓ ") + loc::t(L"menu.info.lang_vi"));
+    addItem(L"info_lang_en", std::wstring(en ? L"✓ " : L"") + loc::t(L"menu.info.lang_en"));
+    xml += L"<menuSeparator id=\"info_sep2\"/>";
+    addItem(L"info_update", loc::t(L"menu.info.update"));
+    addItem(L"info_issue", loc::t(L"menu.info.issue"));
+    xml += L"<menuSeparator id=\"info_sep3\"/>";
+    addItem(L"info_about", loc::t(L"menu.info.about"));
+    xml += L"</menu>";
+    return xml;
+}
+
 void showMoneyTools()
 {
     HWND owner = wd::ownerWindow(g_app);
@@ -777,10 +826,13 @@ void executeAction(const std::wstring& id)
     else if (id == L"btnBatch") showBatch();
     else if (id == L"btnApaAssistant") showApaAssistant();
     else if (id == L"btnToggleSelection") toggleSelection();
-    else if (id == L"btnRules") openEmbeddedPdf(IDR_PDF_RULES, L"quy-tac.pdf");
-    else if (id == L"btnGuide") openEmbeddedPdf(IDR_PDF_GUIDE, L"huong-dan-su-dung.pdf");
-    else if (id == L"btnIssues") showReportFromRibbon();
-    else if (id == L"btnUpdate") showUpdateDialogFromRibbon();
+    else if (id == L"btnRules" || id == L"info_rules") openRulesDoc();
+    else if (id == L"btnGuide" || id == L"info_guide") openGuideDoc();
+    else if (id == L"btnIssues" || id == L"info_issue") showReportFromRibbon();
+    else if (id == L"btnUpdate" || id == L"info_update") showUpdateDialogFromRibbon();
+    else if (id == L"info_lang_vi") switchLanguage(L"vi");
+    else if (id == L"info_lang_en") switchLanguage(L"en");
+    else if (id == L"info_about") showAboutFromRibbon();
     else if (id == L"btnMoneyReader") showMoneyTools();
     else if (id == L"tool_center_tables" || id == L"tool_center_images" || id == L"tool_repeat_header" ||
              id == L"tool_align_cells_center" || id == L"tool_align_cells_top" || id == L"tool_keep_with_next" ||
@@ -987,6 +1039,16 @@ public:
             case 8: // GetToolsMenu(IRibbonControl) -> BSTR (XML menu)
             {
                 std::wstring xml = buildToolsMenuXml();
+                if (result)
+                {
+                    result->vt = VT_BSTR;
+                    result->bstrVal = SysAllocStringLen(xml.c_str(), (UINT)xml.size());
+                }
+                return S_OK;
+            }
+            case 9: // GetInfoMenu(IRibbonControl) -> BSTR (XML menu)
+            {
+                std::wstring xml = buildInfoMenuXml();
                 if (result)
                 {
                     result->vt = VT_BSTR;

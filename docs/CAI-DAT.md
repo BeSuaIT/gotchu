@@ -17,8 +17,8 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 
 ### 2.1. Bộ cài `Gotchu-Setup-<version>.exe` (khuyên dùng)
 
-1. Tải `Gotchu-Setup-3.1.0.exe` (và tệp `Gotchu-Setup-3.1.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
-2. Chạy `Gotchu-Setup-3.1.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
+1. Tải `Gotchu-Setup-3.2.0.exe` (và tệp `Gotchu-Setup-3.2.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
+2. Chạy `Gotchu-Setup-3.2.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
    - Bộ cài **chưa được ký số code-signing**, nên Windows SmartScreen có thể hiện cảnh báo. Chọn **More info → Run anyway** nếu bạn tải tệp từ trang Releases chính thức.
    - Có thể đối chiếu mã SHA-256 với nội dung tệp `.sha256` trước khi chạy.
 3. Ở góc trên bên phải bộ cài, chọn ngôn ngữ giao diện **Tiếng Việt** hoặc **English**. Lựa chọn này áp dụng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (lưu trong registry, xem mục 2.4).
@@ -43,10 +43,10 @@ Dùng cho phòng máy hoặc triển khai tự động; **vẫn chỉ ghi HKCU, 
 
 ```powershell
 # Cài đặt (hoặc cài đặt lại) im lặng; /lang=vi hoặc /lang=en
-Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
 
 # Gỡ cài đặt im lặng
-Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 | Tham số | Ý nghĩa |
@@ -59,13 +59,13 @@ Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/uninstall','/silent' -Wai
 
 ### 2.2. Cài bằng script (dự phòng)
 
-Nếu không chạy được bộ cài, dùng gói zip `Gotchu-3.1.0-win.zip` (cũng có trong Releases):
+Nếu không chạy được bộ cài, dùng gói zip `Gotchu-3.2.0-win.zip` (cũng có trong Releases):
 
 1. Giải nén vào một thư mục bất kỳ, ví dụ `C:\Gotchu`. Trong thư mục có:
 
    ```text
-   Gotchu-Setup-3.1.0.exe
-   Gotchu-Setup-3.1.0.exe.sha256
+   Gotchu-Setup-3.2.0.exe
+   Gotchu-Setup-3.2.0.exe.sha256
    Gotchu.AddIn.x86.dll
    Gotchu.AddIn.x64.dll
    install.ps1
@@ -136,7 +136,7 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
 
 HKCU\Software\BeSuaIT\Gotchu
     Language            = vi | en          (ngôn ngữ giao diện add-in; đổi được trong Tùy chọn từ 3.0.0; thiếu khóa thì theo ngôn ngữ Windows)
-    InstalledVersion    = 3.1.0
+    InstalledVersion    = 3.2.0
     TrackChanges        = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; thiếu khóa = tắt)
     SkipYellowHighlight = 0 | 1             (tùy chọn “Bỏ qua đoạn tô nền vàng” của thiết lập hiện tại — đồng bộ từ presets.txt; thiếu khóa = bật)
     SkipBookmark        = 0 | 1             (tùy chọn “Bỏ qua đoạn có bookmark gotchu_skip” của thiết lập hiện tại; thiếu khóa = bật)
@@ -160,7 +160,7 @@ Tệp trên đĩa:
 %LOCALAPPDATA%\Gotchu\docs\huong-dan-su-dung.pdf # PDF nhúng sẵn Hướng dẫn sử dụng (trích từ resource DLL khi mở lần đầu)
 ```
 
-Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-3.1.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài (từ 3.0.0): mở **Tùy chọn & Xem trước**, chọn ngôn ngữ ở cuối cột trái, đóng hộp thoại rồi **đóng hẳn Word và mở lại**; hoặc mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại**; hoặc sửa `Language` trong registry rồi khởi động lại Word.
+Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-3.2.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài (từ 3.0.0): mở **Tùy chọn & Xem trước**, chọn ngôn ngữ ở cuối cột trái, đóng hộp thoại rồi **đóng hẳn Word và mở lại**; hoặc mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại**; hoặc sửa `Language` trong registry rồi khởi động lại Word.
 
 ### 2.5. Kiểm tra sau khi cài
 
@@ -242,6 +242,16 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
   - **Mở trang Releases (kiểm tra thủ công)**: mở `https://github.com/BeSuaIT/gotchu/releases` trong trình duyệt mặc định.
 - Add-in không tự tải/cài bản mới (khác với bộ cài); muốn cập nhật, tải bộ cài mới từ Releases rồi chạy.
 - Hộp thoại **Báo lỗi / đề xuất…**: mở `https://github.com/BeSuaIT/gotchu/issues/new?title=…&body=…` với nội dung điền sẵn (chi tiết, email nếu có, phiên bản Gọt Chữ/Word, ngôn ngữ giao diện). Ảnh đính kèm được sao chép vào clipboard (CF_DIB + PNG nếu là PNG) để dán `Ctrl+V` vào issue; nếu không sao chép được, hộp thoại hướng dẫn kéo-thả ảnh. **Không có dữ liệu nào được gửi trước khi người dùng bấm Submit new issue trên GitHub.**
+
+
+### 3.4. Cập nhật bộ cài nhiều bước & tự cập nhật Add-in (3.2.0)
+
+- **Bộ cài** khi mở so sánh phiên bản bộ cài đang chạy và phiên bản Add-in đã cài (registry `InstalledVersion`, không có thì đọc phiên bản tệp DLL) với bản phát hành mới nhất trên GitHub. Có thể trỏ URL kiểm tra bằng biến môi trường `GOTCHU_UPDATE_FEED` (dùng khi thử nghiệm).
+- **Có bộ cài mới hơn:** nút **Cài đặt / Gỡ cài đặt / Mở Word** bị khóa, khối cảnh báo hiện **Có gì mới** (gạch đầu dòng tóm tắt từ ghi chú phát hành) và nút **Cập nhật bộ cài**. Bấm nút này: tải bộ cài mới về cùng thư mục với bản cũ (kiểm SHA-256), chạy helper chờ bản cũ thoát, **xóa bộ cài cũ** và mở bộ cài mới. Bộ cài mới tự kiểm tra lại; khi đã là bản mới nhất mới kiểm tra Add-in.
+- **Có bản cập nhật Add-in (bộ cài đã mới nhất, Add-in cũ hơn bản đi kèm):** hiện khối **Có bản cập nhật Gọt Chữ x.y.z cho Word** kèm changelog, nút chính đổi thành **Cập nhật Add-in** (cài bộ DLL đi kèm như Cài đặt lại).
+- **Trong Word (Thông tin → Kiểm tra cập nhật…):** tự động 1 lần/24 giờ (`AutoUpdateCheck`, `LastUpdateCheck`) hoặc thủ công. Khi có bản mới: tải bộ cài mới vào `%LOCALAPPDATA%\Gotchu\updates`, xác minh SHA-256, rút DLL x64/x86 nhúng trong bộ cài (RCDATA 202/201), ghi đè `Gotchu.AddIn.x64.dll` / `x86.dll` (bản cũ đổi tên `.old.<pid>` và tự xóa ở lần mở sau), cập nhật `InstalledVersion`, lưu `PendingUpdateNotice` / `PendingUpdateNotes`, hiện thông báo kèm changelog nhắc lưu tài liệu và đóng hẳn Word. Lần mở kế tiếp hiện **cập nhật thành công** rồi xóa cờ chờ. Lỗi ở chế độ tự động thất bại im lặng; thủ công báo lỗi trong hộp thoại.
+- **Thử nghiệm không cần phát hành thật:** đặt khoá registry `HKCU\Software\BeSuaIT\Gotchu\UpdateFeed` trỏ tới URL JSON dạng GitHub Releases API (cho add-in) hoặc biến môi trường `GOTCHU_UPDATE_FEED` (cho bộ cài).
+- **Tài liệu offline:** 4 PDF nhúng (`quy-tac.pdf`, `quy-tac-en.pdf`, `huong-dan-su-dung.pdf`, `huong-dan-su-dung-en.pdf`), chọn theo ngôn ngữ giao diện (`Language`), ghi ra `%LOCALAPPDATA%\Gotchu\docs`.
 
 ## 4. Xử lý sự cố
 

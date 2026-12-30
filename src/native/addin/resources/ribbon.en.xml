@@ -47,19 +47,10 @@
                        screentip="Table, image and paragraph layout tools"
                        supertip="Center tables/images, repeat table header rows, center or top-align cells, keep with next, highlight ellipsis placeholders."/>
         </group>
-        <group id="grpHelp" label="Help">
-          <button id="btnRules" label="Rules &amp; limits" size="large" imageMso="Info" onAction="OnAction"
-                  screentip="Rules &amp; limits"
-                  supertip="Open the Rules &amp; limits document (PDF embedded in the add-in, no network required; Vietnamese)."/>
-          <button id="btnGuide" label="User guide" size="large" imageMso="Help" onAction="OnAction"
-                  screentip="Full user guide"
-                  supertip="Open the full User guide for every feature (PDF embedded in the add-in, no network required; Vietnamese)."/>
-          <button id="btnUpdate" label="Check for updates…" size="large" imageMso="FileStartWorkflow" onAction="OnAction"
-                  screentip="Check for updates"
-                  supertip="Turn automatic update checks on/off when Word starts, or open the GitHub Releases page to check manually."/>
-          <button id="btnIssues" label="Report an issue…" size="large" imageMso="Callout" onAction="OnAction"
-                  screentip="Report an issue / request a feature"
-                  supertip="Open the report form (email, issue title, details, image attachment) and send it to GitHub Issues. Nothing is sent until you submit on GitHub."/>
+        <group id="grpHelp" label="Info">
+          <dynamicMenu id="mnuInfo" label="Info" size="large" imageMso="Info" getContent="GetInfoMenu"
+                       screentip="Info &amp; help"
+                       supertip="Rules &amp; limits, User guide (in the current interface language), switch language, Check for updates, Report an issue and About."/>
         </group>
       </tab>
     </tabs>

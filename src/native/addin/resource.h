@@ -8,6 +8,8 @@
 #define IDR_ICON64 112
 #define IDR_PDF_RULES 120
 #define IDR_PDF_GUIDE 121
+#define IDR_PDF_RULES_EN 122
+#define IDR_PDF_GUIDE_EN 123
 
 #define IDD_RESULT 201
 #define IDD_OPTIONS 202
@@ -17,6 +19,7 @@
 #define IDD_UPDATE 206
 #define IDD_REPORT 207
 #define IDD_MONEY 208
+#define IDD_ABOUT 209
 
 // Dialog Trợ lý APA 7: 4001..4099
 #define IDC_APA_TITLE 4001
@@ -202,6 +205,9 @@
 #define IDC_UPD_CHK_AUTO 5005
 #define IDC_UPD_BTN_RELEASES 5006
 #define IDC_UPD_BTN_CLOSE 5007
+#define IDC_UPD_NOTES_LABEL 5008
+#define IDC_UPD_NOTES 5009
+#define IDC_UPD_BTN_UPDATE 5010
 
 // Dialog báo lỗi / đề xuất: 6000..6099
 #define IDC_REP_HEADING 6001
@@ -220,6 +226,15 @@
 #define IDC_REP_IMAGE_NOTE 6014
 #define IDC_REP_BTN_SEND 6015
 #define IDC_REP_BTN_CANCEL 6016
+
+// Dialog Thông tin Add-in: 6100..6199
+#define IDC_ABOUT_TITLE 6101
+#define IDC_ABOUT_SUBTITLE 6102
+#define IDC_ABOUT_INFO 6103
+#define IDC_ABOUT_STATUS 6104
+#define IDC_ABOUT_BTN_COPY 6110
+#define IDC_ABOUT_BTN_PROJECT 6111
+#define IDC_ABOUT_BTN_CLOSE 6112
 
 // Dialog Đọc số tiền: 7000..7099
 #define IDC_MONEY_TITLE 7001

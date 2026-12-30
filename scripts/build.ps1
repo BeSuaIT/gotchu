@@ -54,7 +54,7 @@ $commonFlags = '/nologo /utf-8 /std:c++17 /EHsc /O2 /MT /W3 /DUNICODE /D_UNICODE
 $src = Join-Path $root 'src\native'
 $coreSources = @('normalizer.cpp', 'diff.cpp', 'detector.cpp', 'format_planner.cpp', 'presets.cpp', 'apa.cpp', 'money_text.cpp') | ForEach-Object { '"' + (Join-Path $src "core\$_") + '"' }
 $commonSources = @('util.cpp', 'ui.cpp') | ForEach-Object { '"' + (Join-Path $src "common\$_") + '"' }
-$addinSources = @('addin.cpp', 'addin_update.cpp', 'apa_assistant.cpp', 'batch.cpp', 'dialogs.cpp', 'dispatch.cpp', 'localization.cpp', 'log.cpp', 'report.cpp', 'tools_ui.cpp', 'word_adapter.cpp', 'word_tools.cpp') | ForEach-Object { '"' + (Join-Path $src "addin\$_") + '"' }
+$addinSources = @('about.cpp', 'addin.cpp', 'addin_update.cpp', 'apa_assistant.cpp', 'batch.cpp', 'dialogs.cpp', 'dispatch.cpp', 'localization.cpp', 'log.cpp', 'report.cpp', 'tools_ui.cpp', 'word_adapter.cpp', 'word_tools.cpp') | ForEach-Object { '"' + (Join-Path $src "addin\$_") + '"' }
 
 function Invoke-NativeBatch([string]$arch, [string]$workDir, [string[]]$lines, [string]$title) {
     New-Item -ItemType Directory -Force -Path $workDir | Out-Null

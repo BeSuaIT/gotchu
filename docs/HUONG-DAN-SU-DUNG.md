@@ -26,6 +26,10 @@ Mọi thao tác ghi của bộ cài và add-in đều nằm trong `HKCU` và `%L
 
 ![Bộ cài Gọt Chữ: chọn ngôn ngữ ở góc trên bên phải, bấm Cài đặt, sau đó bấm Mở Word](screenshots/setup-vi.png){width=58%}
 
+**Tự cập nhật bộ cài:** khi mở, bộ cài kiểm tra bản mới nhất trên GitHub và so sánh cả phiên bản bộ cài lẫn phiên bản Add-in đang cài trong máy. Nếu có **bộ cài** mới hơn, nút Cài đặt/Gỡ cài đặt bị khóa cho tới khi bạn bấm **Cập nhật bộ cài**: bộ cài mới được tải về cùng thư mục với bản cũ, bản cũ bị xóa và bộ cài mới tự mở lên; khung **Có gì mới** liệt kê thay đổi chính. Khi đã vào được bộ cài mới nhất, bộ cài mới kiểm tra tiếp Add-in đang cài và hiện nút **Cập nhật Add-in** (kèm changelog) nếu bản cài cũ hơn.
+
+![Bộ cài thấy bản mới hơn: hiện changelog, khóa Cài đặt/Gỡ cài đặt và yêu cầu bấm Cập nhật bộ cài trước](screenshots/setup-update.png){width=62%}
+
 ### 2.2. Cài đặt im lặng / triển khai hàng loạt (dòng lệnh)
 
 Dùng cho phòng máy hoặc triển khai tự động; **vẫn ghi HKCU, không cần quyền Administrator**, không hiện hộp thoại và không tự kiểm tra cập nhật.
@@ -78,12 +82,28 @@ Tab **Gọt Chữ** gồm 5 nhóm:
 | | **Trợ lý APA 7…** | Tạo trang bìa, gợi ý và gán Heading 1–5, kiểm tra danh mục tài liệu tham khảo (chỉ báo cáo). |
 | **Tiện ích** | **Đọc số tiền** | Đọc số tiền thành chữ tiếng Việt và chèn ngay sau số đang chọn (tùy chọn tư/lẻ/ngàn). |
 | | **Trình bày** | Menu 7 thao tác: căn giữa bảng/ảnh, lặp dòng tiêu đề bảng, căn giữa/căn trên ô, giữ cùng đoạn sau, tô vàng chỗ trống (...). |
-| **Thông tin** | **Quy tắc & giới hạn** | Mở PDF nhúng sẵn `quy-tac.pdf` (offline). |
-| | **Hướng dẫn sử dụng** | Mở PDF nhúng sẵn `huong-dan-su-dung.pdf` (tài liệu này, offline). |
-| | **Kiểm tra cập nhật…** | Bật/tắt tự động kiểm tra cập nhật hoặc mở trang Releases để kiểm tra thủ công. |
-| | **Báo lỗi / đề xuất…** | Nhập email, tên issue, chi tiết, đính kèm ảnh rồi chuyển tới GitHub Issues. |
+| **Thông tin** | **Thông tin** (menu) | **Quy tắc & giới hạn**, **Hướng dẫn sử dụng** (theo ngôn ngữ đang dùng), đổi ngôn ngữ **Tiếng Việt / English**, **Kiểm tra cập nhật…**, **Báo lỗi / đề xuất…** và **Thông tin Add-in**. |
 
 ![Tab Gọt Chữ trên ribbon Word — 5 nhóm: Gọt nhanh, Preset, Gọt theo chuẩn, Tiện ích, Thông tin](screenshots/ribbon-tab.png){width=100%}
+
+### 3.1. Menu Thông tin
+
+Nhóm **Thông tin** chỉ còn một nút menu **Thông tin** gồm:
+
+| Mục | Tác dụng |
+| --- | --- |
+| **Quy tắc & giới hạn** | Mở PDF nhúng `quy-tac.pdf` (giao diện tiếng Việt) hoặc `quy-tac-en.pdf` (giao diện tiếng Anh). |
+| **Hướng dẫn sử dụng** | Mở tài liệu này (`huong-dan-su-dung.pdf` / `huong-dan-su-dung-en.pdf`) theo ngôn ngữ giao diện. |
+| **Tiếng Việt / English** (có dấu ✓ ở mục đang dùng) | Đổi ngôn ngữ giao diện (ghi ngay vào `HKCU\Software\BeSuaIT\Gotchu\Language`). Hãy lưu tài liệu, đóng hẳn Word rồi mở lại để áp dụng. |
+| **Kiểm tra cập nhật…** | Mở hộp thoại kiểm tra cập nhật: xem **Có gì mới** và bấm **Cập nhật ngay**. |
+| **Báo lỗi / đề xuất…** | Mở biểu mẫu báo lỗi/đề xuất rồi chuyển tới GitHub Issues. |
+| **Thông tin Add-in** | Xem phiên bản add-in, phiên bản Word, hệ điều hành, ngôn ngữ, đường dẫn và giấy phép; có nút **Sao chép thông tin** và **Trang dự án**. |
+
+![Hộp thoại Thông tin Add-in: phiên bản, môi trường Word/Windows, đường dẫn cài đặt và giấy phép](screenshots/about.png){width=52%}
+
+### 3.2. Đổi ngôn ngữ giao diện
+
+Chọn **Thông tin → English** (hoặc **Tiếng Việt**). Gọt Chữ ghi ngôn ngữ vào registry và nhắc bạn lưu tài liệu, đóng hẳn Word rồi mở lại — sau khi mở lại, giao diện, ribbon, tài liệu PDF offline và thông báo đều theo ngôn ngữ mới. (Cũng có thể đổi trong **Tùy chọn & Xem trước → Ngôn ngữ giao diện**.)
 
 ## 4. Gọt nhanh và ba chuẩn có sẵn
 
@@ -227,20 +247,23 @@ Nút **Trợ lý APA 7…** mở hộp thoại 3 tab:
 
 ## 11. Tài liệu offline nhúng PDF
 
-- Nút **Quy tắc & giới hạn** mở `quy-tac.pdf`; nút **Hướng dẫn sử dụng** mở `huong-dan-su-dung.pdf`.
-- Hai tệp PDF được nhúng thẳng vào DLL dưới dạng tài nguyên (`RCDATA`), được ghi ra `%LOCALAPPDATA%\Gotchu\docs` khi mở lần đầu rồi mở bằng trình xem PDF mặc định của Windows. Không cần mạng, không phụ thuộc GitHub và người dùng không sửa trực tiếp như tệp Word.
-- Tài liệu PDF là bản tiếng Việt; bản Markdown gốc nằm trên GitHub tại `docs/QUY-TAC.md` và `docs/HUONG-DAN-SU-DUNG.md`.
+- **Thông tin → Quy tắc & giới hạn** mở `quy-tac.pdf` (giao diện tiếng Việt) hoặc `quy-tac-en.pdf` (giao diện tiếng Anh); **Thông tin → Hướng dẫn sử dụng** mở `huong-dan-su-dung.pdf` hoặc `huong-dan-su-dung-en.pdf`.
+- Bốn tệp PDF được nhúng thẳng vào DLL dưới dạng tài nguyên (`RCDATA`), ghi ra `%LOCALAPPDATA%\Gotchu\docs` khi mở lần đầu rồi mở bằng trình xem PDF mặc định của Windows. Không cần mạng, không phụ thuộc GitHub và người dùng không sửa trực tiếp như tệp Word.
+- Tài liệu mở **theo ngôn ngữ giao diện đang đặt trong add-in** (`Language` trong registry): tiếng Việt mở tài liệu tiếng Việt, English mở tài liệu tiếng Anh (hình ảnh trong tài liệu tiếng Anh cũng dùng giao diện tiếng Anh). Bản Markdown gốc nằm trên GitHub: `docs/QUY-TAC.md`, `docs/QUY-TAC.en.md`, `docs/HUONG-DAN-SU-DUNG.md`, `docs/HUONG-DAN-SU-DUNG.en.md`.
 
-## 12. Kiểm tra cập nhật
+## 12. Kiểm tra cập nhật (trong Word)
 
-Nút **Kiểm tra cập nhật…** mở hộp thoại với 2 mục:
+**Thông tin → Kiểm tra cập nhật…** mở hộp thoại kiểm tra bản mới nhất trên GitHub, hiện kết quả, danh sách **Có gì mới** (các gạch đầu dòng ngắn từ ghi chú phát hành) và tùy chọn tự động kiểm tra:
 
-- **Tự động kiểm tra cập nhật khi mở Word** (bật mặc định): khi Word khởi động, Gọt Chữ gọi API GitHub `releases/latest` để so sánh phiên bản, tối đa **một lần mỗi 24 giờ**. Nếu có bản mới hơn, thông báo hiện ra và bấm **OK** để mở trang Releases tải bản mới. Nếu không có mạng/lỗi, việc kiểm tra tự động thất bại im lặng, không ảnh hưởng Word. Không gửi tài liệu hay dữ liệu cá nhân; chỉ gửi User-Agent `Gotchu/<phiên bản>`.
-- **Mở trang Releases (kiểm tra thủ công):** mở `https://github.com/BeSuaIT/gotchu/releases` trong trình duyệt để xem/tải bản mới nhất.
+- **Tự động (bật mặc định, tối đa 1 lần/24 giờ):** khi mở Word, Gọt Chữ kiểm tra `api.github.com/repos/BeSuaIT/gotchu/releases/latest`. Nếu có bản mới hơn, Gọt Chữ **tự tải và cài bản mới**: tải bộ cài mới, xác minh SHA-256, rút DLL mới từ bộ cài và ghi đè vào `%LOCALAPPDATA%\Gotchu`, rồi hiện thông báo kèm changelog nhắc bạn **lưu tất cả tài liệu đang mở, đóng hẳn Word và mở lại**. Khi mở lại, Gọt Chữ thông báo **cập nhật thành công** lên phiên bản mới kèm changelog. Không gửi tài liệu hay dữ liệu cá nhân; chỉ gửi User-Agent `Gotchu/<phiên bản>`.
+- **Thủ công:** bấm **Thông tin → Kiểm tra cập nhật…** → hộp thoại báo **“Đã có phiên bản mới x.y.z”** kèm changelog; bấm **Cập nhật ngay** để tải và cài như chế độ tự động. Nếu đang dùng bản mới nhất, hộp thoại báo “Bạn đang dùng bản mới nhất” và nút **Cập nhật ngay** bị tắt. Có liên kết **Mở trang Releases trên GitHub** để tải thủ công khi cần.
+- Hộp thoại cũng có ô **Tự động kiểm tra và cập nhật khi mở Word** (lưu ở `HKCU\Software\BeSuaIT\Gotchu\AutoUpdateCheck`).
 
-Trạng thái bật/tắt lưu ở `HKCU\Software\BeSuaIT\Gotchu\AutoUpdateCheck` (`1`/`0`), thời điểm kiểm tra gần nhất ở `LastUpdateCheck`.
+![Hộp thoại Kiểm tra cập nhật — đã có bản mới kèm Có gì mới và nút Cập nhật ngay](screenshots/update-check.png){width=68%}
 
-![Hộp thoại Kiểm tra cập nhật — bật/tắt tự động kiểm tra khi mở Word hoặc mở trang Releases](screenshots/update-check.png){width=68%}
+![Thông báo sau khi tự động tải và cài bản mới: nhắc lưu tài liệu, đóng hẳn Word rồi mở lại](screenshots/update-auto.png){width=56%}
+
+![Lần mở Word kế tiếp: thông báo cập nhật thành công lên phiên bản mới](screenshots/update-success.png){width=56%}
 
 ## 13. Báo lỗi / đề xuất tới GitHub
 
@@ -270,9 +293,12 @@ Nút **Báo lỗi / đề xuất…** mở biểu mẫu dành cho cả người 
 | --- | --- |
 | Không thấy tab **Gọt Chữ** sau khi cài | Đóng hẳn Word (kiểm tra Task Manager không còn `WINWORD.EXE`) rồi mở lại. Kiểm tra **File → Options → Add-ins → Manage: COM Add-ins → Go…** xem “Gọt Chữ” đã tích chưa. |
 | Bộ cài báo Word đang mở | Đóng hẳn tất cả cửa sổ Word (kể cả tài liệu ẩn) rồi chạy lại; với `/silent` mã thoát là `2`. |
+| Bộ cài khóa **Cài đặt**/**Gỡ cài đặt** và hiện **Cập nhật bộ cài** | Đã có bộ cài mới hơn — bấm **Cập nhật bộ cài** trước (bắt buộc). Bộ cài mới được tải cùng thư mục, bản cũ tự xóa và bộ cài mới tự mở. |
+| Bộ cài hiện nút **Cập nhật Add-in** | Bộ cài đang chạy là mới nhất nhưng Add-in đã cài trong Word cũ hơn — bấm **Cập nhật Add-in** (tương đương Cài đặt lại) để cài bản đi kèm. |
+| Tự động cập nhật đã tải nhưng Word vẫn dùng bản cũ | Lưu tất cả tài liệu, đóng hẳn Word rồi mở lại — DLL mới được nạp ở lần mở kế tiếp và Gọt Chữ sẽ báo cập nhật thành công. |
 | Nút **Quy tắc & giới hạn** / **Hướng dẫn sử dụng** không mở được | Máy chưa có trình xem PDF mặc định. Cài Edge/Adobe Reader hoặc mở trực tiếp tệp trong `%LOCALAPPDATA%\Gotchu\docs`. |
 | Đổi ngôn ngữ nhưng giao diện chưa đổi ngay | Đóng hẳn Word rồi mở lại; ngôn ngữ được áp dụng khi Word khởi động. |
-| Tự động kiểm tra cập nhật không báo gì | Có thể đang dùng bản mới nhất, mất mạng, hoặc đã kiểm tra trong 24 giờ qua. Dùng **Kiểm tra cập nhật… → Mở trang Releases** để kiểm tra thủ công. |
+| Tự động kiểm tra cập nhật không báo gì | Có thể đang dùng bản mới nhất, mất mạng, hoặc đã kiểm tra trong 24 giờ qua (hoặc đã tắt tự động). Dùng **Thông tin → Kiểm tra cập nhật…** để kiểm tra thủ công. |
 | Gọt nhanh dùng sai chuẩn so với lần trước | Tài liệu đang ghi nhớ chuẩn cũ. Mở **Tùy chọn & Xem trước**, chọn **Tự động nhận diện (khuyên dùng)** rồi **Áp dụng** để nhận diện và ghi nhớ lại. |
 | Tài liệu có revision chưa duyệt | Duyệt Accept/Reject trong thẻ **Review** trước khi Gọt. |
 | Muốn khôi phục sau khi Gọt | Nhấn `Ctrl+Z` (Word 2010 trở lên) hoặc dùng bản sao đã lưu trước khi Gọt. |
@@ -285,8 +311,9 @@ Nút **Báo lỗi / đề xuất…** mở biểu mẫu dành cho cả người 
 | `%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x64.dll`, `Gotchu.AddIn.x86.dll` | Add-in 64-bit / 32-bit. |
 | `%LOCALAPPDATA%\Gotchu\presets.txt` | Thiết lập mặc định và preset đã lưu. |
 | `%LOCALAPPDATA%\Gotchu\protected-terms.txt` | Từ điển bảo vệ. |
-| `%LOCALAPPDATA%\Gotchu\docs\quy-tac.pdf`, `huong-dan-su-dung.pdf` | Bản PDF offline được trích từ tài nguyên nhúng khi mở. |
-| `HKCU\Software\BeSuaIT\Gotchu` | `Language`, `TrackChanges`, `InstalledVersion`, `AutoUpdateCheck`, `LastUpdateCheck`, `SkipYellowHighlight`, `SkipBookmark`. |
+| `%LOCALAPPDATA%\Gotchu\docs\quy-tac.pdf`, `quy-tac-en.pdf`, `huong-dan-su-dung.pdf`, `huong-dan-su-dung-en.pdf` | Bản PDF offline (Việt/Anh) được trích từ tài nguyên nhúng khi mở. |
+| `%LOCALAPPDATA%\Gotchu\updates\` | Thư mục tạm chứa bộ cài mới tải về khi Add-in tự cập nhật (tự dọn sau khi dùng). |
+| `HKCU\Software\BeSuaIT\Gotchu` | `Language`, `TrackChanges`, `InstalledVersion`, `AutoUpdateCheck`, `LastUpdateCheck`, `PendingUpdateNotice`, `PendingUpdateNotes`, `SkipYellowHighlight`, `SkipBookmark`. |
 | `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` | Đăng ký COM Add-in (HKCU, cả hai view registry trên Windows 64-bit). |
 
 ## 17. Tiện ích bổ sung 3.1.0
@@ -334,7 +361,14 @@ Các thao tác đều dùng một bước hoàn tác của Word (khi Word hỗ t
 - Bộ cài có thêm nút **Mở Word** ở chân cửa sổ sau khi cài đặt thành công.
 - Ghi công tác giả ý tưởng chỉ đặt trong tài liệu (mục này, `NOTICE.md`, README) và ở chân bộ cài — không chiếm chỗ trên ribbon hay trong hộp thoại.
 
-## 18. Liên kết
+## 18. Cập nhật 3.2.0 — menu Thông tin gọn, tài liệu song ngữ & cơ chế cập nhật mới
+
+- **Menu Thông tin duy nhất:** nhóm **Thông tin** trên tab **Gọt Chữ** gom toàn bộ vào một menu **Thông tin** gồm Quy tắc & giới hạn, Hướng dẫn sử dụng, đổi ngôn ngữ Tiếng Việt/English, Kiểm tra cập nhật…, Báo lỗi / đề xuất… và Thông tin Add-in (mục mới: phiên bản, môi trường Word/Windows, đường dẫn, giấy phép, nút Sao chép thông tin & Trang dự án).
+- **Tài liệu offline song ngữ:** cả **Quy tắc & giới hạn** và **Hướng dẫn sử dụng** đều có bản tiếng Việt và tiếng Anh (hình ảnh tiếng Anh dùng giao diện tiếng Anh); tài liệu mở theo ngôn ngữ giao diện đang đặt trong add-in.
+- **Cập nhật ở bộ cài:** bộ cài kiểm tra cả phiên bản bộ cài và phiên bản Add-in đang cài; nếu bộ cài cũ hơn bản mới nhất thì khóa Cài đặt/Gỡ cài đặt, bắt buộc bấm **Cập nhật bộ cài** (tải về cùng thư mục, xóa bản cũ, mở bản mới) kèm changelog; khi đã ở bộ cài mới nhất mới kiểm tra tiếp Add-in và gợi ý **Cập nhật Add-in**.
+- **Cập nhật trong Word:** tự động (tối đa 1 lần/24 giờ) tự tải và ghi đè DLL mới vào Word rồi nhắc lưu tài liệu, đóng hẳn Word và mở lại; lần mở kế tiếp báo cập nhật thành công. Kiểm tra thủ công hiện phiên bản mới + **Có gì mới**, bấm **Cập nhật ngay** cũng cài như tự động. Mọi thông báo cập nhật đều hiện changelog dạng gạch đầu dòng ngắn gọn.
+
+## 19. Liên kết
 
 - Dự án & phát hành: <https://github.com/BeSuaIT/gotchu>
 - Releases: <https://github.com/BeSuaIT/gotchu/releases>

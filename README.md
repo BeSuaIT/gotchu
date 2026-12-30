@@ -32,16 +32,19 @@ Bạn viết xong văn bản nhưng vẫn lẫn gạch dài `–`, nháy thẳng
 - **Gọt hàng loạt:** chọn nhiều tệp `.docx` hoặc cả thư mục, Gọt Chữ xử lý lần lượt và báo cáo từng tệp (bản sao `-gotchu` hoặc ghi đè có xác nhận).
 - **Trợ lý APA 7:** tạo **trang bìa** từ biểu mẫu, gợi ý và gán **Heading 1–5**, **kiểm tra danh mục tham khảo** (thứ tự ABC, thiếu/sai năm trích dẫn — chỉ báo cáo, không tự sửa).
 - **Tiện ích (3.1.0):** **Đọc số tiền** thành chữ tiếng Việt rồi chèn ngay sau số đang chọn; menu **Trình bày**: căn giữa bảng, căn giữa ảnh, lặp dòng tiêu đề bảng, căn giữa ô, căn trên ô, giữ cùng đoạn sau, tô vàng chỗ còn để dấu `...`.
-- **Dễ dùng & riêng tư:** giao diện **Tiếng Việt / English**, tài liệu hướng dẫn **PDF offline** ngay trong add-in, tự kiểm tra cập nhật, gửi báo lỗi lên GitHub không cần biết GitHub. Mọi xử lý diễn ra **trên máy bạn**; không gửi nội dung tài liệu đi đâu.
+- **Menu Thông tin gọn & tự cập nhật (3.2.0):** một menu **Thông tin** gồm Quy tắc & giới hạn, Hướng dẫn sử dụng (bản Việt/Anh, mở theo ngôn ngữ đang dùng), đổi ngôn ngữ Việt/Anh, Kiểm tra cập nhật…, Báo lỗi / đề xuất… và **Thông tin Add-in**. Bộ cài kiểm tra cả bộ cài lẫn Add-in đang cài: có bộ cài mới thì bắt cập nhật bộ cài trước (kèm **Có gì mới**); trong Word, cập nhật tự động tải & ghi đè DLL mới, nhắc lưu tài liệu rồi đóng hẳn Word — mở lại sẽ báo cập nhật thành công.
+- **Dễ dùng & riêng tư:** giao diện **Tiếng Việt / English**, tài liệu hướng dẫn **PDF offline** ngay trong add-in (cả tiếng Việt và tiếng Anh), gửi báo lỗi lên GitHub không cần biết GitHub. Mọi xử lý diễn ra **trên máy bạn**; không gửi nội dung tài liệu đi đâu.
 
 ## Cài đặt
 
 **Yêu cầu:** Windows 7 SP1 trở lên · Microsoft Word desktop 2007–365 (32-bit hoặc 64-bit) · **không cần** .NET, Visual C++ Runtime hay quyền Administrator.
 
-1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest), tải **`Gotchu-Setup-3.1.0.exe`** (kèm tệp `.sha256` nếu muốn đối chiếu).
-2. Chạy `Gotchu-Setup-3.1.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
+1. Vào trang [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest), tải **`Gotchu-Setup-3.2.0.exe`** (kèm tệp `.sha256` nếu muốn đối chiếu).
+2. Chạy `Gotchu-Setup-3.2.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký số), chọn **More info → Run anyway**.
 3. Chọn **Tiếng Việt** hoặc **English** ở góc trên bên phải, đóng Word nếu đang mở, rồi bấm **Cài đặt**.
 4. Cài xong, bấm **Mở Word** ngay trên bộ cài — mọi công cụ nằm trên **một tab duy nhất tên “Gọt Chữ”** trên ribbon Word.
+
+> **Tự cập nhật:** khi mở, bộ cài so sánh phiên bản bộ cài và Add-in đang cài với bản mới nhất trên GitHub. Có bộ cài mới → khóa Cài đặt/Gỡ cài đặt, hiện **Có gì mới** và bắt bấm **Cập nhật bộ cài** trước (tải về cùng thư mục, xóa bản cũ, mở bản mới); xong mới kiểm tra và gợi ý **Cập nhật Add-in**.
 
 | Bộ cài (Tiếng Việt) | Bộ cài (English) |
 | :---: | :---: |
@@ -50,8 +53,8 @@ Bạn viết xong văn bản nhưng vẫn lẫn gạch dài `–`, nháy thẳng
 **Cài im lặng / phòng máy** (không cần Administrator, không hiện giao diện):
 
 ```powershell
-Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # hoặc /lang=en
-Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # hoặc /lang=en
+Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 Mã thoát: `0` thành công · `1` lỗi cài/gỡ · `2` Word đang mở · `3` tham số không hợp lệ. Gỡ cài đặt cũng bằng nút **Gỡ cài đặt** trong bộ cài.
@@ -73,7 +76,7 @@ Sau khi cài, mở Word và bấm tab **Gọt Chữ** trên ribbon:
 | Dùng lại thiết lập đã lưu | Menu **Áp dụng preset** |
 | Làm APA 7 (trang bìa, Heading, danh mục tham khảo) | **Trợ lý APA 7…** |
 | Đọc số tiền thành chữ / căn giữa bảng, ảnh, lặp dòng tiêu đề… | **Đọc số tiền** · menu **Trình bày** (nhóm **Tiện ích**) |
-| Xem quy tắc chi tiết / hướng dẫn có ảnh / kiểm tra cập nhật / báo lỗi | Nhóm **Thông tin** |
+| Xem quy tắc, hướng dẫn (theo ngôn ngữ đang dùng), đổi ngôn ngữ, kiểm tra cập nhật, báo lỗi, xem phiên bản | Menu **Thông tin** (nhóm **Thông tin**) |
 
 - **Lần đầu dùng:** bấm thử **Xem trước** trong **Tùy chọn & Xem trước…** để thấy chính xác chỗ nào sẽ được sửa trước khi bấm **Áp dụng**.
 - **Muốn bỏ qua một đoạn:** tô nền vàng đoạn đó (hoặc đặt bookmark `gotchu_skip`) — Gọt Chữ giữ nguyên đoạn đó.
@@ -101,9 +104,13 @@ Sau khi cài, mở Word và bấm tab **Gọt Chữ** trên ribbon:
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/result-admin.png" width="250" alt="Hộp thoại Kết quả — Hành chính (NĐ 30)"> | <img src="docs/screenshots/result-general.png" width="250" alt="Hộp thoại Kết quả — Quy định chung"> | <img src="docs/screenshots/result-apa.png" width="250" alt="Hộp thoại Kết quả — APA 7"> |
 
-| **Kiểm tra cập nhật** | **Báo lỗi / đề xuất…** |
+| **Kiểm tra cập nhật** — tự tải & cài kèm changelog | **Thông tin Add-in** |
 | :---: | :---: |
-| <img src="docs/screenshots/update-check.png" width="400" alt="Hộp thoại Kiểm tra cập nhật"> | <img src="docs/screenshots/report-form.png" width="400" alt="Hộp thoại Báo lỗi / đề xuất tới GitHub"> |
+| <img src="docs/screenshots/update-check.png" width="400" alt="Hộp thoại Kiểm tra cập nhật với Có gì mới và nút Cập nhật ngay"> | <img src="docs/screenshots/about.png" width="330" alt="Hộp thoại Thông tin Add-in"> |
+
+| **Báo lỗi / đề xuất…** | Bộ cài báo có bản mới — khóa cài đặt, yêu cầu cập nhật trước |
+| :---: | :---: |
+| <img src="docs/screenshots/report-form.png" width="360" alt="Hộp thoại Báo lỗi / đề xuất tới GitHub"> | <img src="docs/screenshots/setup-update.png" width="400" alt="Bộ cài hiện Có gì mới và nút Cập nhật bộ cài"> |
 
 Xem thêm ảnh minh họa từng bước trong [**Hướng dẫn sử dụng**](docs/HUONG-DAN-SU-DUNG.md) (cũng là PDF offline mở từ nút **Hướng dẫn sử dụng** trong Word).
 
@@ -112,14 +119,14 @@ Xem thêm ảnh minh họa từng bước trong [**Hướng dẫn sử dụng**]
 - Chạy trên **Word 2007–365** (32-bit & 64-bit). **Word 2007** không gom được một bước `Ctrl+Z` duy nhất — hộp thoại Kết quả sẽ nhắc.
 - Tài liệu đang có **Track Changes chưa duyệt**: hãy Accept/Reject trong thẻ **Review** trước khi Gọt.
 - Gọt Chữ **không tự bịa nội dung**, không dựng trang bìa/đường kẻ thay bạn (trừ khi bạn bấm **Trợ lý APA 7** hoặc **Trình bày**); kết quả luôn được báo trong hộp thoại **Kết quả** và có thể hoàn tác.
-- **Quyền riêng tư:** không gửi nội dung tài liệu ra ngoài. Chỉ khi bạn bật tự động kiểm tra cập nhật, add-in mới đọc thông tin bản phát hành mới nhất trên `api.github.com` (tối đa 1 lần/24 giờ); báo lỗi chỉ mở trang GitHub với nội dung điền sẵn, dữ liệu chỉ được gửi khi bạn bấm **Submit new issue**.
+- **Quyền riêng tư:** không gửi nội dung tài liệu ra ngoài. Chỉ khi bạn bật tự động kiểm tra cập nhật, add-in mới đọc thông tin bản phát hành mới nhất trên `api.github.com` (tối đa 1 lần/24 giờ) và — nếu có bản mới — tải bộ cài từ GitHub (xác minh SHA-256) để cập nhật DLL; báo lỗi chỉ mở trang GitHub với nội dung điền sẵn, dữ liệu chỉ được gửi khi bạn bấm **Submit new issue**.
 
 ## Tài liệu chi tiết (dành cho ai muốn đọc sâu)
 
 | Tài liệu | Nội dung |
 | --- | --- |
-| [**Hướng dẫn sử dụng**](docs/HUONG-DAN-SU-DUNG.md) | Từng bước có **ảnh minh họa**: cài đặt, từng nút, Tùy chọn & Xem trước, preset, Gọt hàng loạt, Trợ lý APA 7, Đọc số tiền, Trình bày, xử lý sự cố. Cũng là PDF offline trong add-in. |
-| [**Quy tắc & giới hạn**](docs/QUY-TAC.md) | Chi tiết mọi quy tắc (V01–V10, NĐ 30, APA 7, Thể thức riêng, Tiện ích) và những gì Gọt Chữ **cố ý không** tự làm. Cũng là PDF offline trong add-in. |
+| [**Hướng dẫn sử dụng**](docs/HUONG-DAN-SU-DUNG.md) | Từng bước có **ảnh minh họa**: cài đặt, từng nút, Tùy chọn & Xem trước, preset, Gọt hàng loạt, Trợ lý APA 7, Đọc số tiền, Trình bày, menu Thông tin, cập nhật, xử lý sự cố. Cũng là PDF offline trong add-in (bản tiếng Anh: [HUONG-DAN-SU-DUNG.en.md](docs/HUONG-DAN-SU-DUNG.en.md)). |
+| [**Quy tắc & giới hạn**](docs/QUY-TAC.md) | Chi tiết mọi quy tắc (V01–V10, NĐ 30, APA 7, Thể thức riêng, Tiện ích) và những gì Gọt Chữ **cố ý không** tự làm. Cũng là PDF offline trong add-in (bản tiếng Anh: [QUY-TAC.en.md](docs/QUY-TAC.en.md)). |
 | [Cài đặt & xử lý sự cố](docs/CAI-DAT.md) | Bộ cài ghi gì vào máy, cài im lặng, cài bằng script dự phòng, bảng xử lý sự cố. |
 | [Kiến trúc & kiểm thử](docs/KIEN-TRUC.md) | Dành cho người muốn tìm hiểu kỹ thuật: kiến trúc C++/Win32, quy trình build, kiểm thử và phát hành. |
 | [CHANGELOG](CHANGELOG.md) | Lịch sử phiên bản. |

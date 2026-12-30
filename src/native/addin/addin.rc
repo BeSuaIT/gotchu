@@ -11,6 +11,8 @@ IDR_ICON32 RCDATA "src\\native\\addin\\resources\\icon-32.png"
 IDR_ICON64 RCDATA "src\\native\\addin\\resources\\icon-64.png"
 IDR_PDF_RULES RCDATA "assets\\docs\\quy-tac.pdf"
 IDR_PDF_GUIDE RCDATA "assets\\docs\\huong-dan-su-dung.pdf"
+IDR_PDF_RULES_EN RCDATA "assets\\docs\\quy-tac-en.pdf"
+IDR_PDF_GUIDE_EN RCDATA "assets\\docs\\huong-dan-su-dung-en.pdf"
 
 IDD_RESULT DIALOGEX 0, 0, 200, 150
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
@@ -62,6 +64,13 @@ BEGIN
 END
 
 IDD_MONEY DIALOGEX 0, 0, 200, 150
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
+CAPTION "Got Chu"
+FONT 9, "Segoe UI"
+BEGIN
+END
+
+IDD_ABOUT DIALOGEX 0, 0, 200, 150
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
 CAPTION "Got Chu"
 FONT 9, "Segoe UI"

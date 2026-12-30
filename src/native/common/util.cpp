@@ -1,7 +1,12 @@
 #include "util.h"
 #include "../core/text_util.h"
 #include <shlobj.h>
+#include <bcrypt.h>
 #include <vector>
+
+#pragma comment(lib, "bcrypt.lib")
+
+using namespace gotchu;
 
 namespace util {
 
@@ -399,6 +404,177 @@ bool appendLogLine(const std::wstring& path, const std::wstring& line)
     BOOL ok = WriteFile(h, bytes.data(), (DWORD)bytes.size(), &written, nullptr);
     CloseHandle(h);
     return ok && written == bytes.size();
+}
+
+namespace {
+
+std::wstring stripInlineMarkdown(std::wstring s)
+{
+    // Ảnh: bỏ
+    for (;;)
+    {
+        size_t b = s.find(L"![");
+        if (b == std::wstring::npos) break;
+        size_t close = s.find(L']', b + 2);
+        if (close == std::wstring::npos) break;
+        size_t paren = (close + 1 < s.size() && s[close + 1] == L'(') ? s.find(L')', close + 2) : std::wstring::npos;
+        if (paren == std::wstring::npos) { s.erase(b, 2); continue; }
+        s.erase(b, paren - b + 1);
+    }
+    // Liên kết [nhãn](url) -> nhãn
+    for (;;)
+    {
+        size_t b = s.find(L'[');
+        if (b == std::wstring::npos) break;
+        size_t close = s.find(L']', b + 1);
+        if (close == std::wstring::npos) break;
+        if (close + 1 >= s.size() || s[close + 1] != L'(') { s[b] = L' '; continue; }
+        size_t paren = s.find(L')', close + 2);
+        if (paren == std::wstring::npos) break;
+        s = s.substr(0, b) + s.substr(b + 1, close - b - 1) + s.substr(paren + 1);
+    }
+    struct Pair { const wchar_t* from; const wchar_t* to; };
+    static const Pair kPairs[] = {
+        { L"**", L"" }, { L"__", L"" }, { L"~~", L"" }, { L"`", L"" },
+        { L"&amp;", L"&" }, { L"&lt;", L"<" }, { L"&gt;", L">" }, { L"&quot;", L"\"" },
+        { L"&#39;", L"'" }
+    };
+    for (const Pair& p : kPairs)
+    {
+        size_t pos = 0;
+        while ((pos = s.find(p.from, pos)) != std::wstring::npos)
+        {
+            s.replace(pos, wcslen(p.from), p.to);
+        }
+    }
+    // Bỏ emoji/italic markers ở đầu dòng
+    size_t st = 0;
+    while (st < s.size() && (s[st] == L' ' || s[st] == L'\t')) st++;
+    s = s.substr(st);
+    return trim(s);
+}
+
+} // namespace
+
+std::wstring summarizeReleaseNotes(const std::wstring& markdown, size_t maxBullets, size_t maxChars)
+{
+    std::vector<std::wstring> lines;
+    size_t total = 0;
+    auto tryPush = [&](std::wstring text) -> bool {
+        text = stripInlineMarkdown(text);
+        if (text.empty() || text.size() < 2) return false;
+        // Bỏ heading, bảng, đường kẻ, blockquote, ghi chú HTML
+        if (text[0] == L'#' || text[0] == L'|' || text[0] == L'>') return false;
+        if (text.rfind(L"---", 0) == 0 || text.rfind(L"===", 0) == 0) return false;
+        if (text.rfind(L"<!--", 0) == 0 || text.rfind(L"-->", 0) == 0) return false;
+        // Bỏ nhãn checkbox kiểu "- [ ]" / "- [x]"
+        if (text.size() >= 3 && text[0] == L'[' && (text[1] == L' ' || text[1] == L'x' || text[1] == L'X') && text[2] == L']')
+            text = trim(text.substr(3));
+        if (text.empty()) return false;
+        const size_t kMaxLine = 150;
+        if (text.size() > kMaxLine)
+        {
+            text.resize(kMaxLine);
+            while (!text.empty() && text.back() == L' ') text.pop_back();
+            text += L"…";
+        }
+        for (const std::wstring& ex : lines) if (ex == text) return false;
+        size_t add = text.size() + 3;
+        if (!lines.empty() && total + add > maxChars) return false;
+        lines.push_back(text);
+        total += add;
+        return lines.size() < maxBullets;
+    };
+
+    std::wstring current = markdown;
+    for (wchar_t& c : current) if (c == L'\r') c = L'\n';
+    size_t pos = 0;
+    bool inFence = false;
+    while (pos <= current.size())
+    {
+        size_t end = current.find(L'\n', pos);
+        if (end == std::wstring::npos) end = current.size();
+        std::wstring line = current.substr(pos, end - pos);
+        pos = end + 1;
+        size_t st = 0;
+        while (st < line.size() && (line[st] == L' ' || line[st] == L'\t')) st++;
+        std::wstring t = line.substr(st);
+        if (t.rfind(L"```", 0) == 0 || t.rfind(L"~~~", 0) == 0) { inFence = !inFence; continue; }
+        if (inFence || t.empty()) continue;
+        // Dòng gạch đầu dòng?
+        size_t mark = 0;
+        if ((t[0] == L'-' || t[0] == L'*' || t[0] == L'+' || t[0] == L'•' || t[0] == L'·') && t.size() > 1 && t[1] == L' ')
+        {
+            mark = 2;
+        }
+        else
+        {
+            size_t d = 0;
+            while (d < t.size() && t[d] >= L'0' && t[d] <= L'9' && d < 3) d++;
+            if (d > 0 && d + 1 < t.size() && (t[d] == L'.' || t[d] == L')') && t[d + 1] == L' ') mark = d + 2;
+        }
+        if (mark == 0) continue;
+        if (!tryPush(t.substr(mark))) break;
+    }
+
+    if (lines.empty())
+    {
+        // Không có bullet: lấy tối đa 3 dòng chữ đầu tiên (bỏ heading).
+        pos = 0;
+        while (pos <= current.size() && lines.size() < 3)
+        {
+            size_t end = current.find(L'\n', pos);
+            if (end == std::wstring::npos) end = current.size();
+            std::wstring line = current.substr(pos, end - pos);
+            pos = end + 1;
+            std::wstring t = trim(line);
+            if (t.empty() || t[0] == L'#' || t.rfind(L"```", 0) == 0 || t.rfind(L"<!--", 0) == 0 || t.rfind(L"---", 0) == 0) continue;
+            tryPush(t);
+        }
+    }
+
+    std::wstring out;
+    for (const std::wstring& l : lines)
+    {
+        if (!out.empty()) out += L"\r\n";
+        out += L"• ";
+        out += l;
+    }
+    return out;
+}
+
+bool sha256Bytes(const void* data, size_t size, std::string& hexLower)
+{
+    hexLower.clear();
+    BCRYPT_ALG_HANDLE alg = nullptr;
+    if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) != 0) return false;
+    DWORD objectLen = 0, hashLen = 0, cb = 0;
+    bool ok = BCryptGetProperty(alg, BCRYPT_OBJECT_LENGTH, (PUCHAR)&objectLen, sizeof(objectLen), &cb, 0) == 0 &&
+              BCryptGetProperty(alg, BCRYPT_HASH_LENGTH, (PUCHAR)&hashLen, sizeof(hashLen), &cb, 0) == 0 &&
+              hashLen > 0 && hashLen <= 64;
+    std::vector<UCHAR> obj(objectLen ? objectLen : 1);
+    std::vector<UCHAR> digest(hashLen ? hashLen : 32);
+    BCRYPT_HASH_HANDLE hash = nullptr;
+    if (ok) ok = BCryptCreateHash(alg, &hash, obj.data(), (ULONG)obj.size(), nullptr, 0, 0) == 0;
+    if (ok) ok = BCryptHashData(hash, (PUCHAR)data, (ULONG)size, 0) == 0;
+    if (ok) ok = BCryptFinishHash(hash, digest.data(), (ULONG)digest.size(), 0) == 0;
+    if (hash) BCryptDestroyHash(hash);
+    BCryptCloseAlgorithmProvider(alg, 0);
+    if (!ok) return false;
+    static const char* hex = "0123456789abcdef";
+    for (DWORD i = 0; i < hashLen; i++)
+    {
+        hexLower.push_back(hex[digest[i] >> 4]);
+        hexLower.push_back(hex[digest[i] & 0xF]);
+    }
+    return true;
+}
+
+bool sha256File(const std::wstring& path, std::string& hexLower)
+{
+    std::vector<unsigned char> data;
+    if (!readFileBytes(path, data)) return false;
+    return sha256Bytes(data.data(), data.size(), hexLower);
 }
 
 } // namespace util

@@ -137,6 +137,11 @@ LƯU Ý AN TOÀN
   - "Trình bày": căn giữa bảng, căn giữa ảnh nội tuyến, lặp dòng tiêu đề bảng, căn giữa/căn trên ô,
     giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm (... hoặc …).
   Cảm hứng nhóm tiện ích: add-in "Chuẩn hóa thể thức" của Nguyễn Ngọc Tiến (ngoctien.id.vn).
+- [3.2.0] Menu "Thông tin" gọn (Quy tắc & giới hạn, Hướng dẫn sử dụng, đổi ngôn ngữ, Kiểm tra cập nhật…,
+  Báo lỗi / đề xuất…, Thông tin Add-in); tài liệu offline tiếng Việt + tiếng Anh (mở theo ngôn ngữ
+  giao diện); bộ cài tự kiểm tra cả bộ cài lẫn Add-in (có bộ cài mới thì bắt cập nhật trước); trong
+  Word tự tải & cài bản mới rồi nhắc lưu tài liệu, đóng hẳn Word và mở lại; mọi thông báo cập nhật
+  đều hiện "Có gì mới" dạng gạch đầu dòng.
 - Không gửi nội dung tài liệu ra ngoài máy. Khi bật tự động kiểm tra cập nhật, add-in chỉ đọc thông tin
   bản phát hành mới nhất trên api.github.com (tối đa 1 lần/24 giờ). Hộp thoại báo lỗi chỉ mở trang tạo
   issue trên GitHub với nội dung được điền sẵn; dữ liệu chỉ được gửi khi bạn bấm "Submit new issue".

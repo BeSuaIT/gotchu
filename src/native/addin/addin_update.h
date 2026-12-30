@@ -4,11 +4,12 @@
 
 namespace addin_update {
 
-// Kiểm tra tự động khi mở Word (tôn trọng thiết lập AutoUpdateCheck, tối đa 1 lần/24 giờ).
+// Gọi trong OnStartupComplete: hiện thông báo "cập nhật thành công" (nếu lần trước vừa tự cập nhật)
+// rồi chạy kiểm tra cập nhật tự động (tối đa 1 lần/24 giờ) — nếu có bản mới sẽ tự tải và thay DLL.
 void startAutoCheck();
 
-// Hộp thoại "Kiểm tra cập nhật": bật/tắt tự động + nút mở trang Releases (thủ công).
-void showUpdateDialog(HINSTANCE hInst, HWND owner, bool autoCheckEnabled, bool& outAutoCheck);
+// Hộp thoại "Kiểm tra cập nhật" (thủ công): kiểm tra bản mới, hiện changelog, cho bấm Cập nhật ngay.
+void showUpdateDialog(HINSTANCE hInst, HWND owner);
 
 bool autoCheckEnabled();
 void setAutoCheckEnabled(bool enabled);

@@ -32,16 +32,19 @@ Your document still has long dashes `–`, straight quotes `"…"`, `&` in the m
 - **Batch normalize:** pick many `.docx` files or a whole folder; Gọt Chữ processes them one by one and reports every file (copies with `-gotchu` suffix or overwrite with confirmation).
 - **APA 7 assistant:** build a **title page** from a form, get suggestions and assign **Heading 1–5**, **check the reference list** (ABC order, missing/year-mismatch citations — report only, never edits content).
 - **Tools (3.1.0):** **Read amount** turns a selected amount into Vietnamese words and inserts it right after the number; **Layout tools** menu: center tables, center images, repeat table header rows, center cells, top-align cells, keep with next, highlight unfilled `...` placeholders.
-- **Easy & private:** **Vietnamese / English** interface, **offline PDF docs** inside the add-in, automatic update check, GitHub issue reporting made simple. Everything runs **on your machine**; no document content is ever sent anywhere.
+- **One tidy Info menu & self-updates (3.2.0):** a single **Info** menu with Rules & limits, User guide (Vietnamese/English, opened in the current interface language), switch language, Check for updates…, Report an issue… and **About**. The installer checks both itself and the installed add-in: a newer installer blocks Install/Uninstall until you click **Update installer** (with **What's new**); inside Word, automatic updates download and replace the DLLs, ask you to save documents and close Word — on restart it confirms the successful update.
+- **Easy & private:** **Vietnamese / English** interface, **offline PDF docs** inside the add-in (both Vietnamese and English), GitHub issue reporting made simple. Everything runs **on your machine**; no document content is ever sent anywhere.
 
 ## Installation
 
 **Requirements:** Windows 7 SP1 or later · desktop Microsoft Word 2007–365 (32-bit or 64-bit) · **no** .NET, Visual C++ Runtime or Administrator rights needed.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-3.1.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-3.1.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-3.2.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-3.2.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. Pick **Tiếng Việt** or **English** in the top-right corner, close Word if it is open, then click **Install**.
 4. When installation finishes, click **Open Word** right on the installer — every tool lives on **one “Gọt Chữ” tab** on the Word ribbon.
+
+> **Self-update:** on start the installer compares both the installer version and the installed add-in version with the latest GitHub release. A newer installer blocks Install/Uninstall, shows **What's new** and requires clicking **Update installer** first (downloads to the same folder, deletes the old file, opens the new installer); only then does it check and offer **Update add-in**.
 
 | Installer (Vietnamese) | Installer (English) |
 | :---: | :---: |
@@ -50,8 +53,8 @@ Your document still has long dashes `–`, straight quotes `"…"`, `&` in the m
 **Silent install / lab deployment** (no Administrator, no UI):
 
 ```powershell
-Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # or /lang=en
-Start-Process .\Gotchu-Setup-3.1.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # or /lang=en
+Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 Exit codes: `0` success · `1` install/uninstall error · `2` Word is running · `3` invalid arguments. You can also uninstall with the **Uninstall** button in the installer.
@@ -73,7 +76,7 @@ After installation, open Word and click the **Gọt Chữ** tab on the ribbon:
 | Reuse saved settings | **Apply preset** menu |
 | APA 7 work (title page, headings, reference list check) | **APA 7 assistant…** |
 | Read an amount in words / center tables, images, repeat header rows… | **Read amount** · **Layout tools** menu (**Tools** group) |
-| Read the detailed rules / guide with images / check for updates / report an issue | **Help** group |
+| Read the rules, guide (current language), switch language, check for updates, report an issue, see version | **Info** menu (**Info** group) |
 
 - **First time?** Click **Preview** in **Options & Preview…** to see exactly what will change before you click **Apply**.
 - **Skip a paragraph:** highlight it in yellow (or bookmark it `gotchu_skip`) — Gọt Chữ leaves it untouched.
@@ -101,9 +104,13 @@ After installation, open Word and click the **Gọt Chữ** tab on the ribbon:
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/result-admin.png" width="250" alt="Result dialog — Administrative (Decree 30)"> | <img src="docs/screenshots/result-general.png" width="250" alt="Result dialog — General rules"> | <img src="docs/screenshots/result-apa.png" width="250" alt="Result dialog — APA 7"> |
 
-| **Check for updates** | **Report an issue…** |
+| **Check for updates** — downloads & installs with changelog | **About** |
 | :---: | :---: |
-| <img src="docs/screenshots/update-check.png" width="400" alt="Check for updates dialog"> | <img src="docs/screenshots/report-form.png" width="400" alt="Report an issue dialog to GitHub"> |
+| <img src="docs/screenshots/en/update-check.png" width="400" alt="Check for updates dialog with What's new and Update now button"> | <img src="docs/screenshots/en/about.png" width="330" alt="About dialog"> |
+
+| **Report an issue…** | Installer sees a newer version — install blocked until updated |
+| :---: | :---: |
+| <img src="docs/screenshots/en/report-form.png" width="360" alt="Report an issue dialog to GitHub"> | <img src="docs/screenshots/en/setup-update.png" width="400" alt="Installer showing What's new and Update installer"> |
 
 More step-by-step screenshots (in Vietnamese) are in the [**User guide**](docs/HUONG-DAN-SU-DUNG.md) — also the offline PDF opened from **User guide** in Word.
 
@@ -112,14 +119,16 @@ More step-by-step screenshots (in Vietnamese) are in the [**User guide**](docs/H
 - Runs on **Word 2007–365** (32-bit & 64-bit). **Word 2007** cannot group the run into a single `Ctrl+Z` step — the Result dialog tells you.
 - Documents with **unaccepted Track Changes**: Accept/Reject them on the **Review** tab before running.
 - Gọt Chữ **never invents content** and does not draw borders or cover pages for you (except when you use **APA 7 assistant** or **Layout tools**); every run is summarised in the **Result** dialog and can be undone.
-- **Privacy:** no document content leaves your PC. Only when automatic update checks are on does the add-in read the latest release metadata from `api.github.com` (at most once every 24 hours); the report dialog only opens a prefilled GitHub page, and data is sent only when you click **Submit new issue**.
+- **Privacy:** no document content leaves your PC. Only when automatic update checks are on does the add-in read the latest release metadata from `api.github.com` (at most once every 24 hours) and — when a newer version exists — download the installer from GitHub (SHA-256 verified) to update the DLLs; the report dialog only opens a prefilled GitHub page, and data is sent only when you click **Submit new issue**.
 
 ## Detailed docs (for those who want to dig deeper)
 
 | Document | Content |
 | --- | --- |
-| [**User guide**](docs/HUONG-DAN-SU-DUNG.md) (Vietnamese) | Step by step **with screenshots**: installing, every button, Options & Preview, presets, Batch normalize, APA 7 assistant, Read amount, Layout tools, troubleshooting. Also the offline PDF inside the add-in. |
+| [**User guide**](docs/HUONG-DAN-SU-DUNG.md) (Vietnamese) | Step by step **with screenshots**: installing, every button, Options & Preview, presets, Batch normalize, APA 7 assistant, Read amount, Layout tools, the Info menu, updates, troubleshooting. Also the offline PDF inside the add-in. |
+| [User guide (English)](docs/HUONG-DAN-SU-DUNG.en.md) | The same guide in English with English UI screenshots (also the embedded English PDF). |
 | [**Rules & limits**](docs/QUY-TAC.md) (Vietnamese) | Every rule in detail (V01–V10, Decree 30, APA 7, Custom layout, Tools) and what Gọt Chữ **deliberately does not** do. Also the offline PDF inside the add-in. |
+| [Rules & limits (English)](docs/QUY-TAC.en.md) | English translation of the rules reference (also the embedded English PDF). |
 | [Install & troubleshooting](docs/CAI-DAT.md) (Vietnamese) | What the installer writes, silent install, fallback script install, troubleshooting table. |
 | [Architecture & tests](docs/KIEN-TRUC.md) (Vietnamese) | For the technically curious: C++/Win32 architecture, build, test and release process. |
 | [CHANGELOG](CHANGELOG.md) | Version history (Vietnamese). |

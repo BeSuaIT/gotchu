@@ -56,6 +56,11 @@ struct SetupState
     bool busy = false;
     bool updateInProgress = false;
     bool manualCheck = false;
+    bool checkOk = false;
+    bool installerUpdate = false;
+    bool addinUpdate = false;
+    std::wstring latestVersion;
+    std::wstring notesSummary;
     std::wstring statusKey;
     std::vector<std::wstring> statusArgs;
     std::wstring statusText;
@@ -99,9 +104,12 @@ SetupState* getState(HWND hwnd) { return (SetupState*)GetWindowLongPtrW(hwnd, DW
 void updateButtons(HWND hwnd, SetupState* st)
 {
     bool locked = st->busy || st->updateInProgress;
-    EnableWindow(GetDlgItem(hwnd, IDC_BTN_INSTALL), !locked);
-    EnableWindow(GetDlgItem(hwnd, IDC_BTN_UNINSTALL), !locked && st->installed.registered);
-    EnableWindow(GetDlgItem(hwnd, IDC_BTN_OPEN_WORD), !locked && st->installed.registered);
+    // Bộ cài có bản mới: khóa cài/gỡ/mở Word cho tới khi người dùng cập nhật bộ cài trước.
+    bool blocked = st->checkOk && st->installerUpdate;
+    EnableWindow(GetDlgItem(hwnd, IDC_BTN_INSTALL), (!locked && !blocked) ? TRUE : FALSE);
+    EnableWindow(GetDlgItem(hwnd, IDC_BTN_UNINSTALL), (!locked && !blocked && st->installed.registered) ? TRUE : FALSE);
+    EnableWindow(GetDlgItem(hwnd, IDC_BTN_OPEN_WORD), (!locked && !blocked && st->installed.registered) ? TRUE : FALSE);
+    EnableWindow(GetDlgItem(hwnd, IDC_BTN_UPDATE), (!locked && blocked) ? TRUE : FALSE);
     EnableWindow(GetDlgItem(hwnd, IDC_LINK_UPDATE), !locked);
     EnableWindow(GetDlgItem(hwnd, IDC_LANG_COMBO), !locked);
     EnableWindow(GetDlgItem(hwnd, IDC_BTN_CLOSE), !st->busy);
@@ -133,16 +141,71 @@ void refreshInfo(HWND hwnd, SetupState* st)
             wordValue = setup_loc::t(office.is64 ? L"word.detected64" : L"word.detected32");
         }
     }
-    std::wstring installedValue = st->installed.registered
-        ? setup_loc::f(L"installed.yes", { st->installed.version.empty() ? L"?" : st->installed.version })
-        : setup_loc::t(L"installed.no");
+    bool haveLatest = st->checkOk && !st->latestVersion.empty();
+    std::wstring installedVer = st->installed.version.empty() ? L"?" : st->installed.version;
+    std::wstring installedValue;
+    if (!st->installed.registered) installedValue = setup_loc::t(L"installed.no");
+    else if (haveLatest && util::compareVersions(st->latestVersion, installedVer) > 0)
+        installedValue = setup_loc::f(L"info.installed_update", { installedVer, st->latestVersion });
+    else if (haveLatest)
+        installedValue = setup_loc::f(L"info.installed_latest", { installedVer });
+    else
+        installedValue = setup_loc::f(L"installed.yes", { installedVer });
 
-    SetDlgItemTextW(hwnd, IDC_INFO_INSTALLER, setup_loc::f(L"info.installer", { install::version3() }).c_str());
+    SetDlgItemTextW(hwnd, IDC_INFO_INSTALLER,
+                    (haveLatest ? setup_loc::f(L"info.installer_latest", { install::version3(), st->latestVersion })
+                                : setup_loc::f(L"info.installer", { install::version3() })).c_str());
     SetDlgItemTextW(hwnd, IDC_INFO_WORD, setup_loc::f(L"info.word", { wordValue }).c_str());
     SetDlgItemTextW(hwnd, IDC_INFO_INSTALLED, setup_loc::f(L"info.installed", { installedValue }).c_str());
-    SetDlgItemTextW(hwnd, IDC_BTN_INSTALL, setup_loc::t(st->installed.registered ? L"btn.reinstall" : L"btn.install"));
+    SetDlgItemTextW(hwnd, IDC_BTN_INSTALL, setup_loc::t(st->addinUpdate ? L"update.btn_update_addin" : (st->installed.registered ? L"btn.reinstall" : L"btn.install")));
     SetDlgItemTextW(hwnd, IDC_BTN_UNINSTALL, setup_loc::t(L"btn.uninstall"));
     updateButtons(hwnd, st);
+}
+
+// Cập nhật khối "có bản cập nhật" (bộ cài hoặc Add-in) kèm changelog; khóa thao tác nếu bộ cài cần cập nhật.
+void applyUpdatePanel(HWND hwnd, SetupState* st)
+{
+    st->installed = install::installedInfo();
+    bool haveLatest = st->checkOk && !st->latestVersion.empty();
+    st->installerUpdate = haveLatest && util::compareVersions(st->latestVersion, install::version3()) > 0;
+    st->addinUpdate = haveLatest && !st->installerUpdate && st->installed.registered &&
+                      util::compareVersions(st->latestVersion, st->installed.version.empty() ? L"0" : st->installed.version) > 0;
+
+    std::wstring title;
+    if (st->installerUpdate)
+        title = setup_loc::f(L"update.installer_title", { st->latestVersion });
+    else if (st->addinUpdate)
+        title = setup_loc::f(L"update.addin_title", { st->latestVersion, st->installed.version });
+
+    HWND titleCtl = GetDlgItem(hwnd, IDC_UPDATE_TITLE);
+    HWND labelCtl = GetDlgItem(hwnd, IDC_UPDATE_NOTES_LABEL);
+    HWND notesCtl = GetDlgItem(hwnd, IDC_UPDATE_NOTES);
+    HWND btnUpd = GetDlgItem(hwnd, IDC_BTN_UPDATE);
+    bool show = !title.empty();
+    if (titleCtl) { SetWindowTextW(titleCtl, title.c_str()); ShowWindow(titleCtl, show ? SW_SHOW : SW_HIDE); }
+    if (labelCtl)
+    {
+        SetWindowTextW(labelCtl, setup_loc::f(L"update.whats_new", { st->latestVersion }).c_str());
+        ShowWindow(labelCtl, show ? SW_SHOW : SW_HIDE);
+    }
+    if (notesCtl)
+    {
+        if (show)
+        {
+            std::wstring notes = st->notesSummary.empty() ? setup_loc::t(L"update.no_notes") : st->notesSummary;
+            SetWindowTextW(notesCtl, notes.c_str());
+            // Có nút "Cập nhật bộ cài" thì thu hẹp ô changelog; cập nhật Add-in thì dùng hết chiều ngang.
+            int w = st->installerUpdate ? 576 : 704;
+            SetWindowPos(notesCtl, nullptr, 0, 0, ui::sx(w), ui::sy(86), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        ShowWindow(notesCtl, show ? SW_SHOW : SW_HIDE);
+    }
+    if (btnUpd)
+    {
+        SetWindowTextW(btnUpd, setup_loc::t(L"update.btn_update_installer"));
+        ShowWindow(btnUpd, st->installerUpdate ? SW_SHOW : SW_HIDE);
+    }
+    refreshInfo(hwnd, st);
 }
 
 void renderStatus(HWND hwnd, SetupState* st)
@@ -168,7 +231,7 @@ void applyLanguage(HWND hwnd, SetupState* st)
     SetDlgItemTextW(hwnd, IDC_BTN_CLOSE, setup_loc::t(L"btn.close"));
     SetDlgItemTextW(hwnd, IDC_CREDITS, setup_loc::t(L"credits"));
     renderStatus(hwnd, st);
-    refreshInfo(hwnd, st);
+    applyUpdatePanel(hwnd, st);
 }
 
 void setProgressMode(HWND hwnd, int mode)
@@ -267,32 +330,68 @@ void startCheck(HWND hwnd, SetupState* st, bool manual)
     else { st->updateInProgress = false; setProgressMode(hwnd, 0); updateButtons(hwnd, st); }
 }
 
+void startInstallerUpdate(HWND hwnd, SetupState* st)
+{
+    if (st->busy || st->updateInProgress) return;
+    if (!st->checkOk || !st->installerUpdate) return;
+    if (st->pending.assetUrl.empty())
+    {
+        MessageBoxW(hwnd, setup_loc::t(L"update.no_asset"), setup_loc::t(L"update.title"), MB_OK | MB_ICONWARNING);
+        return;
+    }
+    st->updateInProgress = true;
+    updateButtons(hwnd, st);
+    setProgressMode(hwnd, 2);
+    setStatus(hwnd, st, L"update.downloading", { st->pending.latestVersion });
+    DownloadContext* ctx = new DownloadContext{ hwnd, st->pending };
+    HANDLE th = CreateThread(nullptr, 0, downloadThreadProc, ctx, 0, nullptr);
+    if (th) CloseHandle(th);
+    else
+    {
+        delete ctx;
+        st->updateInProgress = false;
+        setProgressMode(hwnd, 0);
+        setStatus(hwnd, st, L"update.failed_download", { L"CreateThread failed" });
+        updateButtons(hwnd, st);
+    }
+}
+
 void handleCheckDone(HWND hwnd, SetupState* st, CheckOutcome* out)
 {
     std::unique_ptr<CheckOutcome> holder(out);
+    st->updateInProgress = false;
+    setProgressMode(hwnd, 0);
+
     if (out->found)
     {
+        st->checkOk = true;
+        // Nếu GitHub chưa có bản cao hơn (bản dev/local), hiển thị "mới nhất" theo phiên bản đang chạy.
+        st->latestVersion = util::compareVersions(out->info.latestVersion, install::version3()) < 0 ? install::version3() : out->info.latestVersion;
         st->pending = out->info;
-        std::wstring msg = setup_loc::f(L"update.available", { out->info.latestVersion, install::version3() });
-        MessageBoxW(hwnd, msg.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONINFORMATION);
-        setStatus(hwnd, st, L"update.downloading", { out->info.latestVersion });
-        setProgressMode(hwnd, 2);
-        DownloadContext* ctx = new DownloadContext{ hwnd, out->info };
-        HANDLE th = CreateThread(nullptr, 0, downloadThreadProc, ctx, 0, nullptr);
-        if (th) CloseHandle(th);
+        st->notesSummary = util::summarizeReleaseNotes(out->info.notes);
+        applyUpdatePanel(hwnd, st);
+        bool hasUpdate = st->installerUpdate || st->addinUpdate;
+        if (hasUpdate)
+        {
+            setStatus(hwnd, st, L"");
+        }
         else
         {
-            delete ctx;
-            st->updateInProgress = false;
-            setProgressMode(hwnd, 0);
-            setStatus(hwnd, st, L"update.failed_download", { L"CreateThread failed" });
-            updateButtons(hwnd, st);
+            setStatus(hwnd, st, L"update.latest", { st->latestVersion });
+            if (st->manualCheck)
+                MessageBoxW(hwnd, st->statusText.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONINFORMATION);
         }
+        updateButtons(hwnd, st);
+        // Bộ cài có bản mới: buộc cập nhật bộ cài trước; chưa kiểm tra/cài Add-in ở bước này.
+        if (st->installerUpdate) SetFocus(GetDlgItem(hwnd, IDC_BTN_UPDATE));
         return;
     }
 
-    st->updateInProgress = false;
-    setProgressMode(hwnd, 0);
+    st->checkOk = false;
+    st->installerUpdate = false;
+    st->addinUpdate = false;
+    st->latestVersion.clear();
+    applyUpdatePanel(hwnd, st);
     if (out->hasError)
     {
         if (st->manualCheck)
@@ -304,12 +403,6 @@ void handleCheckDone(HWND hwnd, SetupState* st, CheckOutcome* out)
         {
             setStatus(hwnd, st, L"update.failed_check_auto", { out->error });
         }
-    }
-    else
-    {
-        setStatus(hwnd, st, L"update.latest", { install::version3() });
-        if (st->manualCheck)
-            MessageBoxW(hwnd, st->statusText.c_str(), setup_loc::t(L"update.title"), MB_OK | MB_ICONINFORMATION);
     }
     updateButtons(hwnd, st);
 }
@@ -410,6 +503,7 @@ void launchWord(HWND hwnd)
 void doInstall(HWND hwnd, SetupState* st)
 {
     if (st->busy || st->updateInProgress) return;
+    if (st->checkOk && st->installerUpdate) return;
     if (install::isWordRunning())
     {
         MessageBoxW(hwnd, setup_loc::t(L"install.word_running"), L"Gọt Chữ", MB_OK | MB_ICONWARNING);
@@ -422,14 +516,14 @@ void doInstall(HWND hwnd, SetupState* st)
     {
         install::install(st->lang);
         st->busy = false;
-        refreshInfo(hwnd, st);
+        applyUpdatePanel(hwnd, st);
         std::wstring msg = setup_loc::f(L"install.success", { install::version3() });
         MessageBoxW(hwnd, msg.c_str(), L"Gọt Chữ", MB_OK | MB_ICONINFORMATION);
     }
     catch (const std::exception& ex)
     {
         st->busy = false;
-        refreshInfo(hwnd, st);
+        applyUpdatePanel(hwnd, st);
         std::wstring msg = setup_loc::f(L"install.failed", { util::utf8ToWide(ex.what()) });
         MessageBoxW(hwnd, msg.c_str(), L"Gọt Chữ", MB_OK | MB_ICONERROR);
     }
@@ -445,6 +539,7 @@ void doInstall(HWND hwnd, SetupState* st)
 void doUninstall(HWND hwnd, SetupState* st)
 {
     if (st->busy || st->updateInProgress) return;
+    if (st->checkOk && st->installerUpdate) return;
     if (install::isWordRunning())
     {
         MessageBoxW(hwnd, setup_loc::t(L"uninstall.word_running"), L"Gọt Chữ", MB_OK | MB_ICONWARNING);
@@ -459,13 +554,13 @@ void doUninstall(HWND hwnd, SetupState* st)
     {
         install::uninstall();
         st->busy = false;
-        refreshInfo(hwnd, st);
+        applyUpdatePanel(hwnd, st);
         MessageBoxW(hwnd, setup_loc::t(L"uninstall.success"), L"Gọt Chữ", MB_OK | MB_ICONINFORMATION);
     }
     catch (const std::exception& ex)
     {
         st->busy = false;
-        refreshInfo(hwnd, st);
+        applyUpdatePanel(hwnd, st);
         std::wstring msg = setup_loc::f(L"uninstall.failed", { util::utf8ToWide(ex.what()) });
         MessageBoxW(hwnd, msg.c_str(), L"Gọt Chữ", MB_OK | MB_ICONERROR);
     }
@@ -487,9 +582,9 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)st);
 
         ui::setDialogIcon(hwnd, st->hInst, IDI_GOTCHU);
-        ui::sizeDialogClient(hwnd, 760, 700);
+        ui::sizeDialogClient(hwnd, 760, 720);
         ui::centerWindow(hwnd, nullptr);
-        st->footerTop = 700 - 96;
+        st->footerTop = 720 - 96;
         st->initGfx();
 
         // Ngôn ngữ ban đầu: ưu tiên /lang=…; nếu không có thì theo bản đã cài, rồi theo ngôn ngữ Windows.
@@ -513,20 +608,32 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         SendMessageW(combo, CB_ADDSTRING, 0, (LPARAM)L"English");
         SendMessageW(combo, CB_SETCURSEL, lang == L"en" ? 1 : 0, 0);
 
-        ui::label(hwnd, IDC_HEADLINE, setup_loc::t(L"headline"), 28, 118, 704, 30, st->fHeadline, SS_NOPREFIX);
-        ui::label(hwnd, IDC_INTRO, setup_loc::t(L"intro"), 28, 150, 704, 42, st->fBody, SS_NOPREFIX);
-        ui::label(hwnd, IDC_BULLETS, setup_loc::t(L"bullets"), 28, 194, 704, 118, st->fBody, SS_NOPREFIX);
+        ui::label(hwnd, IDC_HEADLINE, setup_loc::t(L"headline"), 28, 114, 704, 28, st->fHeadline, SS_NOPREFIX);
+        ui::label(hwnd, IDC_INTRO, setup_loc::t(L"intro"), 28, 144, 704, 36, st->fBody, SS_NOPREFIX);
+        ui::label(hwnd, IDC_BULLETS, setup_loc::t(L"bullets"), 28, 184, 704, 104, st->fBody, SS_NOPREFIX);
 
-        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_INFO, 28, 318, 704, 94, nullptr);
-        ui::label(hwnd, IDC_INFO_INSTALLER, L"", 44, 330, 672, 22, st->fInfo, SS_NOPREFIX);
-        ui::label(hwnd, IDC_INFO_WORD, L"", 44, 356, 672, 22, st->fInfo, SS_NOPREFIX);
-        ui::label(hwnd, IDC_INFO_INSTALLED, L"", 44, 382, 672, 22, st->fInfo, SS_NOPREFIX);
+        ui::control(hwnd, L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_WHITERECT, 0, IDC_PANEL_INFO, 28, 294, 704, 86, nullptr);
+        ui::label(hwnd, IDC_INFO_INSTALLER, L"", 44, 303, 672, 20, st->fInfo, SS_NOPREFIX);
+        ui::label(hwnd, IDC_INFO_WORD, L"", 44, 325, 672, 20, st->fInfo, SS_NOPREFIX);
+        ui::label(hwnd, IDC_INFO_INSTALLED, L"", 44, 347, 672, 20, st->fInfo, SS_NOPREFIX);
 
-        ui::label(hwnd, IDC_LANG_NOTE, setup_loc::t(L"lang.note"), 28, 422, 704, 32, st->fSmall, SS_NOPREFIX);
-        ui::label(hwnd, IDC_UPDATE_STATUS, L"", 28, 456, 704, 44, st->fUpdate, SS_NOPREFIX);
-        HWND bar = ui::control(hwnd, PROGRESS_CLASSW, L"", WS_CHILD | PBS_SMOOTH, 0, IDC_PROGRESS, 28, 508, 704, 10, nullptr);
+        ui::label(hwnd, IDC_LANG_NOTE, setup_loc::t(L"lang.note"), 28, 386, 704, 32, st->fSmall, SS_NOPREFIX);
+        ui::label(hwnd, IDC_UPDATE_STATUS, L"", 28, 422, 704, 26, st->fUpdate, SS_NOPREFIX);
+        HWND bar = ui::control(hwnd, PROGRESS_CLASSW, L"", WS_CHILD | PBS_SMOOTH, 0, IDC_PROGRESS, 28, 452, 704, 8, nullptr);
         SendMessageW(bar, PBM_SETRANGE32, 0, 100);
-        ui::label(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"), 28, 528, 320, 24, st->fLink, SS_NOTIFY | SS_NOPREFIX);
+        ui::label(hwnd, IDC_LINK_UPDATE, setup_loc::t(L"update.link"), 28, 464, 320, 22, st->fLink, SS_NOTIFY | SS_NOPREFIX);
+
+        // Khối thông báo cập nhật (bộ cài hoặc Add-in) + changelog ngắn gọn; ẩn cho tới khi kiểm tra xong.
+        ui::label(hwnd, IDC_UPDATE_TITLE, L"", 28, 492, 704, 20, st->fUpdate, SS_NOPREFIX);
+        ShowWindow(GetDlgItem(hwnd, IDC_UPDATE_TITLE), SW_HIDE);
+        ui::label(hwnd, IDC_UPDATE_NOTES_LABEL, L"", 28, 512, 704, 16, st->fSmall, SS_NOPREFIX);
+        ShowWindow(GetDlgItem(hwnd, IDC_UPDATE_NOTES_LABEL), SW_HIDE);
+        HWND notesEdit = ui::control(hwnd, L"EDIT", L"", WS_CHILD | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL |
+                                     WS_VSCROLL | ES_NOHIDESEL, WS_EX_CLIENTEDGE, IDC_UPDATE_NOTES, 28, 530, 576, 86, st->fSmall);
+        ShowWindow(notesEdit, SW_HIDE);
+        HWND btnUpdate = ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_TABSTOP | BS_PUSHBUTTON, 0, IDC_BTN_UPDATE,
+                                     616, 530, 116, 36, st->fBtn);
+        ShowWindow(btnUpdate, SW_HIDE);
 
         ui::label(hwnd, IDC_CREDITS, setup_loc::t(L"credits"), 24, st->footerTop + 14, 224, 70, st->fTiny, SS_NOPREFIX);
         HWND btnInstall = ui::control(hwnd, L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, 0, IDC_BTN_INSTALL,
@@ -567,6 +674,10 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::FooterBg); return (LRESULT)st->brFooter;
         case IDC_UPDATE_STATUS:
             SetTextColor(hdc, ui::Green); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
+        case IDC_UPDATE_TITLE:
+            SetTextColor(hdc, ui::Green); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
+        case IDC_UPDATE_NOTES_LABEL:
+            SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
         case IDC_LINK_UPDATE:
             SetTextColor(hdc, ui::LinkRed); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
         case IDC_LANG_NOTE:
@@ -574,6 +685,18 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         default:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::Cream); return (LRESULT)st->brCream;
         }
+    }
+    case WM_CTLCOLOREDIT:
+    {
+        if (!st) break;
+        HDC hdc = (HDC)wParam;
+        if (GetDlgCtrlID((HWND)lParam) == IDC_UPDATE_NOTES)
+        {
+            SetTextColor(hdc, ui::Ink);
+            SetBkColor(hdc, ui::White);
+            return (LRESULT)st->brWhite;
+        }
+        break;
     }
     case WM_CTLCOLORBTN:
     {
@@ -640,6 +763,7 @@ INT_PTR CALLBACK SetupDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         if (id == IDC_BTN_INSTALL && code == BN_CLICKED) { doInstall(hwnd, st); return TRUE; }
         if (id == IDC_BTN_UNINSTALL && code == BN_CLICKED) { doUninstall(hwnd, st); return TRUE; }
         if (id == IDC_BTN_OPEN_WORD && code == BN_CLICKED) { launchWord(hwnd); return TRUE; }
+        if (id == IDC_BTN_UPDATE && code == BN_CLICKED) { startInstallerUpdate(hwnd, st); return TRUE; }
         if ((id == IDC_BTN_CLOSE || id == IDCANCEL) && code == BN_CLICKED)
         {
             if (!st->busy) EndDialog(hwnd, 0);

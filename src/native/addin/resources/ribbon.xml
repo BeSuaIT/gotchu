@@ -48,18 +48,9 @@
                        supertip="Căn giữa bảng/ảnh, lặp dòng tiêu đề bảng, căn giữa hoặc căn trên ô, giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm."/>
         </group>
         <group id="grpHelp" label="Thông tin">
-          <button id="btnRules" label="Quy tắc &amp; giới hạn" size="large" imageMso="Info" onAction="OnAction"
-                  screentip="Quy tắc &amp; giới hạn"
-                  supertip="Mở tài liệu Quy tắc &amp; giới hạn (PDF nhúng sẵn trong add-in, không cần mạng)."/>
-          <button id="btnGuide" label="Hướng dẫn sử dụng" size="large" imageMso="Help" onAction="OnAction"
-                  screentip="Hướng dẫn sử dụng đầy đủ"
-                  supertip="Mở Hướng dẫn sử dụng đầy đủ các tính năng (PDF nhúng sẵn trong add-in, không cần mạng)."/>
-          <button id="btnUpdate" label="Kiểm tra cập nhật…" size="large" imageMso="FileStartWorkflow" onAction="OnAction"
-                  screentip="Kiểm tra cập nhật"
-                  supertip="Bật/tắt tự động kiểm tra cập nhật khi mở Word hoặc mở trang Releases trên GitHub để kiểm tra thủ công."/>
-          <button id="btnIssues" label="Báo lỗi / đề xuất…" size="large" imageMso="Callout" onAction="OnAction"
-                  screentip="Báo lỗi / đề xuất"
-                  supertip="Mở biểu mẫu báo lỗi/đề xuất (email, tên issue, chi tiết, ảnh đính kèm) rồi chuyển tới GitHub Issues. Không gửi dữ liệu khi bạn chưa bấm gửi trên GitHub."/>
+          <dynamicMenu id="mnuInfo" label="Thông tin" size="large" imageMso="Info" getContent="GetInfoMenu"
+                       screentip="Thông tin &amp; trợ giúp"
+                       supertip="Quy tắc &amp; giới hạn, Hướng dẫn sử dụng (theo ngôn ngữ đang dùng), đổi ngôn ngữ, Kiểm tra cập nhật, Báo lỗi / đề xuất và Thông tin Add-in."/>
         </group>
       </tab>
     </tabs>

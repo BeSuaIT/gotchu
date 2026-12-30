@@ -44,6 +44,13 @@ std::wstring timestampNow();
 
 int compareVersions(const std::wstring& a, const std::wstring& b); // <0, 0, >0
 
+// Tóm tắt ghi chú phát hành (Markdown của GitHub Releases) thành vài gạch đầu dòng ngắn gọn.
+// Trả về các dòng "• ..." cách nhau bằng "\r\n"; rỗng nếu không có nội dung.
+std::wstring summarizeReleaseNotes(const std::wstring& markdown, size_t maxBullets = 8, size_t maxChars = 900);
+// SHA-256 (hex chữ thường) cho dữ liệu/tệp — dùng xác minh bộ cài tải về khi add-in tự cập nhật.
+bool sha256Bytes(const void* data, size_t size, std::string& hexLower);
+bool sha256File(const std::wstring& path, std::string& hexLower);
+
 // Mã hóa UTF-16 -> UTF-8 cho ghi file log.
 bool appendLogLine(const std::wstring& path, const std::wstring& line);
 

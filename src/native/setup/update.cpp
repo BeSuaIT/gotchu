@@ -698,9 +698,11 @@ bool check(UpdateInfo& info, std::wstring& error)
         return false;
     }
     const std::wstring& tag = tagValue->str;
-    if (util::compareVersions(tag, GOTCHU_VERSION_WSTR) <= 0) return false; // đang dùng bản mới nhất
-
+    // Luôn trả về thông tin bản mới nhất (kể cả khi không có bản mới hơn) để bộ cài hiển thị
+    // phiên bản mới nhất & changelog; hasInstallerUpdate cho biết bộ cài có cần cập nhật hay không.
     std::wstring latest = normalizeVersion(tag);
+    if (latest.empty()) latest = tag;
+    if (!latest.empty() && (latest[0] == L'v' || latest[0] == L'V')) latest.erase(latest.begin());
     std::wstring preferred = L"Gotchu-Setup-" + latest + L".exe";
     const JValue* assets = root.get(L"assets");
     std::wstring chosenName, chosenUrl, fallbackName, fallbackUrl;
@@ -733,10 +735,16 @@ bool check(UpdateInfo& info, std::wstring& error)
         chosenName = fallbackName;
         chosenUrl = fallbackUrl;
     }
+    bool newerInstaller = !latest.empty() && util::compareVersions(latest, GOTCHU_VERSION_WSTR) > 0;
     if (chosenName.empty())
     {
-        error = setup_loc::t(L"update.no_asset");
-        return false;
+        if (newerInstaller)
+        {
+            error = setup_loc::t(L"update.no_asset");
+            return false;
+        }
+        chosenName.clear();
+        chosenUrl.clear();
     }
 
     std::wstring checksumUrl;
@@ -762,6 +770,18 @@ bool check(UpdateInfo& info, std::wstring& error)
     info.assetName = chosenName;
     info.assetUrl = chosenUrl;
     info.checksumUrl = checksumUrl;
+    if (const JValue* bodyValue = root.get(L"body"))
+    {
+        if (bodyValue->type == JValue::String) info.notes = bodyValue->str;
+    }
+    info.hasInstallerUpdate = !latest.empty() && util::compareVersions(latest, GOTCHU_VERSION_WSTR) > 0;
+    if (info.hasInstallerUpdate && chosenName.empty())
+    {
+        // Có bản mới nhưng thiếu tệp cài đặt: vẫn báo để người dùng mở trang Releases thủ công.
+        info.assetName.clear();
+        info.assetUrl.clear();
+        info.checksumUrl.clear();
+    }
     return true;
 }
 

@@ -676,3 +676,29 @@ Từ **2.9.0**, nút **Trợ lý APA 7…** trên tab **Gọt Chữ** mở hộp
 
 - **Đọc số tiền:** không đọc số viết bằng chữ/La Mã, không xử lý đơn vị tiền tệ khác (USD, EUR… vẫn đọc “đồng”), không đọc phần thập phân theo lớp, không tự sửa số gốc; chuỗi bôi đen dài hơn 78 ký tự không được tự điền.
 - **Trình bày:** *Căn giữa bảng* và *Lặp dòng tiêu đề bảng* áp cho mọi bảng trong tài liệu (không chọn từng bảng); *Căn giữa ảnh* không xử lý ảnh nổi, hình vẽ, nhóm hình; *Căn giữa ô*/*Căn trên ô* chỉ áp cho bảng chứa con trỏ/vùng chọn; *Tô vàng chỗ trống* nhận dạng dấu ba chấm (không nhận dạng `..` hai chấm hay dấu chấm đơn), chỉ trong bài chính, không xử lý footnote/endnote/hộp chữ/header-footer.
+
+## 19. Thông tin, tài liệu song ngữ & cập nhật (3.2.0)
+
+### 19.1. Menu Thông tin & Thông tin Add-in
+
+- Nhóm **Thông tin** trên tab **Gọt Chữ** gồm một menu động **Thông tin** (callback `GetInfoMenu`): **Quy tắc & giới hạn**, **Hướng dẫn sử dụng**, chọn ngôn ngữ **Tiếng Việt / English** (dấu ✓ ở mục đang dùng), **Kiểm tra cập nhật…**, **Báo lỗi / đề xuất…**, **Thông tin Add-in**.
+- **Thông tin Add-in** hiển thị: bản quyền, phiên bản add-in, phiên bản Word (Version + Build), bitness của add-in (32/64-bit), phiên bản Windows, ngôn ngữ giao diện, đường dẫn DLL, giấy phép CC BY-NC 4.0 và liên kết dự án; có nút **Sao chép thông tin** (clipboard) và **Trang dự án**. Không hiển thị credit tác giả ý tưởng trong hộp thoại (credit chỉ ở chân bộ cài và tài liệu).
+- **Đổi ngôn ngữ:** chọn Tiếng Việt/English trong menu (hoặc trong Tùy chọn) → ghi ngay `HKCU\Software\BeSuaIT\Gotchu\Language` (`vi`/`en`) và hiện thông báo nhắc lưu tài liệu, đóng hẳn Word rồi mở lại. Ngôn ngữ có hiệu lực từ lần khởi động Word kế tiếp (ribbon, hộp thoại, thông báo, tài liệu PDF).
+
+### 19.2. Tài liệu offline song ngữ
+
+- DLL nhúng 4 PDF: `quy-tac.pdf`, `quy-tac-en.pdf`, `huong-dan-su-dung.pdf`, `huong-dan-su-dung-en.pdf` (RCDATA 120–123). Khi mở, tài liệu được chọn **theo ngôn ngữ giao diện** (`vi` → bản Việt, `en` → bản Anh; hình ảnh trong bản Anh dùng giao diện tiếng Anh) và ghi ra `%LOCALAPPDATA%\Gotchu\docs`.
+- `scripts/build_pdf_docs.py` dựng cả 4 PDF từ `docs/QUY-TAC.md`, `docs/QUY-TAC.en.md`, `docs/HUONG-DAN-SU-DUNG.md`, `docs/HUONG-DAN-SU-DUNG.en.md` (ảnh nhúng cục bộ dạng `file://`, chú thích `<figcaption>`).
+
+### 19.3. Cập nhật ở bộ cài
+
+- Khi mở, bộ cài đọc bản phát hành mới nhất (`/releases/latest`, có thể ghi đè URL bằng biến môi trường `GOTCHU_UPDATE_FEED`) và so sánh **cả** phiên bản bộ cài đang chạy lẫn phiên bản Add-in đang cài (registry `InstalledVersion` / phiên bản tệp DLL).
+- Nếu phiên bản bộ cài trên GitHub mới hơn: khóa **Cài đặt**, **Gỡ cài đặt**, **Mở Word**; hiện khối **Có phiên bản bộ cài mới kèm changelog** (các gạch đầu dòng ngắn từ trường `body` của release) và nút **Cập nhật bộ cài**. Bấm nút này sẽ tải bộ cài mới về cùng thư mục với bản cũ (xác minh SHA-256 nếu có), chạy tiến trình helper chờ bản cũ thoát, **xóa bộ cài cũ** rồi mở bộ cài mới.
+- Khi bộ cài đang chạy đã là bản mới nhất, bộ cài mới kiểm tra tiếp Add-in đang cài: nếu cũ hơn phiên bản đi kèm, hiện khối **Có bản cập nhật Gọt Chữ x.y.z cho Word** kèm changelog và đổi nút chính thành **Cập nhật Add-in** (cài bản DLL đi kèm). Bộ cài không tự cài Add-in khi chưa có người dùng bấm.
+
+### 19.4. Cập nhật trong Word (add-in)
+
+- **Tự động** (`AutoUpdateCheck=1`, tối đa 1 lần/24 giờ, lưu `LastUpdateCheck`): khi `OnStartupComplete`, add-in gọi `releases/latest`; nếu có bản mới hơn thì **tự tải bộ cài mới** (xác minh SHA-256 từ asset `.sha256`), mở bộ cài bằng `LoadLibraryEx(LOAD_LIBRARY_AS_DATAFILE)` để **rút DLL x64/x86 nhúng sẵn** (RCDATA 202/201), ghi đè `Gotchu.AddIn.x64.dll`/`x86.dll` trong `%LOCALAPPDATA%\Gotchu` (đổi tên bản cũ thành `.old.<pid>`, ghi tệp mới, dọn `.old*` ở lần khởi động sau), cập nhật `InstalledVersion`, lưu `PendingUpdateNotice`/`PendingUpdateNotes` rồi hiện thông báo kèm changelog: lưu tất cả tài liệu, đóng hẳn Word và mở lại. Lần mở kế tiếp, add-in hiện thông báo **cập nhật thành công** (khi phiên bản đang chạy khớp `PendingUpdateNotice`) và xóa cờ chờ. Lỗi tải/cài ở chế độ tự động thất bại im lặng.
+- **Thủ công** (`Thông tin → Kiểm tra cập nhật…`): hộp thoại `IDD_UPDATE` kiểm tra trong luồng nền, hiện “Đang kiểm tra…”, sau đó báo “Đã có phiên bản mới x.y.z (bạn đang dùng a.b.c)” hoặc “Bạn đang dùng bản mới nhất” kèm ô **Có gì mới**; nút **Cập nhật ngay** (chỉ bật khi có bản mới) tải và cài giống chế độ tự động rồi hiện thông báo nhắc đóng/mở lại Word; có liên kết mở trang Releases và ô **Tự động kiểm tra và cập nhật khi mở Word**.
+- Changelog hiển thị ở mọi nơi (bộ cài, add-in) được tóm tắt từ `body` của GitHub Release: `util::summarizeReleaseNotes` chỉ giữ các dòng gạch đầu dòng (bỏ heading, bảng, mã, ảnh; bỏ định dạng `**`, `` ` ``, link), tối đa 8 dòng, mỗi dòng tối đa 150 ký tự, tổng tối đa ~900 ký tự, mỗi dòng in hoa thị `•`.
+- Ghi chú kiểm thử: có thể đặt khoá registry `HKCU\Software\BeSuaIT\Gotchu\UpdateFeed` (add-in) hoặc biến môi trường `GOTCHU_UPDATE_FEED` (bộ cài) trỏ tới URL JSON cùng định dạng GitHub Releases để thử luồng cập nhật mà không cần phát hành thật.
