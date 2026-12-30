@@ -35,7 +35,7 @@ Toàn bộ add-in và bộ cài là **native C++ (Win32/COM)**, không dùng .NE
 - `src/native/setup/` — bộ cài native: `setup_ui.cpp`, `installer.cpp`, `update.cpp`, `tls_client.cpp` (HTTPS dự phòng bằng mbedTLS + CA nhúng), `setup_strings.cpp`, `setup.rc`, `setup.manifest`, `resources/cacert.pem`.
 - `third_party/mbedtls/` — mã nguồn mbedTLS 2.28.8 (Apache-2.0) dùng riêng cho TLS dự phòng của bộ cài; giữ nguyên `LICENSE`, không thêm vào add-in.
 - `src/native/common/` — tiện ích dùng chung (`util`, `ui`).
-- `src/native/tests/tests.cpp` — bộ kiểm thử lõi (40 test).
+- `src/native/tests/tests.cpp` — bộ kiểm thử lõi (hiện 62 test).
 - `src/native/version.h` — phiên bản tập trung; không sửa cứng số phiên bản ở nơi khác.
 - `skill/` — skill văn bản độc lập (chỉ Markdown); sửa quy tắc trong add-in thì cập nhật cả skill/tài liệu tương ứng.
 
@@ -46,7 +46,7 @@ Cần **Visual Studio Build Tools** (hoặc Visual Studio 2019/2022) có workloa
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1               # tests + add-in x86 & x64
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -CoreOnly     # chỉ tests (không cần add-in)
-powershell -ExecutionPolicy Bypass -File scripts\test.ps1                # 40 kiểm thử lõi
+powershell -ExecutionPolicy Bypass -File scripts\test.ps1                # 62 kiểm thử lõi
 powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1         # dist\Gotchu-Setup-<version>.exe + .sha256
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1             # cài thử vào Word (HKCU, cần PowerShell 5.1)
 powershell -ExecutionPolicy Bypass -File scripts\package.ps1             # đóng gói zip phát hành (gồm bộ cài)
@@ -67,10 +67,18 @@ powershell -ExecutionPolicy Bypass -File scripts\package.ps1             # đón
 - **Tệp `.ps1` chứa tiếng Việt phải lưu UTF-8 có BOM** để Windows PowerShell 5.1 đọc đúng; tệp C++ lưu UTF-8 (không BOM) và biên dịch với `/utf-8`. Không commit `dist/`, tệp cá nhân hoặc dữ liệu người dùng thật.
 - **Commit message:** mô tả ngắn gọn ở thể mệnh lệnh hoặc Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`…), không bắt buộc.
 
+## Tăng phiên bản & viết CHANGELOG / Release notes
+
+- **Có tính năng mới** → tăng **minor** (vd `2.2.0` → `2.3.0`).
+- **Cập nhật nhỏ / hotfix / sửa lỗi** → tăng **patch** (vd `2.2.0` → `2.2.1`).
+- **Big update** (thay đổi lớn, viết lại, đổi kiến trúc/UI toàn bộ) → tăng **major** (vd `2.2.0` → `3.0.0`).
+- Cập nhật đồng bộ `src/native/version.h`, `setup.manifest`, `scripts/install.ps1`, `CHANGELOG.md`, Release notes. Quy ước chi tiết và mẫu trình bày: [`AGENTS.md`](AGENTS.md) mục 1–2.
+- **CHANGELOG & Release notes** viết ngắn gọn theo gạch đầu dòng: `## [x.y.z] — YYYY-MM-DD` rồi `### Thêm mới`, `### Thay đổi`, `### Sửa lỗi`; mỗi dòng mở đầu bằng **ý chính in đậm**, không viết đoạn dài. Release notes trên GitHub dùng đúng các mục đó, cuối cùng thêm bảng `### Tải về` kèm SHA-256.
+
 ## Thử nghiệm trong Word
 
 1. Đóng hẳn Word trước khi chạy bộ cài hoặc `install.ps1` (DLL trong `%LOCALAPPDATA%\Gotchu` bị khóa nếu Word đang mở).
-2. Mở lại Word; kiểm tra tab **Home → nhóm Gọt Chữ** và tab **Gọt Chữ** ở cả hai ngôn ngữ (`HKCU\Software\BeSuaIT\Gotchu\Language` = `vi`/`en`, hoặc biến môi trường `GOTCHU_LANG`).
+2. Mở lại Word; kiểm tra tab **Gọt Chữ** (và menu **Thông tin**) ở cả hai ngôn ngữ (`HKCU\Software\BeSuaIT\Gotchu\Language` = `vi`/`en`, hoặc biến môi trường `GOTCHU_LANG`).
 3. Dùng tài liệu nháp; thử ít nhất: Gọt nhanh trên văn bản hành chính, APA 7 trên bài mẫu, Quy định chung trên văn bản có bảng, bật/tắt **Chỉ vùng chọn**, Tùy chọn & Xem trước (cả tiếng Việt/tiếng Anh), và `Ctrl+Z` sau mỗi lần Gọt (phải trả lại nguyên trạng trong một lần — trừ Word 2007).
 4. Ghi lại kết quả kiểm chứng vào `docs/KIEN-TRUC.md` mục 6 nếu bạn thêm hành vi mới.
 

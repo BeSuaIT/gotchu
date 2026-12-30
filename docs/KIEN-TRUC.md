@@ -376,7 +376,7 @@ struct ApplySummary { Counts counts; int processedParagraphs, skippedParagraphs,
 
 ## 8. Build & phát hành
 
-1. `src\native\version.h`: đặt phiên bản (ví dụ `3.0.0` / `3,0,0,0`). Quy ước: **tính năng mới → tăng minor** (2.9.0 → 3.0.0…), **sửa lỗi → tăng patch**; luôn cập nhật `setup.manifest` (version 4 số) và tên tệp trong README/`docs/CAI-DAT.md`.
+1. `src\native\version.h`: đặt phiên bản (ví dụ `3.2.0` / `3,2,0,0`). **Quy ước tăng phiên bản (bắt buộc):** có **tính năng mới** → tăng **minor** (vd `2.2.0` → `2.3.0`); **cập nhật nhỏ / hotfix / sửa lỗi** → tăng **patch** (vd `2.2.0` → `2.2.1`); **big update** (thay đổi lớn, viết lại, đổi kiến trúc/UI toàn bộ) → tăng **major** (vd `2.2.0` → `3.0.0`). Luôn cập nhật đồng bộ `version.h`, `setup.manifest` (`x.y.z.0`), `scripts/install.ps1` (`$version3`), `CHANGELOG.md` và Release notes.
 2. `scripts\build.ps1`: tìm `vcvarsall.bat` (qua `vswhere`), dựng `dist\Gotchu.Tests.exe` và `dist\Gotchu.AddIn.x86.dll` / `.x64.dll` (rc + cl, `/MT`, static CRT); `-CoreOnly` chỉ dựng tests.
 3. `scripts\test.ps1`: chạy 60 kiểm thử lõi.
 4. `scripts\build-setup.ps1`: gọi `build.ps1`, biên dịch `third_party\mbedtls\library\*.c` (x86, `/MT`) thành `mbedtls.lib`, rồi dựng `dist\Gotchu-Setup-<version>.exe` (x86, `/SUBSYSTEM:WINDOWS`, `/MANIFEST:NO` vì manifest nhúng qua `.rc`, nhúng payload x86/x64 + `cacert.pem`) + `.sha256`. Bộ cài hiện ~6,2 MB (do DLL nhúng thêm hai PDF offline ~1,6 MB và mã WinHTTP cho kiểm tra cập nhật).
