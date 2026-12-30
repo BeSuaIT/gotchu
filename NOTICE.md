@@ -67,3 +67,8 @@ Bạn được phép sao chép, chia sẻ và chỉnh sửa cho mục đích **p
 Khi chia sẻ hoặc chỉnh sửa Gọt Chữ, vui lòng giữ các dòng ghi công sau (có thể đặt ở README, trang giới thiệu hoặc tệp giấy phép):
 
 > Gọt Chữ © 2026 Bé Sữa (BeSuaIT) — https://github.com/BeSuaIT/gotchu. Phỏng theo viet-style © 2026 Sefxvn16 — https://github.com/sefxvn16/viet-style. Phát hành theo CC BY-NC 4.0; đã sửa đổi.
+
+## Thư viện trong add-in (3.3.0)
+
+- **qrcodegen** — https://github.com/nayuki/QR-Code-generator (mã nguồn trong `third_party/qrcodegen/`): dùng để tạo mã QR cho nút **Chèn mã QR**. Phát hành theo **MIT License** (Copyright © Project Nayuki); toàn văn giấy phép có trong phần đầu các tệp `qrcodegen.hpp`/`qrcodegen.cpp`.
+- **Bảng chuyển mã TCVN3 / VNI-Windows** trong `src/native/addin/legacy_tables.inc` được sinh từ bộ bảng mã tham chiếu của dự án VietUnicode / vietnameseConverter (dữ liệu bảng mã, không chứa mã nguồn).

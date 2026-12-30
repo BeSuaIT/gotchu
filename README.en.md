@@ -31,16 +31,17 @@ Your document still has long dashes `–`, straight quotes `"…"`, `&` in the m
 - **Protect what must stay:** highlight a paragraph in yellow, bookmark it `gotchu_skip`, or add words/phrases to the **Protected terms** dictionary.
 - **Batch normalize:** pick many `.docx` files or a whole folder; Gọt Chữ processes them one by one and reports every file (copies with `-gotchu` suffix or overwrite with confirmation).
 - **APA 7 assistant:** build a **title page** from a form, get suggestions and assign **Heading 1–5**, **check the reference list** (ABC order, missing/year-mismatch citations — report only, never edits content).
-- **Tools (3.1.0):** **Read amount** turns a selected amount into Vietnamese words and inserts it right after the number; **Layout tools** menu: center tables, center images, repeat table header rows, center cells, top-align cells, keep with next, highlight unfilled `...` placeholders.
+- **Tools (3.1.0 → 3.3.0):** **Read amount** turns a selected amount into Vietnamese words and inserts it right after the number; **Tables & images** group: center tables/images, repeat table header rows, center/top-align cells, clean Excel paste, keep with next, highlight unfilled `...` placeholders; **Insert QR code** (3.5 cm inline image) from a URL or selected text.
 - **One tidy Info menu & self-updates (3.2.0):** a single **Info** menu with Rules & limits, User guide (Vietnamese/English, opened in the current interface language), switch language, Check for updates…, Report an issue… and **About**. The installer checks both itself and the installed add-in: a newer installer blocks Install/Uninstall until you click **Update installer** (with **What's new**); inside Word, automatic updates download and replace the DLLs, ask you to save documents and close Word — on restart it confirms the successful update.
+- **Ribbon grouped by task & many more tools (3.3.0):** the **Gọt Chữ** tab is now compact with four groups **Normalize · Check · Layout & page · Tools** and **Info**; tick **Show all tools** to reveal **Tables & images**, **Text & marks**, **Character spacing**, **View** and **Insert QR code**. Adds **Check formatting** (comments with how to fix, never edits content) + **Remove check comments**; **Page setup** (A4, Decree 30 margins); **Clean up layout** (national title/motto/issuing agency and recipients/signer into tables; fix line breaks & spaces); **Divider lines**; **Insert page numbers**; **Insert landscape/portrait page**; **Remove blank page**; **Font size 13/14/15**; **Tone marks** (oà/uý vs òa/úy); **i/y**; **Decimal comma**; **To Unicode** (.VnTime/VNI → Times New Roman); **Condense/expand**, **Fit paragraphs**; **View** toggles; **Insert QR code**.
 - **Easy & private:** **Vietnamese / English** interface, **offline PDF docs** inside the add-in (both Vietnamese and English), GitHub issue reporting made simple. Everything runs **on your machine**; no document content is ever sent anywhere.
 
 ## Installation
 
 **Requirements:** Windows 7 SP1 or later · desktop Microsoft Word 2007–365 (32-bit or 64-bit) · **no** .NET, Visual C++ Runtime or Administrator rights needed.
 
-1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-3.2.0.exe`** (plus the `.sha256` file if you want to verify it).
-2. Run `Gotchu-Setup-3.2.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
+1. Open the [**Releases**](https://github.com/BeSuaIT/gotchu/releases/latest) page and download **`Gotchu-Setup-3.3.0.exe`** (plus the `.sha256` file if you want to verify it).
+2. Run `Gotchu-Setup-3.3.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway**.
 3. Pick **Tiếng Việt** or **English** in the top-right corner, close Word if it is open, then click **Install**.
 4. When installation finishes, click **Open Word** right on the installer — every tool lives on **one “Gọt Chữ” tab** on the Word ribbon.
 
@@ -48,13 +49,13 @@ Your document still has long dashes `–`, straight quotes `"…"`, `&` in the m
 
 | Installer (Vietnamese) | Installer (English) |
 | :---: | :---: |
-| <img src="docs/screenshots/setup-vi.png" width="380" alt="Gọt Chữ 3.1.0 installer — Vietnamese, with Open Word button"> | <img src="docs/screenshots/setup-en.png" width="380" alt="Gọt Chữ 3.1.0 installer — English, with Open Word button"> |
+| <img src="docs/screenshots/setup-vi.png" width="380" alt="Gọt Chữ 3.3.0 installer — Vietnamese, with Open Word button"> | <img src="docs/screenshots/setup-en.png" width="380" alt="Gọt Chữ 3.3.0 installer — English, with Open Word button"> |
 
 **Silent install / lab deployment** (no Administrator, no UI):
 
 ```powershell
-Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # or /lang=en
-Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru   # or /lang=en
+Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 Exit codes: `0` success · `1` install/uninstall error · `2` Word is running · `3` invalid arguments. You can also uninstall with the **Uninstall** button in the installer.
@@ -63,22 +64,25 @@ Exit codes: `0` success · `1` install/uninstall error · `2` Word is running ·
 
 After installation, open Word and click the **Gọt Chữ** tab on the ribbon:
 
-<img src="docs/screenshots/ribbon-tab.png" width="860" alt="Gọt Chữ tab on the Word ribbon — Quick normalize, Presets, Normalize by standard, Tools, Help">
+<img src="docs/screenshots/en/ribbon-tab.png" width="860" alt="Gọt Chữ tab on the Word ribbon — Normalize, Check, Layout &amp; page, Tools groups plus Info menu">
 
 | You want to… | Click… |
 | --- | --- |
 | Fix the whole document using the right standard (auto-detected) | **Quick normalize** |
 | Only fix the selected text | Turn on **Selection only**, then click **Quick normalize** (or a standard button) |
-| Apply one specific standard | **General rules** · **Administrative (Decree 30)** · **APA 7** |
-| Preview, choose standard/scope/rules, save your own settings | **Options & Preview…** → adjust → **Preview** → **Apply** |
+| Apply one specific standard | **General rules** · **Decree 30 (Admin)** · **APA 7** |
+| Preview, choose standard/scope/rules, save your own settings | **Options…** → adjust → **Preview** → **Apply** |
 | Record every change as Word revisions (Accept/Reject) | Turn on **Track changes** |
 | Normalize many `.docx` files at once | **Batch normalize…** |
 | Reuse saved settings | **Apply preset** menu |
 | APA 7 work (title page, headings, reference list check) | **APA 7 assistant…** |
-| Read an amount in words / center tables, images, repeat header rows… | **Read amount** · **Layout tools** menu (**Tools** group) |
+| Check formatting issues (comments with how to fix) / remove comments | **Check formatting** · **Remove check comments** (**Check** group) |
+| Page setup, clean up title/motto/agency and recipients/signer blocks, divider lines, page numbers, landscape/portrait pages, remove blank page | **Layout & page** group |
+| Read an amount in words / center tables, images, repeat header rows, clean Excel paste, insert a QR code… | **Read amount** (**Tools** group); tick **Show all tools** to reveal **Tables & images**, **Text & marks**, **Character spacing**, **View** and **Insert QR code** |
+| Font size 13/14/15, tone marks, i/y, decimal comma, To Unicode (.VnTime/VNI), condense/expand, fit paragraphs | Tick **Show all tools** → **Text & marks** · **Character spacing** |
 | Read the rules, guide (current language), switch language, check for updates, report an issue, see version | **Info** menu (**Info** group) |
 
-- **First time?** Click **Preview** in **Options & Preview…** to see exactly what will change before you click **Apply**.
+- **First time?** Click **Preview** in **Options…** to see exactly what will change before you click **Apply**.
 - **Skip a paragraph:** highlight it in yellow (or bookmark it `gotchu_skip`) — Gọt Chữ leaves it untouched.
 - **Not happy?** Press **`Ctrl+Z`** once to restore everything (Word 2010 and later). For important documents, save a copy first (`Ctrl+S`).
 
@@ -112,20 +116,24 @@ After installation, open Word and click the **Gọt Chữ** tab on the ribbon:
 | :---: | :---: |
 | <img src="docs/screenshots/en/report-form.png" width="360" alt="Report an issue dialog to GitHub"> | <img src="docs/screenshots/en/setup-update.png" width="400" alt="Installer showing What's new and Update installer"> |
 
+| **Gọt Chữ tab — Show all tools on** | **Info menu** |
+| :---: | :---: |
+| <img src="docs/screenshots/en/ribbon-full.png" width="640" alt="Gọt Chữ tab with Show all tools on: Tables &amp; images, Text &amp; marks, Character spacing, View and Insert QR code"> | <img src="docs/screenshots/en/info-menu.png" width="300" alt="Info menu: Rules &amp; limits, User guide, Tiếng Việt/English, Check for updates, Report an issue, About"> |
+
 More step-by-step screenshots (in Vietnamese) are in the [**User guide**](docs/HUONG-DAN-SU-DUNG.md) — also the offline PDF opened from **User guide** in Word.
 
 ## Quick notes
 
 - Runs on **Word 2007–365** (32-bit & 64-bit). **Word 2007** cannot group the run into a single `Ctrl+Z` step — the Result dialog tells you.
 - Documents with **unaccepted Track Changes**: Accept/Reject them on the **Review** tab before running.
-- Gọt Chữ **never invents content** and does not draw borders or cover pages for you (except when you use **APA 7 assistant** or **Layout tools**); every run is summarised in the **Result** dialog and can be undone.
+- Gọt Chữ **never invents content**; tools that edit the document (APA 7 assistant, Clean up layout, Divider lines, Page setup, Text & marks…) only run when you click them, each is grouped as one undo step and reports its result.
 - **Privacy:** no document content leaves your PC. Only when automatic update checks are on does the add-in read the latest release metadata from `api.github.com` (at most once every 24 hours) and — when a newer version exists — download the installer from GitHub (SHA-256 verified) to update the DLLs; the report dialog only opens a prefilled GitHub page, and data is sent only when you click **Submit new issue**.
 
 ## Detailed docs (for those who want to dig deeper)
 
 | Document | Content |
 | --- | --- |
-| [**User guide**](docs/HUONG-DAN-SU-DUNG.md) (Vietnamese) | Step by step **with screenshots**: installing, every button, Options & Preview, presets, Batch normalize, APA 7 assistant, Read amount, Layout tools, the Info menu, updates, troubleshooting. Also the offline PDF inside the add-in. |
+| [**User guide**](docs/HUONG-DAN-SU-DUNG.md) (Vietnamese) | Step by step **with screenshots**: installing, every group of buttons, Check formatting, layout/page, text & marks, Options & Preview, presets, Batch normalize, APA 7 assistant, Read amount, Insert QR code, the Info menu, updates, troubleshooting. Also the offline PDF inside the add-in. |
 | [User guide (English)](docs/HUONG-DAN-SU-DUNG.en.md) | The same guide in English with English UI screenshots (also the embedded English PDF). |
 | [**Rules & limits**](docs/QUY-TAC.md) (Vietnamese) | Every rule in detail (V01–V10, Decree 30, APA 7, Custom layout, Tools) and what Gọt Chữ **deliberately does not** do. Also the offline PDF inside the add-in. |
 | [Rules & limits (English)](docs/QUY-TAC.en.md) | English translation of the rules reference (also the embedded English PDF). |
@@ -138,7 +146,8 @@ More step-by-step screenshots (in Vietnamese) are in the [**User guide**](docs/H
 
 - **Gọt Chữ** © 2026 **Bé Sữa (BeSuaIT)** — https://github.com/BeSuaIT
 - Adapted from **viet-style** © 2026 **Sefxvn16** — https://github.com/sefxvn16/viet-style (CC BY-NC 4.0), modified.
-- Tool-group inspiration (**Read amount**, **Layout tools**) and the use of Word's own ribbon icons: add-in **“Chuẩn hóa thể thức”** by **Nguyễn Ngọc Tiến** (@tiennn.ict) — https://ngoctien.id.vn/ · https://ngoctien.ng/chuan-hoa-the-thuc (Apache-2.0). Gọt Chữ is an independent C++/Win32 implementation and does not copy the original add-in's VBA code or assets; the credit appears in the installer footer, `NOTICE.md` and the docs.
+- Inspiration for the tools (**Read amount**, **Tables & images**, **Check formatting**, layout/page, text & marks, view…) and the task-grouped ribbon layout, plus the use of Word's own ribbon icons: add-in **“Chuẩn hóa thể thức”** by **Nguyễn Ngọc Tiến** (@tiennn.ict) — https://ngoctien.id.vn/ · https://ngoctien.ng/chuan-hoa-the-thuc (Apache-2.0). Gọt Chữ is an independent C++/Win32 implementation and does not copy the original add-in's VBA code or assets; the credit appears in the installer footer, `NOTICE.md` and the docs.
+- QR codes use the open-source **qrcodegen** library by Project Nayuki (MIT License) — https://github.com/nayuki/QR-Code-generator; the MIT licence text is at the top of `third_party/qrcodegen/qrcodegen.*`.
 - Released under **CC BY-NC 4.0** (non-commercial). See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
 
 When sharing or using Gọt Chữ in articles, courses or videos, please keep this attribution:

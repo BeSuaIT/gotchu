@@ -3,50 +3,208 @@
   <ribbon>
     <tabs>
       <tab id="tabGotchu" label="Gọt Chữ" insertAfterMso="TabHome">
-        <group id="grpQuick" label="Quick normalize">
+        <!-- 1. Normalize: main actions as large buttons + related choices stacked vertically -->
+        <group id="grpNormalize" label="Normalize">
           <button id="btnQuick" label="Quick normalize" size="large" imageMso="ReviewAcceptChange" onAction="OnAction"
                   screentip="Quick normalize (auto-detect)"
-                  supertip="Auto-detects the standard, then fixes characters and punctuation and applies suitable formatting. Whole document or selection depending on &quot;Selection only&quot;. If this document already remembers a standard, Quick normalize uses it."/>
-          <toggleButton id="btnToggleSelection" label="Selection only" size="large" imageMso="SelectAll" getPressed="GetPressed" onAction="OnToggle"
-                        screentip="Apply to the selection only"
-                        supertip="On: normalize only the selected paragraphs. Off: normalize the whole document."/>
-          <toggleButton id="btnToggleTrack" label="Track changes" size="large" imageMso="ReviewTrackChanges" getPressed="GetPressed" onAction="OnToggle"
-                        screentip="Record changes as Word revisions (Track Changes)"
-                        supertip="On: every Gọt Chữ change (text and formatting) is recorded as a revision for you to Accept/Reject on the Review tab; Word's Track Changes state is restored afterwards. Off (default): edit directly as usual."/>
-          <button id="btnOptions" label="Options &amp; Preview…" size="large" imageMso="FileDocumentInspect" onAction="OnAction"
-                  screentip="Options &amp; Preview"
-                  supertip="Choose standard, scope and rules; preview the normalized text and expected formatting; switch language; export/import settings &amp; presets."/>
-          <button id="btnBatch" label="Batch normalize…" size="large" imageMso="Folder" onAction="OnAction"
-                  screentip="Batch normalize .docx files"
-                  supertip="Pick multiple .docx files or a folder, choose a standard, then normalize and save copies (-gotchu suffix) or overwrite with confirmation; see a per-file report."/>
-        </group>
-        <group id="grpPresets" label="Presets">
-          <dynamicMenu id="mnuPresets" label="Apply preset" size="large" imageMso="StyleGalleryClassic" getContent="GetPresetMenu"
-                       screentip="Quick preset switch"
-                       supertip="Choose the saved default or a stored preset (Office documents, APA paper…) to normalize right away with those settings; the last item opens Options &amp; Preview to create, edit or delete presets."/>
-        </group>
-        <group id="grpStandards" label="Normalize by standard">
+                  supertip="Auto-detects the standard, then fixes characters and punctuation and applies suitable formatting. Whole document or selection depending on Selection only. If this document already remembers a standard, Quick normalize uses it."/>
           <button id="btnGeneral" label="General rules" size="large" imageMso="ChangeCase" onAction="OnAction"
                   screentip="General rules (V01–V05)"
                   supertip="Characters and punctuation only: long dashes, curly quotes, “&amp;” → “và”, no comma before “và”, nested quotations. Page, margins and font are unchanged."/>
-          <button id="btnAdmin" label="Administrative (Decree 30)" size="large" imageMso="PageSizeGallery" onAction="OnAction"
+          <button id="btnAdmin" label="Decree 30 (Admin)" size="large" imageMso="PageSizeGallery" onAction="OnAction"
                   screentip="Administrative &amp; project documents — Decree 30/2020/NĐ-CP"
                   supertip="Fixes characters and punctuation and applies Decree 30 formatting: A4, standard margins, Times New Roman 14, 1.5 line spacing, national header / motto / number / recipients blocks, page number hidden on page 1."/>
           <button id="btnApa" label="APA 7" size="large" imageMso="ResearchPane" onAction="OnAction"
                   screentip="Academic — APA 7"
                   supertip="Curly quotes, en dashes for numeric ranges, “&amp;” kept in citations; A4, 2.54 cm margins, Times New Roman 12, double spacing, hanging-indent reference entries, page number at top right."/>
-          <button id="btnApaAssistant" label="APA 7 assistant…" size="large" imageMso="ReviewNextComment" onAction="OnAction"
-                  screentip="APA 7 assistant (title page, Heading 1–5, reference list check)"
-                  supertip="Build an APA 7 title page from a template (title, author, affiliation, course, instructor, date); get heading line suggestions to assign Heading 1–5; check the reference list (ABC order, in-text citations ↔ reference list — report only, never edits content)."/>
+          <box id="boxNormalize1" boxStyle="vertical">
+            <button id="btnApaAssistant" label="APA 7 assistant…" size="normal" imageMso="ReviewNextComment" onAction="OnAction"
+                    screentip="APA 7 assistant (title page, Heading 1–5, reference list check)"
+                    supertip="Build an APA 7 title page from a template; get heading line suggestions to assign Heading 1–5; check the reference list (ABC order, in-text citations ↔ reference list — report only, never edits content)."/>
+            <dynamicMenu id="mnuPresets" label="Apply preset" size="normal" imageMso="StyleGalleryClassic" getContent="GetPresetMenu"
+                         screentip="Quick preset switch"
+                         supertip="Choose the saved default or a stored preset (Office documents, APA paper…) to normalize right away with those settings; the last item opens Options &amp; Preview to create, edit or delete presets."/>
+            <button id="btnOptions" label="Options…" size="normal" imageMso="FileDocumentInspect" onAction="OnAction"
+                    screentip="Options &amp; Preview"
+                    supertip="Choose standard, scope and rules; preview the normalized text and expected formatting; export/import settings &amp; presets."/>
+          </box>
+          <box id="boxNormalize2" boxStyle="vertical">
+            <button id="btnBatch" label="Batch normalize…" size="normal" imageMso="Folder" onAction="OnAction"
+                    screentip="Batch normalize .docx files"
+                    supertip="Pick multiple .docx files or a folder, choose a standard, then normalize and save copies (-gotchu suffix) or overwrite with confirmation; see a per-file report."/>
+            <toggleButton id="btnToggleSelection" label="Selection only" size="normal" imageMso="SelectAll" getPressed="GetPressed" onAction="OnToggle"
+                          screentip="Apply to the selection only"
+                          supertip="On: normalize only the selected paragraphs. Off: normalize the whole document."/>
+            <toggleButton id="btnToggleTrack" label="Track changes" size="normal" imageMso="ReviewTrackChanges" getPressed="GetPressed" onAction="OnToggle"
+                          screentip="Record changes as Word revisions (Track Changes)"
+                          supertip="On: every Gọt Chữ change (text and formatting) is recorded as a revision for you to Accept/Reject on the Review tab; Word's Track Changes state is restored afterwards. Off (default): edit directly as usual."/>
+          </box>
         </group>
+
+        <!-- 2. Formatting check (comments) + clear comments + full tools mode -->
+        <group id="grpCheck" label="Check">
+          <button id="btnCheckFormat" label="Check formatting" size="large" imageMso="FileCompatibilityCheckerWord" onAction="OnAction"
+                  screentip="Check formatting (never edits content)"
+                  supertip="Checks page size, margins, national title/motto, font, font size, line spacing and first-line indent against Decree 30; each issue gets a comment with how to fix it. Never edits content."/>
+          <box id="boxCheckMore" boxStyle="vertical">
+            <button id="btnClearCheckComments" label="Remove check comments" size="normal" imageMso="ReviewDeleteComment" onAction="OnAction"
+                    screentip="Remove check comments"
+                    supertip="Removes every comment created by Check formatting; other people's comments are kept."/>
+            <checkBox id="chkFullTools" label="Show all tools" onAction="OnToggle" getPressed="GetPressed"
+                      screentip="Show all tools"
+                      supertip="Basic mode shows only everyday tools. Tick this to also show Tables &amp; images, Text &amp; marks, Character spacing and View. The setting is remembered for the next Word session."/>
+          </box>
+        </group>
+
+        <!-- 3. Layout and page: page setup, layout cleanup, divider lines, page numbers, orientation -->
+        <group id="grpLayout" label="Layout &amp; page">
+          <button id="btnPageSetup" label="Page setup" size="large" imageMso="PageSizeGallery" onAction="OnAction"
+                  screentip="Page setup (Decree 30)"
+                  supertip="Sets A4 and standard Decree 30 margins for every section: top/bottom 2 cm, left 3 cm, right 1.6 cm; keeps each section's portrait/landscape orientation."/>
+          <menu id="mnuLayout" label="Clean up layout" size="large" imageMso="ReviewBalloonsMenu"
+                screentip="Clean up layout"
+                supertip="Convert hand-typed top blocks (national title – motto – issuing agency) and bottom blocks (recipients – signer) into two-column tables; fix manual line breaks and extra spaces.">
+            <button id="layout_quoc_hieu" label="National title – motto – issuing agency" onAction="OnAction"
+                    screentip="National title – motto – issuing agency"
+                    supertip="Convert the document header block into a proper two-column table (left: issuing agency + number/symbol; right: national title, motto, date)."/>
+            <button id="layout_noi_nhan" label="Recipients – signer" onAction="OnAction"
+                    screentip="Recipients – signer"
+                    supertip="Convert the recipients block (label + bullet list) and the signature block at the end of the document into a two-column table."/>
+            <button id="layout_ca_hai" label="Both blocks above" onAction="OnAction"
+                    screentip="Clean up both blocks"
+                    supertip="Clean up the national title – motto – issuing agency block and the recipients – signer block in turn."/>
+            <button id="tool_clean_breaks" label="Fix line breaks and spaces" onAction="OnAction"
+                    screentip="Fix line breaks and spaces"
+                    supertip="Split manual line breaks (Shift+Enter) into separate paragraphs, trim extra leading/trailing spaces and start each Appendix heading on a new page. Shows what will change and asks first."/>
+          </menu>
+          <menu id="mnuDivider" label="Divider lines" size="large" imageMso="Underline"
+                screentip="Insert divider lines"
+                supertip="Insert horizontal divider lines under document elements: motto, issuing agency, subject, appendix.">
+            <button id="divider_all" label="Insert all" onAction="OnAction"
+                    screentip="Insert all divider lines"
+                    supertip="Insert divider lines under every recognized element."/>
+            <button id="divider_motto" label="Under motto" onAction="OnAction"
+                    screentip="Under motto"
+                    supertip="Insert a divider line right under “Độc lập – Tự do – Hạnh phúc”."/>
+            <button id="divider_organ" label="Under issuing agency" onAction="OnAction"
+                    screentip="Under issuing agency"
+                    supertip="Insert a divider line right under the issuing agency name (the paragraph before the Số: line)."/>
+            <button id="divider_subject" label="Under subject" onAction="OnAction"
+                    screentip="Under subject"
+                    supertip="Insert a divider line right under the subject line (“Về việc…” or the line after the document type title)."/>
+            <button id="divider_appendix" label="Under appendix" onAction="OnAction"
+                    screentip="Under appendix"
+                    supertip="Insert a divider line right under the Appendix heading."/>
+          </menu>
+          <button id="btnPageNumbers" label="Insert page numbers" size="large" imageMso="HeaderFooterPageNumberInsert" onAction="OnAction"
+                  screentip="Insert page numbers"
+                  supertip="Insert automatic page numbers in the footer (centered), hidden on page 1; each Appendix (a section starting with “Phụ lục”/“Appendix”) restarts at 1."/>
+          <box id="boxLayoutMore" boxStyle="vertical">
+            <button id="btnPageLandscape" label="Insert landscape page" size="normal" imageMso="PageOrientationLandscape" onAction="OnAction"
+                    screentip="Insert landscape page"
+                    supertip="Insert one landscape page at the cursor; following text keeps its orientation and margins."/>
+            <button id="btnPagePortrait" label="Insert portrait page" size="normal" imageMso="PageOrientationPortrait" onAction="OnAction"
+                    screentip="Insert portrait page"
+                    supertip="Insert one portrait page at the cursor; following text keeps its orientation and margins."/>
+            <button id="btnRemoveBlankPage" label="Remove blank page" size="normal" imageMso="ReviewRejectChangeMenu" onAction="OnAction"
+                    screentip="Remove trailing blank page"
+                    supertip="Remove a trailing blank page at the end of the document (usually caused by a table touching the bottom of the last page)."/>
+          </box>
+        </group>
+
+        <!-- 4. Always-visible utility -->
         <group id="grpTools" label="Tools">
           <button id="btnMoneyReader" label="Read amount" size="large" imageMso="CommaStyle" onAction="OnAction"
                   screentip="Read an amount in Vietnamese words"
                   supertip="Insert the reading of the selected amount in words right after it (options for tư/lẻ/ngàn)."/>
-          <dynamicMenu id="mnuTools" label="Layout tools" size="large" imageMso="TableAutoFitContents" getContent="GetToolsMenu"
-                       screentip="Table, image and paragraph layout tools"
-                       supertip="Center tables/images, repeat table header rows, center or top-align cells, keep with next, highlight ellipsis placeholders."/>
+          <button id="btnInsertQr" label="Insert QR code" size="large" imageMso="ViewFocusModeView" onAction="OnAction" getVisible="GetVisible"
+                  screentip="Insert a QR code for the selected or typed content"
+                  supertip="Create and insert a QR code (inline image, 3.5 cm) at the cursor; content is pre-filled from the selection when available."/>
         </group>
+
+        <!-- 5. Advanced groups: shown only when “Show all tools” is ticked -->
+        <group id="grpTables" label="Tables &amp; images" getVisible="GetVisible">
+          <box id="boxTables1" boxStyle="vertical">
+            <button id="tool_center_tables" label="Center tables" size="normal" imageMso="TableAutoFitContents" onAction="OnAction"
+                    screentip="Center tables" supertip="Center and AutoFit to window every table in the document (asks first)."/>
+            <button id="tool_center_images" label="Center images" size="normal" imageMso="CaptionInsert" onAction="OnAction"
+                    screentip="Center images" supertip="Center and fit to page width every inline image (asks first)."/>
+            <button id="tool_repeat_header" label="Repeat header rows" size="normal" imageMso="TableRepeatHeaderRows" onAction="OnAction"
+                    screentip="Repeat table header rows" supertip="Repeat the header row when a table spans onto the next page."/>
+          </box>
+          <box id="boxTables2" boxStyle="vertical">
+            <button id="tool_align_cells_center" label="Center cells" size="normal" imageMso="TableCellAlignMiddleCenter" onAction="OnAction"
+                    screentip="Center cell contents" supertip="Center the text inside the cells of the table at the cursor or selection."/>
+            <button id="tool_align_cells_top" label="Top-align cells" size="normal" imageMso="TableCellAlignTop" onAction="OnAction"
+                    screentip="Top-align cells" supertip="Align text to the top of the cells of the table at the cursor or selection."/>
+            <button id="tool_clean_excel" label="Clean Excel paste" size="normal" imageMso="CellsDelete" onAction="OnAction"
+                    screentip="Remove extra characters pasted from Excel"
+                    supertip="Remove non-breaking spaces, invisible characters and repeated spaces inside the cells of the selected table."/>
+          </box>
+          <box id="boxTables3" boxStyle="vertical">
+            <button id="tool_keep_with_next" label="Keep with next" size="normal" imageMso="FootnoteNextWord" onAction="OnAction"
+                    screentip="Keep with next" supertip="Keep the current paragraph on the same page as the next paragraph."/>
+            <button id="tool_highlight_placeholders" label="Highlight (...)" size="normal" onAction="OnAction"
+                    screentip="Highlight unfilled placeholders" supertip="Highlight ellipsis placeholders (... or …) in yellow so you can spot them (asks first)."/>
+          </box>
+        </group>
+
+        <group id="grpText" label="Text &amp; marks" getVisible="GetVisible">
+          <box id="boxFontSize" boxStyle="vertical">
+            <button id="fontsize_13" label="Font size 13" size="normal" imageMso="FontSizeDecreaseWord" onAction="OnAction"
+                    screentip="Font size 13" supertip="Set the whole document body to 13 pt (Heading styles are kept unchanged)."/>
+            <button id="fontsize_14" label="Font size 14" size="normal" imageMso="ActiveXLabel" onAction="OnAction"
+                    screentip="Font size 14" supertip="Set the whole document body to 14 pt (Heading styles are kept unchanged)."/>
+            <button id="fontsize_15" label="Font size 15" size="normal" imageMso="FontSizeIncreaseWord" onAction="OnAction"
+                    screentip="Font size 15" supertip="Set the whole document body to 15 pt (Heading styles are kept unchanged)."/>
+          </box>
+          <box id="boxDia" boxStyle="vertical">
+            <menu id="mnuTone" label="Tone marks" size="normal" imageMso="SpellingAndGrammar"
+                  screentip="Unify Vietnamese tone placement" supertip="Convert the whole document to one consistent tone-mark style for oa/oe/uy syllables.">
+              <button id="tone_new" label="oà, uý style" onAction="OnAction"
+                      screentip="oà, uý style" supertip="Tone on the main vowel (Ministry of Education and Training spelling): hòa, thúy, khỏe…"/>
+              <button id="tone_old" label="òa, úy style" onAction="OnAction"
+                      screentip="òa, úy style" supertip="Tone on the first vowel (traditional): hoà, thuỷ, khoẻ…"/>
+            </menu>
+            <menu id="mnuIy" label="i / y" size="normal" imageMso="ChangeCase"
+                  screentip="Unify i / y spelling" supertip="Unify i/y spelling across the document (hi vọng / hy vọng, kỉ niệm / kỷ niệm, lí luận / lý luận…).">
+              <button id="iy_i" label="i style" onAction="OnAction"
+                      screentip="i style" supertip="Ministry of Education and Training spelling: hi vọng, kỉ niệm, lí luận, mĩ thuật, tỉ lệ…"/>
+              <button id="iy_y" label="y style" onAction="OnAction"
+                      screentip="y style" supertip="Traditional spelling: hy vọng, kỷ niệm, lý luận, mỹ thuật, tỷ lệ…"/>
+            </menu>
+            <button id="tool_decimal_comma" label="Decimal comma" size="normal" imageMso="CommaStyle" onAction="OnAction"
+                    screentip="Decimal comma" supertip="Convert numbers to Vietnamese style: 1,234,567.89 → 1.234.567,89 and 0.5 → 0,5 (skips dates and multi-dot numbers)."/>
+          </box>
+                  <button id="tool_unicode" label="To Unicode" size="normal" imageMso="ReplaceDialog" onAction="OnAction"
+                  screentip="Convert to Unicode" supertip="Convert text typed in legacy fonts (.VnTime, VnArial, VNI-Times, VNI-Helve…) to Unicode (Times New Roman), keeping other formatting."/>
+        </group>
+
+        <group id="grpSpacing" label="Character spacing" getVisible="GetVisible">
+          <box id="boxGianChu" boxStyle="horizontal">
+            <button id="spacing_condense" label="◀" size="normal" imageMso="FontSizeDecreaseWord" onAction="OnAction"
+                    screentip="Condense" supertip="Condense the selected text by 0.1 pt (limit –1.5 pt)."/>
+            <button id="spacing_normal" label="⬤" size="normal" onAction="OnAction"
+                    screentip="Reset to Normal" supertip="Reset character spacing to 0 pt."/>
+            <button id="spacing_expand" label="▶" size="normal" imageMso="FontSizeIncreaseWord" onAction="OnAction"
+                    screentip="Expand" supertip="Expand the selected text by 0.1 pt (limit 3 pt)."/>
+          </box>
+          <button id="tool_fit_orphan" label="Fit paragraphs" size="normal" onAction="OnAction"
+                  screentip="Fit paragraphs" supertip="Condense the selected paragraphs 0.1 pt at a time until the last line no longer has an orphan (1–2 words). Leaves a paragraph unchanged if it cannot fit."/>
+        </group>
+
+        <group id="grpView" label="View" getVisible="GetVisible">
+          <box id="boxView" boxStyle="vertical">
+            <checkBox id="chkBoundaries" label="Text boundaries" onAction="OnToggle" getPressed="GetPressed"
+                      screentip="Show/hide text boundaries" supertip="Same as “Show text boundaries” in Word Options → Advanced → Show document content."/>
+            <checkBox id="chkCropMarks" label="Crop marks" onAction="OnToggle" getPressed="GetPressed"
+                      screentip="Show/hide crop marks" supertip="Same as “Show crop marks” in Word Options → Advanced → Show document content."/>
+            <checkBox id="chkAllMarks" label="Formatting marks" onAction="OnToggle" getPressed="GetPressed"
+                      screentip="Show/hide formatting marks" supertip="Same as “Show all formatting marks” in Word Options → Display."/>
+          </box>
+        </group>
+
+        <!-- 6. Info -->
         <group id="grpHelp" label="Info">
           <dynamicMenu id="mnuInfo" label="Info" size="large" imageMso="Info" getContent="GetInfoMenu"
                        screentip="Info &amp; help"

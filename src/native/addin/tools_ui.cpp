@@ -395,3 +395,254 @@ void toolHighlightPlaceholders(HWND owner, IDispatch* app)
         else showInfo(owner, loc::f(L"tools.done_highlight", { std::to_wstring(applied) }));
     });
 }
+
+void toolCheckFormatting(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        wt::CheckResult r = wt::checkFormatting(app);
+        if (r.total() == 0) { showInfo(owner, loc::t(L"check.none")); return; }
+        std::wstring msg = loc::f(L"check.summary", {
+            std::to_wstring(r.paragraphs), std::to_wstring(r.comments), std::to_wstring(r.pageIssues),
+            std::to_wstring(r.structureIssues), std::to_wstring(r.fontIssues), std::to_wstring(r.sizeIssues),
+            std::to_wstring(r.spacingIssues), std::to_wstring(r.indentIssues)
+        });
+        showInfo(owner, msg);
+    });
+}
+
+void toolClearCheckComments(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        int removed = wt::removeCheckComments(app);
+        showInfo(owner, removed > 0 ? loc::f(L"check.cleared", { std::to_wstring(removed) }) : loc::t(L"check.cleared_none"));
+    });
+}
+
+void toolPageSetup(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        int applied = wt::applyPageSetup(app);
+        showInfo(owner, loc::f(L"tool.page_setup_done", { std::to_wstring(applied) }));
+    });
+}
+
+void toolPageNumbers(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        int added = wt::insertPageNumbers(app);
+        showInfo(owner, loc::f(L"tool.page_numbers_done", { std::to_wstring(added) }));
+    });
+}
+
+void toolOrientationPage(HWND owner, IDispatch* app, bool landscape)
+{
+    runTool(owner, [&]() {
+        int r = wt::insertOrientationPage(app, landscape);
+        if (r == 0) showInfo(owner, loc::t(landscape ? L"tool.page_landscape_already" : L"tool.page_portrait_already"));
+    });
+}
+
+void toolRemoveTrailingPage(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        int r = wt::removeTrailingBlankPage(app);
+        if (r == 1) showInfo(owner, loc::t(L"tool.blank_removed"));
+        else if (r == 0) showInfo(owner, loc::t(L"tool.blank_none"));
+        else showInfo(owner, loc::t(L"tool.blank_failed"));
+    });
+}
+
+void toolDivider(HWND owner, IDispatch* app, int role)
+{
+    runTool(owner, [&]() {
+        int n = wt::addDividerLine(app, role);
+        if (n > 0) showInfo(owner, loc::f(L"tool.divider_done", { std::to_wstring(n) }));
+        else showInfo(owner, loc::t(L"tool.divider_none"));
+    });
+}
+
+void toolCleanBreaks(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        wt::CleanBreakResult c = wt::countCleanBreaks(app);
+        if (c.trimmed + c.lineBreaks + c.appendix == 0) { showInfo(owner, loc::t(L"tool.clean_none")); return; }
+        std::wstring q = loc::f(L"tool.clean_confirm", { std::to_wstring(c.trimmed), std::to_wstring(c.lineBreaks), std::to_wstring(c.appendix) });
+        if (MessageBoxW(owner, q.c_str(), loc::t(L"tools.title"), MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+        wt::CleanBreakResult a = wt::applyCleanBreaks(app);
+        showInfo(owner, loc::f(L"tool.clean_done", { std::to_wstring(a.trimmed), std::to_wstring(a.lineBreaks), std::to_wstring(a.appendix) }));
+    });
+}
+
+void toolConvertLayout(HWND owner, IDispatch* app, int mode)
+{
+    runTool(owner, [&]() {
+        wt::LayoutConvertResult r = wt::convertLayout(app, mode);
+        std::wstring msg;
+        auto addLine = [&msg](const std::wstring& line) { if (!msg.empty()) msg += L"\r\n"; msg += line; };
+        if (mode == 0 || mode == 2)
+        {
+            if (r.headerConverted) addLine(loc::t(L"layout.header_converted"));
+            else if (r.headerFound) addLine(loc::t(L"layout.header_failed"));
+            else addLine(loc::t(L"layout.header_not_found"));
+        }
+        if (mode == 1 || mode == 2)
+        {
+            if (r.signerConverted) addLine(loc::t(L"layout.signer_converted"));
+            else if (r.signerFound) addLine(loc::t(L"layout.signer_failed"));
+            else addLine(loc::t(L"layout.signer_not_found"));
+        }
+        showInfo(owner, msg);
+    });
+}
+
+void toolFontSize(HWND owner, IDispatch* app, int size)
+{
+    runTool(owner, [&]() {
+        int n = wt::setBodyFontSize(app, (float)size);
+        if (n > 0) showInfo(owner, loc::f(L"tool.fontsize_done", { std::to_wstring(size), std::to_wstring(n) }));
+        else showInfo(owner, loc::t(L"tool.fontsize_none"));
+    });
+}
+
+void toolTone(HWND owner, IDispatch* app, bool newStyle)
+{
+    runTool(owner, [&]() {
+        int chars = 0;
+        int paras = wt::applyTonePlacementDoc(app, newStyle, chars);
+        if (chars == 0) { showInfo(owner, loc::t(L"tool.tone_none")); return; }
+        showInfo(owner, loc::f(newStyle ? L"tool.tone_new_done" : L"tool.tone_old_done", { std::to_wstring(chars), std::to_wstring(paras) }));
+    });
+}
+
+void toolIy(HWND owner, IDispatch* app, bool useI)
+{
+    runTool(owner, [&]() {
+        int words = 0;
+        int paras = wt::applyIyDoc(app, useI, words);
+        if (words == 0) { showInfo(owner, loc::t(L"tool.iy_none")); return; }
+        showInfo(owner, loc::f(useI ? L"tool.iy_i_done" : L"tool.iy_y_done", { std::to_wstring(words), std::to_wstring(paras) }));
+    });
+}
+
+void toolDecimalComma(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        int numbers = 0;
+        int paras = wt::applyDecimalCommaDoc(app, numbers);
+        (void)paras;
+        if (numbers == 0) { showInfo(owner, loc::t(L"tool.decimal_none")); return; }
+        showInfo(owner, loc::f(L"tool.decimal_done", { std::to_wstring(numbers) }));
+    });
+}
+
+void toolSpacing(HWND owner, IDispatch* app, int dir)
+{
+    runTool(owner, [&]() {
+        bool ok = wt::adjustSelectionSpacing(app, dir);
+        if (!ok) showInfo(owner, loc::t(L"tool.spacing_need_selection"));
+    });
+}
+
+void toolFitOrphan(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        wt::FitResult r = wt::fitSelectedParagraphs(app);
+        if (r.noSelection) { showInfo(owner, loc::t(L"tool.fit_no_selection")); return; }
+        showInfo(owner, loc::f(L"tool.fit_result", {
+            std::to_wstring(r.fixed), std::to_wstring(r.noOrphan), std::to_wstring(r.failed), std::to_wstring(r.skipped)
+        }));
+    });
+}
+
+void toolCleanExcel(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        int cells = 0;
+        bool ok = wt::cleanExcelTables(app, cells);
+        if (!ok) { showInfo(owner, loc::t(L"tool.excel_need_table")); return; }
+        if (cells == 0) showInfo(owner, loc::t(L"tool.excel_none"));
+        else showInfo(owner, loc::f(L"tool.excel_done", { std::to_wstring(cells) }));
+    });
+}
+
+namespace {
+
+struct QrDlgData
+{
+    HINSTANCE hInst = nullptr;
+    IDispatch* app = nullptr;
+};
+
+INT_PTR CALLBACK QrDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    QrDlgData* st = (QrDlgData*)GetWindowLongPtrW(hwnd, DWLP_USER);
+    switch (msg)
+    {
+    case WM_INITDIALOG:
+    {
+        st = (QrDlgData*)lParam;
+        SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)st);
+        SetWindowTextW(hwnd, loc::t(L"qr.window_title"));
+        SetDlgItemTextW(hwnd, IDC_QR_LABEL, loc::t(L"qr.label"));
+        SetDlgItemTextW(hwnd, IDC_QR_HINT, loc::t(L"qr.hint"));
+        SetDlgItemTextW(hwnd, IDOK, loc::t(L"qr.ok"));
+        SetDlgItemTextW(hwnd, IDCANCEL, loc::t(L"qr.cancel"));
+        ui::centerWindow(hwnd, GetWindow(hwnd, GW_OWNER));
+        std::wstring initial = wt::selectionText(st->app);
+        if (initial.size() <= 600 && !initial.empty()) SetDlgItemTextW(hwnd, IDC_QR_TEXT, initial.c_str());
+        SendDlgItemMessageW(hwnd, IDC_QR_TEXT, EM_SETSEL, 0, -1);
+        SetFocus(GetDlgItem(hwnd, IDC_QR_TEXT));
+        return FALSE;
+    }
+    case WM_COMMAND:
+    {
+        int id = LOWORD(wParam);
+        if (id == IDOK)
+        {
+            std::wstring text = trim(ui::getText(hwnd, IDC_QR_TEXT));
+            if (text.empty())
+            {
+                MessageBoxW(hwnd, loc::t(L"qr.empty"), loc::t(L"qr.window_title"), MB_OK | MB_ICONINFORMATION);
+                return TRUE;
+            }
+            std::wstring err;
+            if (!st || !wt::insertQrCode(st->app, text, err))
+            {
+                std::wstring m = loc::f(L"qr.failed", { err });
+                MessageBoxW(hwnd, m.c_str(), loc::t(L"qr.window_title"), MB_OK | MB_ICONERROR);
+                return TRUE;
+            }
+            EndDialog(hwnd, IDOK);
+            return TRUE;
+        }
+        if (id == IDCANCEL)
+        {
+            EndDialog(hwnd, IDCANCEL);
+            return TRUE;
+        }
+        break;
+    }
+    default: break;
+    }
+    return FALSE;
+}
+
+} // namespace
+
+void showQrCodeDialog(HINSTANCE hInst, HWND owner, IDispatch* app)
+{
+    QrDlgData st;
+    st.hInst = hInst;
+    st.app = app;
+    DialogBoxParamW(hInst, MAKEINTRESOURCEW(IDD_QR), owner, QrDlgProc, (LPARAM)&st);
+}
+
+void toolUnicode(HWND owner, IDispatch* app)
+{
+    runTool(owner, [&]() {
+        int chars = 0;
+        int paras = wt::convertLegacyToUnicode(app, chars);
+        if (paras == 0) { showInfo(owner, loc::t(L"tool.unicode_none")); return; }
+        showInfo(owner, loc::f(L"tool.unicode_done", { std::to_wstring(paras), std::to_wstring(chars) }));
+    });
+}

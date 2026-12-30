@@ -142,6 +142,16 @@ LƯU Ý AN TOÀN
   giao diện); bộ cài tự kiểm tra cả bộ cài lẫn Add-in (có bộ cài mới thì bắt cập nhật trước); trong
   Word tự tải & cài bản mới rồi nhắc lưu tài liệu, đóng hẳn Word và mở lại; mọi thông báo cập nhật
   đều hiện "Có gì mới" dạng gạch đầu dòng.
+- [3.3.0] Ribbon chia lại theo nhóm việc gọn gàng (Gọt văn bản, Kiểm tra, Bố cục và trang, Tiện ích,
+  Thông tin); tích "Hiện đủ công cụ" để hiện thêm Bảng và ảnh, Chữ và dấu, Giãn chữ, Hiển thị và
+  Chèn mã QR. Bổ sung: Kiểm tra thể thức (chú thích kèm cách sửa) + Xóa chú thích kiểm tra; Định dạng
+  trang giấy (A4, lề NĐ 30); Chuẩn hóa bố cục (Quốc hiệu – Tiêu ngữ – Cơ quan ban hành, Nơi nhận –
+  Người ký, Sửa xuống dòng và khoảng trắng); Chèn đường kẻ; Chèn số trang; Chèn trang ngang/dọc;
+  Xóa trang thừa; Cỡ chữ 13/14/15; Bỏ dấu (oà/uý – òa/úy); i/y; Dấu phẩy thập phân; Chuyển Unicode
+  (.VnTime/VNI); Co/giãn chữ, Co vừa đoạn; Xóa ký tự thừa khi dán từ Excel; Hiển thị ranh giới văn
+  bản/dấu góc/ký hiệu soạn thảo; Chèn mã QR; các thao tác Trình bày thành nút riêng. Bỏ mục Ngôn ngữ
+  khỏi Tùy chọn (đổi tại menu Thông tin); sửa dấu & trong menu Quy tắc & giới hạn; cập nhật tài liệu
+  song ngữ và ảnh giao diện.
 - Không gửi nội dung tài liệu ra ngoài máy. Khi bật tự động kiểm tra cập nhật, add-in chỉ đọc thông tin
   bản phát hành mới nhất trên api.github.com (tối đa 1 lần/24 giờ). Hộp thoại báo lỗi chỉ mở trang tạo
   issue trên GitHub với nội dung được điền sẵn; dữ liệu chỉ được gửi khi bạn bấm "Submit new issue".

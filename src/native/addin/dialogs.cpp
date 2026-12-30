@@ -110,9 +110,6 @@ void collectPreferences(HWND dlg, OptionsDialogData* data)
     data->skipYellow = isChecked(dlg, IDC_CHK_SKIP_YELLOW);
     data->skipBookmark = isChecked(dlg, IDC_CHK_SKIP_BOOKMARK);
     data->protectedText = ui::getText(dlg, IDC_PROTECTED_EDIT);
-    HWND lang = GetDlgItem(dlg, IDC_OPT_LANG_COMBO);
-    if (lang)
-        data->selectedLanguage = (int)SendMessageW(lang, CB_GETCURSEL, 0, 0) == 1 ? L"en" : L"vi";
 }
 
 void setEditText(HWND dlg, int id, const std::wstring& text)
@@ -2293,15 +2290,7 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                     30, 474, 286, 22, g.body);
 
         ui::label(hwnd, IDC_INFO_LABEL, loc::t(L"options.info_label"), 30, 502, 276, 18, g.smallBold, SS_NOPREFIX);
-        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 520, 276, 132, g.smallFont);
-
-        // Chọn ngôn ngữ giao diện add-in (lưu registry Language, áp dụng sau khi mở lại Word).
-        ui::label(hwnd, IDC_OPT_LANG_LABEL, loc::t(L"options.language_label"), 30, 660, 280, 18, g.smallBold, SS_NOPREFIX);
-        HWND langCombo = ui::control(hwnd, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST,
-                                     0, IDC_OPT_LANG_COMBO, 30, 678, 190, 120, g.body);
-        SendMessageW(langCombo, CB_ADDSTRING, 0, (LPARAM)loc::t(L"options.language.vi"));
-        SendMessageW(langCombo, CB_ADDSTRING, 0, (LPARAM)loc::t(L"options.language.en"));
-        SendMessageW(langCombo, CB_SETCURSEL, d.initialLanguage == L"en" ? 1 : 0, 0);
+        createEdit(hwnd, IDC_INFO_EDIT, 0, 30, 520, 276, 190, g.smallFont);
 
         // Cột phải.
         ui::label(hwnd, IDC_PREVIEW_LABEL, loc::t(L"options.preview_label"), 342, 142, 608, 18, g.smallBold, SS_NOPREFIX);
@@ -2522,7 +2511,6 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case IDC_TRACK_HINT:
         case IDC_SKIP_LABEL:
         case IDC_INFO_LABEL:
-        case IDC_OPT_LANG_LABEL:
         case IDC_PREVIEW_LABEL:
         case IDC_PREVIEW_TEXT_LABEL:
             SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::White); return (LRESULT)g.brWhite;
@@ -2688,12 +2676,6 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         {
             invalidatePreview(hwnd, state);
             syncPresetCombo(hwnd, state);
-            return TRUE;
-        }
-        if (id == IDC_OPT_LANG_COMBO && code == CBN_SELCHANGE)
-        {
-            if (state->data)
-                state->data->selectedLanguage = (int)SendMessageW(GetDlgItem(hwnd, IDC_OPT_LANG_COMBO), CB_GETCURSEL, 0, 0) == 1 ? L"en" : L"vi";
             return TRUE;
         }
         if ((id == IDC_RAD_DOC || id == IDC_RAD_SEL || id == IDC_CHK_TEXT || id == IDC_CHK_LAYOUT || id == IDC_CHK_TRACK ||
@@ -2917,7 +2899,6 @@ bool showOptionsDialog(HINSTANCE hInst, HWND owner, OptionsDialogData& data)
     data.skipYellow = data.initialSkipYellow;
     data.skipBookmark = data.initialSkipBookmark;
     data.protectedText = data.initialProtectedText;
-    data.selectedLanguage = data.initialLanguage;
     OptionsInit init;
     init.state = &state;
     init.data = &data;

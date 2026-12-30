@@ -17,8 +17,8 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 
 ### 2.1. Bộ cài `Gotchu-Setup-<version>.exe` (khuyên dùng)
 
-1. Tải `Gotchu-Setup-3.2.0.exe` (và tệp `Gotchu-Setup-3.2.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
-2. Chạy `Gotchu-Setup-3.2.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
+1. Tải `Gotchu-Setup-3.3.0.exe` (và tệp `Gotchu-Setup-3.3.0.exe.sha256` nếu muốn kiểm tra) từ **GitHub Releases**.
+2. Chạy `Gotchu-Setup-3.3.0.exe`. Đây là ứng dụng Win32 native một tệp, đã nhúng sẵn cả add-in 32-bit và 64-bit; không cần cài thêm gì.
    - Bộ cài **chưa được ký số code-signing**, nên Windows SmartScreen có thể hiện cảnh báo. Chọn **More info → Run anyway** nếu bạn tải tệp từ trang Releases chính thức.
    - Có thể đối chiếu mã SHA-256 với nội dung tệp `.sha256` trước khi chạy.
 3. Ở góc trên bên phải bộ cài, chọn ngôn ngữ giao diện **Tiếng Việt** hoặc **English**. Lựa chọn này áp dụng cho cả bộ cài lẫn giao diện Gọt Chữ trong Word (lưu trong registry, xem mục 2.4).
@@ -43,10 +43,10 @@ Dùng cho phòng máy hoặc triển khai tự động; **vẫn chỉ ghi HKCU, 
 
 ```powershell
 # Cài đặt (hoặc cài đặt lại) im lặng; /lang=vi hoặc /lang=en
-Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
 
 # Gỡ cài đặt im lặng
-Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 | Tham số | Ý nghĩa |
@@ -59,13 +59,13 @@ Start-Process .\Gotchu-Setup-3.2.0.exe -ArgumentList '/uninstall','/silent' -Wai
 
 ### 2.2. Cài bằng script (dự phòng)
 
-Nếu không chạy được bộ cài, dùng gói zip `Gotchu-3.2.0-win.zip` (cũng có trong Releases):
+Nếu không chạy được bộ cài, dùng gói zip `Gotchu-3.3.0-win.zip` (cũng có trong Releases):
 
 1. Giải nén vào một thư mục bất kỳ, ví dụ `C:\Gotchu`. Trong thư mục có:
 
    ```text
-   Gotchu-Setup-3.2.0.exe
-   Gotchu-Setup-3.2.0.exe.sha256
+   Gotchu-Setup-3.3.0.exe
+   Gotchu-Setup-3.3.0.exe.sha256
    Gotchu.AddIn.x86.dll
    Gotchu.AddIn.x64.dll
    install.ps1
@@ -135,8 +135,8 @@ HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn
     CommandLineSafe  = 0
 
 HKCU\Software\BeSuaIT\Gotchu
-    Language            = vi | en          (ngôn ngữ giao diện add-in; đổi được trong Tùy chọn từ 3.0.0; thiếu khóa thì theo ngôn ngữ Windows)
-    InstalledVersion    = 3.2.0
+    Language            = vi | en          (ngôn ngữ giao diện add-in; đổi tại Thông tin → Tiếng Việt / English; thiếu khóa thì theo ngôn ngữ Windows)
+    InstalledVersion    = 3.3.0
     TrackChanges        = 0 | 1             (do add-in tự ghi khi bật/tắt nút “Theo dõi thay đổi”; thiếu khóa = tắt)
     SkipYellowHighlight = 0 | 1             (tùy chọn “Bỏ qua đoạn tô nền vàng” của thiết lập hiện tại — đồng bộ từ presets.txt; thiếu khóa = bật)
     SkipBookmark        = 0 | 1             (tùy chọn “Bỏ qua đoạn có bookmark gotchu_skip” của thiết lập hiện tại; thiếu khóa = bật)
@@ -160,12 +160,12 @@ Tệp trên đĩa:
 %LOCALAPPDATA%\Gotchu\docs\huong-dan-su-dung.pdf # PDF nhúng sẵn Hướng dẫn sử dụng (trích từ resource DLL khi mở lần đầu)
 ```
 
-Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-3.2.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài (từ 3.0.0): mở **Tùy chọn & Xem trước**, chọn ngôn ngữ ở cuối cột trái, đóng hộp thoại rồi **đóng hẳn Word và mở lại**; hoặc mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại**; hoặc sửa `Language` trong registry rồi khởi động lại Word.
+Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** với bộ cài đang chạy (ví dụ `Gotchu-Setup-3.3.0.exe`, nếu không ghi được thì dùng `%TEMP%\Gotchu\Updates`); sau đó một bản sao tạm của bộ cài (đặt trong `%TEMP%\Gotchu\`) chờ tiến trình cũ thoát, tự xóa bộ cài cũ, mở bộ cài mới rồi tự xóa chính nó. Muốn đổi ngôn ngữ sau khi cài (từ 3.0.0): mở **Thông tin → Tiếng Việt / English** trên tab **Gọt Chữ** (từ 3.3.0, mục ngôn ngữ trong Tùy chọn đã bỏ), đóng hộp thoại thông báo rồi **đóng hẳn Word và mở lại**; hoặc mở lại bộ cài, chọn ngôn ngữ khác rồi bấm **Cài đặt lại**; hoặc sửa `Language` trong registry rồi khởi động lại Word.
 
 ### 2.5. Kiểm tra sau khi cài
 
 1. Mở Word. Tab **Home** **không còn** nhóm nút Gọt Chữ (đã bỏ từ 3.0.0). Cạnh tab Home (sau tab Home) có **một tab ribbon duy nhất “Gọt Chữ”**.
-2. Tab **Gọt Chữ** (từ 3.1.0) gồm 5 nhóm: **Gọt nhanh** (**Gọt nhanh**, **Chỉ vùng chọn**, **Theo dõi thay đổi**, **Tùy chọn & Xem trước…**, **Gọt hàng loạt…**), **Preset** (**Áp dụng preset**), **Gọt theo chuẩn** (**Quy định chung**, **Hành chính (NĐ 30)**, **APA 7**, **Trợ lý APA 7…**), **Tiện ích** (**Đọc số tiền**, **Trình bày**) và **Thông tin** (**Quy tắc & giới hạn**, **Hướng dẫn sử dụng**, **Kiểm tra cập nhật…**, **Báo lỗi / đề xuất…**). Mọi nút dùng biểu tượng gốc của Word (imageMso).
+2. Tab **Gọt Chữ** (từ 3.3.0) gồm 4 nhóm gọn theo việc: **Gọt văn bản** (**Gọt nhanh**, **Quy định chung**, **Hành chính NĐ 30**, **APA 7**, **Trợ lý APA 7…**, **Áp dụng preset**, **Tùy chọn…**, **Gọt hàng loạt…**, **Chỉ vùng chọn**, **Theo dõi thay đổi**), **Kiểm tra** (**Kiểm tra thể thức**, **Xóa chú thích kiểm tra**, **Hiện đủ công cụ**), **Bố cục và trang** (**Định dạng trang giấy**, **Chuẩn hóa bố cục**, **Chèn đường kẻ**, **Chèn số trang**, **Chèn trang ngang/dọc**, **Xóa trang thừa**), **Tiện ích** (**Đọc số tiền**) và **Thông tin** (menu **Thông tin**). Tích **Hiện đủ công cụ** để hiện thêm **Bảng và ảnh**, **Chữ và dấu**, **Giãn chữ**, **Hiển thị**, **Chèn mã QR**. Mọi nút dùng biểu tượng gốc của Word (imageMso).
 3. Vào **File → Options → Add-ins**. Ở mục **Active Application Add-ins** phải thấy **Gọt Chữ** (Location: `…\AppData\Local\Gotchu\Gotchu.AddIn.x64.dll` với Word 64-bit, hoặc `…\Gotchu.AddIn.x86.dll` với Word 32-bit; Type: **COM Add-in**). Chọn **Manage: COM Add-ins → Go…** sẽ thấy **Gọt Chữ** đã được tích.
 4. Thử nhanh: dán vào Word đoạn
 
@@ -194,15 +194,15 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
    Thử **Trợ lý APA 7**: bấm **Gọt Chữ → Trợ lý APA 7…**. Tab **Trang bìa**: nhập tiêu đề, tác giả, đơn vị, môn học, giảng viên, ngày rồi bấm **Tạo trang bìa** — trang bìa APA 7 được chèn vào đầu tài liệu, có ngắt trang trước nội dung cũ và số trang góc trên phải (`Ctrl+Z` hoàn tác). Tab **Gán Heading 1–5**: xem danh sách dòng tiêu đề được gợi ý, chọn dòng → đổi **Bỏ qua / Cấp 1–5** → **Áp dụng Heading 1–5**. Tab **Danh mục tham khảo**: bấm **Kiểm tra danh mục & trích dẫn** để xem báo cáo thứ tự ABC, trích dẫn thiếu/sai năm/không được trích dẫn — báo cáo chỉ đọc, **không tự sửa tài liệu**; có nút **Sao chép báo cáo**. Chi tiết tại [QUY-TAC.md](QUY-TAC.md) mục 16.
 
    Thử **3.0.0 — ngôn ngữ, ghi nhớ chuẩn, chèn thêm số trang, xuất/nhập**:
-   - Mở **Tùy chọn & Xem trước**, chọn **English** ở ô **Ngôn ngữ giao diện** cuối cột trái, đóng hộp thoại, đóng hẳn Word rồi mở lại — giao diện đổi sang tiếng Anh; đổi lại **Tiếng Việt** tương tự.
+   - Mở **Thông tin → English**, đóng hộp thoại thông báo, đóng hẳn Word rồi mở lại — giao diện đổi sang tiếng Anh; đổi lại **Thông tin → Tiếng Việt** tương tự.
    - Bấm **Quy định chung** cho một tài liệu có trích dẫn kiểu APA → `GotchuStandard` = `general`; bấm **Gọt nhanh** lần sau vẫn dùng Quy định chung (không tự đổi sang APA). Chọn **Tự động nhận diện** trong Tùy chọn rồi **Áp dụng** để nhận diện lại.
    - Tạo tài liệu đã có chữ ở đầu trang (với Hành chính/APA) hoặc chân trang (với Thể thức riêng), bật ô **Chèn thêm số trang (giữ nội dung cũ)** rồi Áp dụng — nội dung cũ còn nguyên, có thêm tab + số trang; tắt ô thì giữ nguyên và chỉ ghi chú.
    - Bấm **Xuất…** lưu tệp `.gotchu`, sửa preset, rồi **Nhập…** tệp đó để khôi phục mặc định + preset.
-   - Bấm **Quy tắc & giới hạn** / **Hướng dẫn sử dụng** khi không có mạng → mở PDF trong `%LOCALAPPDATA%\Gotchu\docs`; bấm **Kiểm tra cập nhật…** để bật/tắt tự động hoặc mở Releases; bấm **Báo lỗi / đề xuất…** điền thử và kiểm tra trang GitHub điền sẵn (không bấm Submit nếu không muốn gửi). Chi tiết tại [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md).
+   - Bấm **Thông tin → Quy tắc & giới hạn** / **Hướng dẫn sử dụng** khi không có mạng → mở PDF trong `%LOCALAPPDATA%\Gotchu\docs`; bấm **Thông tin → Kiểm tra cập nhật…** để bật/tắt tự động hoặc mở Releases; bấm **Thông tin → Báo lỗi / đề xuất…** điền thử và kiểm tra trang GitHub điền sẵn (không bấm Submit nếu không muốn gửi). Chi tiết tại [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md).
 
    Thử **3.1.0 — Đọc số tiền & Trình bày**:
    - Gõ `1250000`, bôi đen rồi bấm **Gọt Chữ → Đọc số tiền** → hộp thoại điền sẵn số, hiện “Một triệu hai trăm năm mươi nghìn đồng”; thử `24` + tích **Đọc 4 là “tư”** → “Hai mươi tư đồng”, `105` + tích **“lẻ” thay “linh”** → “Một trăm lẻ năm đồng”, `2000` + tích **“ngàn” thay “nghìn”** → “Hai ngàn đồng”; bấm **Chèn sau số đang chọn** → `1250000 (Một triệu … đồng)`.
-   - Tạo một bảng và vài ảnh nội tuyến, bấm **Gọt Chữ → Trình bày** → lần lượt thử **Căn giữa bảng**, **Căn giữa ảnh**, **Lặp dòng tiêu đề bảng**, **Căn giữa ô**/**Căn trên ô** (đặt con trỏ trong bảng), **Giữ cùng đoạn sau**, **Tô vàng chỗ trống (...)** (gõ `Chỗ còn trống ...` rồi chạy) — mỗi thao tác hỏi xác nhận (khi cần), báo kết quả và `Ctrl+Z` hoàn tác được. Chi tiết tại [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md) mục 17.
+   - Tạo một bảng và vài ảnh nội tuyến, tích **Hiện đủ công cụ** rồi thử nhóm **Bảng và ảnh**: **Căn giữa bảng**, **Căn giữa ảnh**, **Lặp dòng tiêu đề bảng**, **Căn giữa ô**/**Căn trên ô** (đặt con trỏ trong bảng), **Xóa ký tự thừa (Excel)**, **Giữ cùng đoạn sau**, **Tô vàng chỗ trống (...)**; nhóm **Chữ và dấu**/**Giãn chữ**/**Hiển thị** và **Chèn mã QR**. Chi tiết tại [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md) mục 19.
 
 ### 2.6. Gỡ cài đặt
 
@@ -253,6 +253,16 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 - **Thử nghiệm không cần phát hành thật:** đặt khoá registry `HKCU\Software\BeSuaIT\Gotchu\UpdateFeed` trỏ tới URL JSON dạng GitHub Releases API (cho add-in) hoặc biến môi trường `GOTCHU_UPDATE_FEED` (cho bộ cài).
 - **Tài liệu offline:** 4 PDF nhúng (`quy-tac.pdf`, `quy-tac-en.pdf`, `huong-dan-su-dung.pdf`, `huong-dan-su-dung-en.pdf`), chọn theo ngôn ngữ giao diện (`Language`), ghi ra `%LOCALAPPDATA%\Gotchu\docs`.
 
+### 3.5. Công cụ mới 3.3.0 — ribbon chia nhóm, kiểm tra, bố cục, chữ và dấu
+
+- **Ribbon chia nhóm theo việc** (4 nhóm cơ bản + menu Thông tin); ô **Hiện đủ công cụ** trong nhóm **Kiểm tra** bật/tắt các nhóm nâng cao (**Bảng và ảnh**, **Chữ và dấu**, **Giãn chữ**, **Hiển thị**, **Chèn mã QR**), lưu registry `FullTools`.
+- **Kiểm tra thể thức** thêm chú thích `Gọt Chữ:` kèm cách sửa (khổ giấy/lề NĐ 30, Quốc hiệu/Tiêu ngữ, phông, cỡ chữ, giãn dòng, thụt đầu dòng), không tự sửa; **Xóa chú thích kiểm tra** dọn sạch các chú thích đó.
+- **Bố cục và trang:** **Định dạng trang giấy** (A4, lề 2/2/3/1,6 cm); **Chuẩn hóa bố cục** (Quốc hiệu – Tiêu ngữ – Cơ quan ban hành và Nơi nhận – Người ký thành bảng 2 cột; Sửa xuống dòng và khoảng trắng); **Chèn đường kẻ**; **Chèn số trang** (ẩn trang đầu, Phụ lục đánh số lại từ 1); **Chèn trang ngang/dọc**; **Xóa trang thừa**.
+- **Chữ và dấu (bật đủ công cụ):** Cỡ chữ 13/14/15; Bỏ dấu kiểu oà, uý / òa, úy; i/y kiểu i / y; Dấu phẩy thập phân; Chuyển Unicode (.VnTime/VNI → Times New Roman).
+- **Giãn chữ & hiển thị:** co/giãn/normal khoảng cách ký tự theo vùng chọn; Co vừa đoạn; bật/tắt Ranh giới văn bản, Dấu góc, Ký hiệu soạn thảo.
+- **Bảng và ảnh & tiện ích:** các thao tác Trình bày thành nút riêng, thêm **Xóa ký tự thừa (Excel)** và **Chèn mã QR** (ảnh 3,5 cm, dùng thư viện `qrcodegen` MIT).
+- **Tùy chọn:** bỏ mục ngôn ngữ (đổi tại **Thông tin → Tiếng Việt / English**). Tài liệu offline song ngữ, README, ảnh và PDF được cập nhật; chi tiết tại [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md) mục 19 và [QUY-TAC.md](QUY-TAC.md) mục 20.
+
 ## 4. Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
@@ -289,7 +299,7 @@ Khi tự cập nhật, bộ cài mới được tải về **cùng thư mục** 
 | Dấu nháy bị đóng/mở sai trong đoạn trích lồng phức tạp | Trạng thái nháy là heuristic theo ngữ cảnh | Xem trước đoạn đó; tách câu hoặc sửa tay; báo lỗi. |
 | Bấm **Gọt nhanh** nhưng báo “Chưa có vùng chọn nào…” | Nút **Chỉ vùng chọn** đang bật (pressed) | Bôi đen đoạn cần xử lý, hoặc bấm lại **Chỉ vùng chọn** để tắt (chuyển sang toàn bộ tài liệu). |
 | Nút không phản hồi / có lỗi lạ | Xem log chẩn đoán | Mở `%LOCALAPPDATA%\Gotchu\addin.log` (chỉ ghi thời điểm nạp, lỗi; không có nội dung tài liệu) và gửi kèm khi báo lỗi. |
-| Giao diện vẫn là tiếng Việt (hoặc tiếng Anh) dù đã đổi ngôn ngữ | Chưa đóng hẳn Word sau khi đổi trong Tùy chọn, hoặc registry chưa đổi | Đóng hẳn Word (không chỉ đóng tài liệu) rồi mở lại. Kiểm tra `HKCU\Software\BeSuaIT\Gotchu\Language` là `vi` hoặc `en`; có thể đổi lại trong **Tùy chọn & Xem trước** hoặc mở bộ cài, chọn ngôn ngữ rồi bấm **Cài đặt lại**. |
+| Giao diện vẫn là tiếng Việt (hoặc tiếng Anh) dù đã đổi ngôn ngữ | Chưa đóng hẳn Word sau khi đổi trong Thông tin, hoặc registry chưa đổi | Đóng hẳn Word (không chỉ đóng tài liệu) rồi mở lại. Kiểm tra `HKCU\Software\BeSuaIT\Gotchu\Language` là `vi` hoặc `en`; có thể đổi lại trong **Tùy chọn & Xem trước** hoặc mở bộ cài, chọn ngôn ngữ rồi bấm **Cài đặt lại**. |
 | Nút **Mở Word** trên bộ cài bị mờ (không bấm được) | Gọt Chữ chưa được cài (hoặc cài chưa xong/bản cài không còn hợp lệ), hoặc bộ cài đang bận cài/gỡ/kiểm tra cập nhật | Bấm **Cài đặt** trước — sau khi cài xong nút **Mở Word** tự sáng và được chọn sẵn. Nếu vẫn mờ, kiểm tra `%LOCALAPPDATA%\Gotchu\Gotchu.AddIn.x64.dll` và khóa `HKCU\Software\BeSuaIT\Gotchu\InstalledVersion`; cài lại nếu thiếu. |
 | Bấm **Mở Word** báo “Không mở được Microsoft Word…” | Không tìm thấy `winword.exe` qua App Paths (HKCU/HKLM) và `winword.exe` không có trong `PATH` (hiếm, vd bản Office portable) | Mở Word từ menu Start hoặc biểu tượng ngoài màn hình; hoặc sửa đường dẫn App Paths `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Winword.exe`. |
 | **Đọc số tiền** báo “(Chưa phải số tiền hợp lệ)” | Chuỗi có chữ/số không hợp lệ, quá 18 chữ số phần nguyên, hoặc quá 2 chữ số sau dấu thập phân | Nhập số đơn giản như `1250000`, `1.250.000`, `1.234,56`, `2.500.000 VNĐ` (ký hiệu tiền tệ và khoảng trắng được bỏ qua). Số thập phân tối đa 2 chữ số sau dấu `.`/`,`. |

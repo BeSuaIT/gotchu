@@ -683,7 +683,7 @@ Từ **2.9.0**, nút **Trợ lý APA 7…** trên tab **Gọt Chữ** mở hộp
 
 - Nhóm **Thông tin** trên tab **Gọt Chữ** gồm một menu động **Thông tin** (callback `GetInfoMenu`): **Quy tắc & giới hạn**, **Hướng dẫn sử dụng**, chọn ngôn ngữ **Tiếng Việt / English** (dấu ✓ ở mục đang dùng), **Kiểm tra cập nhật…**, **Báo lỗi / đề xuất…**, **Thông tin Add-in**.
 - **Thông tin Add-in** hiển thị: bản quyền, phiên bản add-in, phiên bản Word (Version + Build), bitness của add-in (32/64-bit), phiên bản Windows, ngôn ngữ giao diện, đường dẫn DLL, giấy phép CC BY-NC 4.0 và liên kết dự án; có nút **Sao chép thông tin** (clipboard) và **Trang dự án**. Không hiển thị credit tác giả ý tưởng trong hộp thoại (credit chỉ ở chân bộ cài và tài liệu).
-- **Đổi ngôn ngữ:** chọn Tiếng Việt/English trong menu (hoặc trong Tùy chọn) → ghi ngay `HKCU\Software\BeSuaIT\Gotchu\Language` (`vi`/`en`) và hiện thông báo nhắc lưu tài liệu, đóng hẳn Word rồi mở lại. Ngôn ngữ có hiệu lực từ lần khởi động Word kế tiếp (ribbon, hộp thoại, thông báo, tài liệu PDF).
+- **Đổi ngôn ngữ:** chọn Tiếng Việt/English trong menu Thông tin (từ 3.3.0 không còn mục ngôn ngữ trong Tùy chọn) → ghi ngay `HKCU\Software\BeSuaIT\Gotchu\Language` (`vi`/`en`) và hiện thông báo nhắc lưu tài liệu, đóng hẳn Word rồi mở lại. Ngôn ngữ có hiệu lực từ lần khởi động Word kế tiếp (ribbon, hộp thoại, thông báo, tài liệu PDF).
 
 ### 19.2. Tài liệu offline song ngữ
 
@@ -702,3 +702,43 @@ Từ **2.9.0**, nút **Trợ lý APA 7…** trên tab **Gọt Chữ** mở hộp
 - **Thủ công** (`Thông tin → Kiểm tra cập nhật…`): hộp thoại `IDD_UPDATE` kiểm tra trong luồng nền, hiện “Đang kiểm tra…”, sau đó báo “Đã có phiên bản mới x.y.z (bạn đang dùng a.b.c)” hoặc “Bạn đang dùng bản mới nhất” kèm ô **Có gì mới**; nút **Cập nhật ngay** (chỉ bật khi có bản mới) tải và cài giống chế độ tự động rồi hiện thông báo nhắc đóng/mở lại Word; có liên kết mở trang Releases và ô **Tự động kiểm tra và cập nhật khi mở Word**.
 - Changelog hiển thị ở mọi nơi (bộ cài, add-in) được tóm tắt từ `body` của GitHub Release: `util::summarizeReleaseNotes` chỉ giữ các dòng gạch đầu dòng (bỏ heading, bảng, mã, ảnh; bỏ định dạng `**`, `` ` ``, link), tối đa 8 dòng, mỗi dòng tối đa 150 ký tự, tổng tối đa ~900 ký tự, mỗi dòng in hoa thị `•`.
 - Ghi chú kiểm thử: có thể đặt khoá registry `HKCU\Software\BeSuaIT\Gotchu\UpdateFeed` (add-in) hoặc biến môi trường `GOTCHU_UPDATE_FEED` (bộ cài) trỏ tới URL JSON cùng định dạng GitHub Releases để thử luồng cập nhật mà không cần phát hành thật.
+
+## 20. Công cụ thủ công 3.3.0 — kiểm tra, bố cục, trang giấy, chữ & dấu
+
+Các công cụ dưới đây **chỉ chạy khi người dùng bấm nút** (không thuộc luồng Gọt tự động), đều gói trong một bước hoàn tác khi Word hỗ trợ và không đổi bất kỳ quy tắc tự động V01–V10/NĐ 30/APA nào ở trên.
+
+### 20.1. Ribbon chia nhóm & chế độ đầy đủ
+
+- Tab **Gọt Chữ** gồm 4 nhóm cơ bản: **Gọt văn bản**, **Kiểm tra**, **Bố cục và trang**, **Tiện ích** (cùng menu **Thông tin**). Các nhóm nâng cao **Bảng và ảnh**, **Chữ và dấu**, **Giãn chữ**, **Hiển thị** và nút **Chèn mã QR** chỉ hiện khi bật **Hiện đủ công cụ** (checkbox nhóm **Kiểm tra**, callback `GetVisible`, lưu registry `FullTools`).
+- Bỏ mục chọn ngôn ngữ khỏi hộp thoại **Tùy chọn** (đổi tại **Thông tin → Tiếng Việt / English**). Nhãn menu **Quy tắc & giới hạn** hiển thị đúng ký tự `&` (không bị hiểu là phím tắt).
+
+### 20.2. Kiểm tra thể thức & xóa chú thích
+
+- **Kiểm tra thể thức** chỉ **báo lỗi bằng chú thích** (tiền tố `Gọt Chữ:`), **không tự sửa**: khổ giấy A4 và lề chuẩn NĐ 30 (trên/dưới 1,9–2,6 cm; trái 2,9–3,6 cm; phải 1,4–2,1 cm); có Quốc hiệu “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM” và Tiêu ngữ “Độc lập - Tự do - Hạnh phúc”; đoạn thân bài (không trong bảng, không style Heading 1–9, không canh giữa/phải, dài ≥ 28 ký tự) dùng Times New Roman, cỡ 12,5–14,5 pt, giãn dòng 1,5 (hoặc tương đương) và thụt đầu dòng 1 cm (±0,12 cm). Mỗi đoạn có thể nhận một chú thích gộp nhiều lỗi (tối đa 70 chú thích/lần); chạy lại sẽ xóa chú thích cũ của Gọt Chữ trước.
+- **Xóa chú thích kiểm tra** chỉ xóa chú thích bắt đầu bằng `Gọt Chữ:`; chú thích của người khác giữ nguyên.
+- **Giới hạn:** không kiểm tra chính tả, không kiểm tra đủ mọi thành phần thể thức (số/ký hiệu, trích yếu, nơi nhận, dấu, chữ ký), không có bộ quy định Viettel/Đảng; đây là công cụ rà soát nhanh theo NĐ 30.
+
+### 20.3. Bố cục, trang giấy, số trang, đường kẻ
+
+- **Định dạng trang giấy:** đặt A4 và lề 2/2/3/1,6 cm (đầu/chân trang 1 cm) cho mọi section, giữ chiều ngang/dọc hiện có của từng section.
+- **Chuẩn hóa bố cục → Quốc hiệu – Tiêu ngữ – Cơ quan ban hành:** nhận diện theo từ khóa không dấu (Quốc hiệu, “Độc lập/Tự do/Hạnh phúc”, `Số:`, dòng ngày/tháng/năm; cơ quan là tối đa 2 đoạn trước `Số:`), sau đó chuyển khối thành bảng 2 cột không viền (trái: cơ quan + Số; phải: Quốc hiệu, Tiêu ngữ, ngày tháng; Times New Roman 13, canh giữa; chữ cơ quan/Quốc hiệu/Tiêu ngữ in đậm). Chỉ làm khi đủ 4 dòng bắt buộc; khối quá 12 đoạn hoặc > 6000 ký tự sẽ báo không nhận diện. Không chuyển **Kính gửi** (giữ nguyên như văn bản).
+- **Chuẩn hóa bố cục → Nơi nhận – Người ký:** nhận diện `Nơi nhận:` cùng các dòng gạch đầu dòng (`-`, `+`, `•`, `*`, en/em dash) và khối chữ ký liền kề trước hoặc sau (có `TM.`/`KT.`/`T/M`/“thay mặt” hoặc dòng chữ hoa; tối đa 8 dòng, không chứa dòng thân bài dài); chuyển thành bảng 2 cột (trái: Nơi nhận; phải: chữ ký canh giữa). Nếu không đủ dấu hiệu chữ ký thì báo không nhận diện, không sửa.
+- **Sửa xuống dòng và khoảng trắng:** chỉ bài chính (bỏ qua đoạn trong bảng); tách ký tự xuống dòng thủ công `U+000B` thành đoạn, cắt khoảng trắng/tab/NBSP đầu-cuối đoạn, đặt “Page break before” cho đoạn bắt đầu bằng “Phụ lục” (trừ đoạn đầu tài liệu); hỏi xác nhận trước khi áp.
+- **Chèn đường kẻ:** dùng **viền dưới đoạn** (không phải Shape nổi) cho đoạn Tiêu ngữ, đoạn trước `Số:` (cơ quan), đoạn trích yếu (“Về việc…”, “v/v” hoặc đoạn sau dòng loại văn bản chữ hoa) và đoạn “Phụ lục” đầu tiên; idempotent (bấm lại không nhân đôi).
+- **Chèn số trang:** xóa trường PAGE cũ trong header/footer 3 loại của mọi section rồi chèn trường PAGE vào **chân trang chính** (canh giữa, Times New Roman 13). Section 1 và section bắt đầu bằng chữ “Phụ lục”/“Phu luc” bật “Different first page” (ẩn trang đầu); section phụ lục đặt lại đánh số từ 1. Không xóa nội dung chân trang khác đang có.
+- **Chèn trang ngang/dọc:** đọc hướng + 4 lề hiện tại, chèn 2 ngắt section Next Page, đổi hướng section giữa, trả lại 4 lề gốc cho cả section giữa và sau (Word tự hoán đổi lề khi đổi hướng), đưa con trỏ về đầu section giữa. Nếu con trỏ đã ở hướng cần chèn thì không làm gì và báo.
+- **Xóa trang thừa:** chỉ áp dụng khi đoạn cuối rỗng, ngoài bảng, đoạn trước nó thuộc bảng, đoạn cuối ở trang cuối và phần trước ở trang sớm hơn; thử đặt cỡ chữ 1 pt, giãn dòng Exactly 1 pt, khoảng cách trước/sau 0; nếu số trang giảm đúng 1 thì giữ, nếu không thì khôi phục giá trị cũ và báo không xử lý được.
+
+### 20.4. Chữ & dấu, giãn chữ, hiển thị, QR
+
+- **Cỡ chữ 13/14/15:** đặt cỡ chữ cho mọi đoạn có nội dung trừ đoạn style Heading 1–9 (kể cả bảng), cập nhật style Normal; không đổi phông.
+- **Bỏ dấu:** dùng `normalizeTonePlacement` của lõi (chỉ đổi vần oa/oe/uy có dấu thanh, giữ nguyên `người`/`quý`… theo quy tắc q-); luôn bỏ qua đoạn chứa Quốc hiệu “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM”. Áp cho bài chính (không bảng), thay theo diff từng ký tự để giữ định dạng các phần khác.
+- **i/y:** đổi theo danh sách từ cố định 20 cặp (hi/hy, hí/hý, hỉ/hỷ, kí/ký, kì/kỳ, kỉ/kỷ, kĩ/kỹ, kị/kỵ, lí/lý, lì/lỳ, lỉ/lỷ, lĩ/lỹ, lị/lỵ, li/ly, mĩ/mỹ, tỉ/tỷ, tí/tý, tì/tỳ, tị/tỵ, sĩ/sỹ), không phân biệt hoa/thường, giữ kiểu viết hoa; không đổi các từ ngoài danh sách (ví dụ “quý”, “thủy” thuộc dấu thanh, không thuộc i/y).
+- **Dấu phẩy thập phân:** số dạng `1,234` / `1,234,567.89` / `0.5` (1–2 chữ số thập phân) đổi sang `1.234` / `1.234.567,89` / `0,5`; không đổi số có từ 2 dấu chấm trở lên (ngày, phiên bản), không đổi `1.234` (đã là nhóm nghìn kiểu Việt Nam), `1,234` không đủ nhóm 3 chữ số cũng giữ nguyên.
+- **Chuyển Unicode:** chỉ xử lý đoạn có tên font chứa `VnTime`, `VnArial`, `VnHelv`, `VnCentury`, `VnTahoma`, `VnVerdana`, `VnCourier`, bắt đầu bằng `.Vn` hoặc `VNI`; bảng TCVN3/VNI-Windows lấy từ VietUnicode/vietnameseConverter (xem `legacy_tables.inc`); font TCVN3 có hậu tố `H` → chữ hoa; sau khi chuyển đặt phông Times New Roman. Không xử lý VPS/VIQR/VISCII; không tự nhận diện nếu font không ghi tên bảng mã cũ.
+- **Giãn chữ:** co/giãn theo vùng chọn bắt buộc (báo cần bôi đen nếu chỉ đặt con trỏ), bước 0,1 pt, kẹp trong [–1,5; 3] pt; giá trị hỗn hợp `wdUndefined` được coi là 0 pt.
+- **Co vừa đoạn:** xét từng đoạn trong vùng chọn có nội dung; nếu dòng cuối chỉ 1–2 từ (dò 80 ký tự cuối theo tọa độ dọc) thì giảm khoảng cách ký tự từng 0,1 pt đến –1,5 pt cho đến khi số dòng giảm; không giảm được thì trả lại giá trị gốc. Đoạn có nhiều mức giãn chữ khác nhau bị bỏ qua.
+- **Xóa ký tự thừa (Excel):** chỉ bảng chứa con trỏ/vùng chọn; thay NBSP/tab/xuống dòng mềm bằng dấu cách, bỏ U+200B/U+200C/U+200D/U+FEFF/U+2060/U+00AD, gộp dấu cách liên tiếp và cắt đầu/cuối nội dung ô.
+- **Hiển thị:** bật/tắt `ShowTextBoundaries`, `ShowCropMarks`, `ShowAll` của cửa sổ đang hoạt động (cùng thiết lập Word Options), không sửa tài liệu.
+- **Chèn mã QR:** dùng `qrcodegen` (Nayuki, MIT) tạo mã QR mức sửa lỗi M từ nội dung UTF-8 (≤ 800 byte), xuất PNG có viền trắng 4 module rồi chèn ảnh nội tuyến 3,5 × 3,5 cm tại con trỏ (thu vùng chọn về cuối trước khi chèn); file PNG tạm bị xóa sau khi chèn. Không hỗ trợ logo/ảnh chèn giữa mã.
+

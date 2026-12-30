@@ -1,4 +1,4 @@
-# Gọt Chữ 3.2.0 — User guide
+# Gọt Chữ 3.3.0 — User guide
 
 Gọt Chữ is a **native COM add-in for Microsoft Word** (C++ / Win32 COM, no .NET or Visual C++ Runtime needed) that standardizes Vietnamese characters, punctuation and document layout for **General rules**, **Decree 30/2020/NĐ-CP**, **APA 7** or your own **Custom layout**. This document is the PDF embedded in the add-in (opened from **Info → User guide**), needs no network and follows the interface language (Vietnamese / English).
 
@@ -11,7 +11,7 @@ Gọt Chữ is a **native COM add-in for Microsoft Word** (C++ / Win32 COM, no .
 | Operating system | Windows 7 SP1 or later (32-bit or 64-bit); Windows 10/11 recommended. |
 | Microsoft Word | Desktop Word 2007, 2010, 2013, 2016, 2019, 2021 or Microsoft 365 — both 32-bit and 64-bit. Word on the web and Word for Mac are not supported. |
 | Dependencies | No .NET Framework, no Visual C++ Runtime, no Administrator rights. |
-| Files | Installer `Gotchu-Setup-3.2.0.exe` or package `Gotchu-3.2.0-win.zip`. |
+| Files | Installer `Gotchu-Setup-3.3.0.exe` or package `Gotchu-3.3.0-win.zip`. |
 
 Everything the installer and the add-in write lives in `HKCU` and `%LOCALAPPDATA%\Gotchu` of the current user.
 
@@ -19,7 +19,7 @@ Everything the installer and the add-in write lives in `HKCU` and `%LOCALAPPDATA
 
 ### 2.1. Install with the installer
 
-1. Run `Gotchu-Setup-3.2.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway** after verifying the SHA-256 against the `.sha256` file.
+1. Run `Gotchu-Setup-3.3.0.exe`. If Windows SmartScreen warns you (the installer is not code-signed), choose **More info → Run anyway** after verifying the SHA-256 against the `.sha256` file.
 2. Choose the interface language in the top-right corner (**Tiếng Việt** / **English**). It applies to both the installer and the Gọt Chữ interface in Word.
 3. Close Microsoft Word if it is open, then click **Install**. The installer copies both `Gotchu.AddIn.x64.dll` and `Gotchu.AddIn.x86.dll` and registers COM in both 32-bit and 64-bit registry views.
 4. When installation finishes, click **Open Word** on the installer (the button is enabled only when Gọt Chữ is installed). All tools are on **one tab named “Gọt Chữ”** on the Word ribbon.
@@ -36,10 +36,10 @@ For computer rooms and automated deployment; **still HKCU only, no Administrator
 
 ```powershell
 # Silent install, Vietnamese UI (or /lang=en)
-Start-Process -FilePath .\Gotchu-Setup-3.2.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
 
 # Silent uninstall
-Start-Process -FilePath .\Gotchu-Setup-3.2.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 | Argument | Meaning |
@@ -52,7 +52,7 @@ Start-Process -FilePath .\Gotchu-Setup-3.2.0.exe -ArgumentList '/uninstall','/si
 
 ### 2.3. Fallback PowerShell install
 
-Extract `Gotchu-3.2.0-win.zip`, open PowerShell in that folder:
+Extract `Gotchu-3.3.0-win.zip`, open PowerShell in that folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Language vi
@@ -66,25 +66,31 @@ Open the installer again and click **Uninstall**, use `/uninstall /silent`, or r
 
 ## 3. Getting to know the “Gọt Chữ” tab
 
-The **Gọt Chữ** tab has 5 groups:
+The **Gọt Chữ** tab is split into small **task-based groups** (in the style of the Chuẩn hóa thể thức add-in): the main action is a large button, related choices are stacked next to it; the default **Basic** mode stays compact, while advanced tools appear when you tick **Show all tools** (in the **Check** group).
 
-| Group | Button | Purpose |
+| Group (Basic) | Button | Purpose |
 | --- | --- | --- |
-| **Quick normalize** | **Quick normalize** | Auto-detects the standard (or uses the document's remembered standard), fixes characters/punctuation and applies layout for the whole document or the selection. |
-| | **Selection only** | Toggle: process only the selected paragraphs. |
-| | **Track changes** | Toggle: record changes as Word revisions (Track Changes); Word's Track Changes state is restored afterwards. |
-| | **Options & Preview…** | Choose standard, scope, rules, custom layout, preview, manage presets, switch language, export/import settings. |
-| | **Batch normalize…** | Process many `.docx` files or a folder. |
-| **Presets** | **Apply preset** | Run the saved default or a preset immediately. |
-| **Normalize by standard** | **General rules** | Characters & punctuation only (V01–V05); no page/margin/font changes. |
-| | **Administrative (Decree 30)** | Fix characters/punctuation and apply Decree 30/2020/NĐ-CP layout. |
-| | **APA 7** | Fix characters/punctuation and apply APA 7 layout. |
+| **Normalize** | **Quick normalize** (large) | Auto-detects the standard (or uses the document's remembered standard), fixes characters/punctuation and applies suitable layout to the whole document or the selection. |
+| | **General rules** · **Decree 30 (Admin)** · **APA 7** (large) | Apply one standard: characters/punctuation only (General) or Decree 30 / APA 7 layout as well. |
 | | **APA 7 assistant…** | Title page, Heading 1–5 assignment, reference list check (report only). |
-| **Tools** | **Read amount** | Read an amount in Vietnamese words and insert it after the selected number. |
-| | **Layout tools** | 7 actions: center tables/images, repeat table header rows, center/top-align cells, keep with next, highlight `...` placeholders. |
-| **Info** | **Info** (menu) | Rules & limits, User guide, switch language, Check for updates, Report an issue, About. |
+| | **Apply preset** | Run the saved default or a preset immediately. |
+| | **Options…** | Opens **Options & Preview**: choose standard, scope, rules, custom layout, preview, manage presets, export/import settings. |
+| | **Batch normalize…** | Process many `.docx` files or a folder. |
+| | **Selection only** · **Track changes** | Toggles: process only the selected paragraphs; record changes as Word revisions. |
+| **Check** | **Check formatting** (large) | Checks page size, margins, national title/motto, font, font size, line spacing and first-line indent against Decree 30, and adds comments with how to fix — **never edits content**. |
+| | **Remove check comments** | Deletes every comment created by Gọt Chữ; other people's comments are kept. |
+| | **Show all tools** (checkbox) | Reveals the advanced groups **Tables & images**, **Text & marks**, **Character spacing**, **View** and **Insert QR code**. |
+| **Layout & page** | **Page setup** (large) | Sets A4 and Decree 30 margins (top/bottom 2 cm, left 3 cm, right 1.6 cm) for every section, keeping portrait/landscape. |
+| | **Clean up layout** (menu) | **National title – motto – issuing agency**; **Recipients – signer**; **Both blocks above**; **Fix line breaks and spaces**. |
+| | **Divider lines** (menu) | Insert divider lines under the motto, issuing agency, subject, appendix, or **Insert all**. |
+| | **Insert page numbers** (large) | Footer page number (centered), hidden on page 1; every Appendix section restarts at 1. |
+| | **Insert landscape page** · **Insert portrait page** · **Remove blank page** | Insert one page with a different orientation at the cursor; remove a trailing blank page. |
+| **Tools** | **Read amount** (large) | Read an amount in Vietnamese words and insert it after the selected number (tư/lẻ/ngàn options). |
+| **Info** | **Info** (menu) | **Rules & limits**, **User guide** (current language), switch **Tiếng Việt / English**, **Check for updates…**, **Report an issue…** and **About**. |
 
-![The Gọt Chữ tab on the Word ribbon — Quick normalize, Presets, Normalize by standard, Tools, Info](screenshots/en/ribbon-tab.png){width=100%}
+![The Gọt Chữ tab on the Word ribbon — four task-based groups: Normalize, Check, Layout & page, Tools, plus the Info menu](screenshots/en/ribbon-tab.png){width=100%}
+
+Advanced groups (tick **Show all tools** — see section 19): **Tables & images** (center tables/images, repeat header rows, center/top-align cells, clean Excel paste, keep with next, highlight placeholders), **Text & marks** (font size 13/14/15, tone marks oà/uý vs òa/úy, i/y, decimal comma, convert to Unicode), **Character spacing** (condense/expand/normal, fit paragraphs), **View** (text boundaries, crop marks, formatting marks).
 
 ### 3.1. The Info menu
 
@@ -99,7 +105,13 @@ The **Info** group has a single **Info** menu containing:
 | **Report an issue…** | Opens the report form and prefills a GitHub issue. |
 | **About** | Shows add-in version, Word version/build, Windows version, interface language, install path and license; buttons **Copy info** and **Project page**. |
 
+![Info menu on the Gọt Chữ tab — Rules & limits shows a literal &, the active language has a ✓](screenshots/en/info-menu.png){width=62%}
+
 ![About dialog (English): version, Word/Windows environment, install path and license](screenshots/en/about.png){width=55%}
+
+### 3.2. Interface language
+
+Choose **Info → English** (or **Tiếng Việt**). Gọt Chữ saves the language to the registry and reminds you to save documents, close Word completely and reopen it — after restarting, the interface, ribbon, offline PDFs and messages all use the new language. (Since 3.3.0 the language selector was removed from the **Options** dialog; language changes live in the **Info** menu.)
 
 ## 4. Quick normalize and the built-in standards
 
@@ -139,9 +151,8 @@ The dialog has a settings column on the left, the preview area on the right with
 - **Skip:** yellow-highlighted paragraphs; paragraphs with the `gotchu_skip` bookmark.
 - **Fix text in existing headers/footers:** fix characters/punctuation in headers/footers that already have content without changing layout (off by default).
 - **Add page number (keep existing content):** when the target header/footer already has content, **append** the page-number field and keep the old content (see section 8).
-- **Interface language:** Tiếng Việt / English — saved immediately to `Language` and **applied after closing Word completely and reopening it**.
 - **Preview:** shows the standard that will be applied, the number of character/punctuation changes, expected layout blocks and the text after normalization.
-- **Apply:** edits the real document. **Close** only saves settings changed in the dialog (protected terms, presets/default if saved, language).
+- **Apply:** edits the real document. **Close** only saves settings changed in the dialog (protected terms, presets/default if saved). (Change the language in **Info → Tiếng Việt / English**.)
 
 ### 5.2. Preview tabs
 
@@ -279,6 +290,9 @@ The **Info → Check for updates…** dialog checks the latest GitHub release an
 | No **Gọt Chữ** tab after installing | Close Word completely (check Task Manager for `WINWORD.EXE`), reopen. Check **File → Options → Add-ins → Manage: COM Add-ins → Go…** that “Gọt Chữ” is ticked. |
 | Installer says Word is running | Close all Word windows (including hidden documents) and retry; `/silent` exit code is `2`. |
 | **Rules & limits** / **User guide** does not open | No default PDF viewer. Install Edge/Adobe Reader or open the files in `%LOCALAPPDATA%\Gotchu\docs` directly. |
+| Groups **Tables & images**, **Text & marks**, **Character spacing**, **View** or **Insert QR code** are missing | You are in Basic mode — tick **Show all tools** in the **Check** group; the setting is remembered (`FullTools`). |
+| **Clean up layout** says a block is not recognized | The header needs the expected lines (“CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM”, “Độc lập - Tự do - Hạnh phúc”, “Số: …”, a date line) and the end needs “Nơi nhận:” plus a signature (“TM./KT.”). Gọt Chữ skips instead of guessing. |
+| **Check formatting** adds many comments | Those are suggestions (1.5 spacing, 1 cm first-line indent, 13–14 pt, Times New Roman, A4/margins, national title/motto). Click **Remove check comments** to clean up, or run **Decree 30 (Admin)** to fix automatically and check again. |
 | Language changed but UI did not | Close Word completely and reopen; the language is applied on Word startup. |
 | Installer blocks Install/Uninstall and shows **Update installer** | A newer installer is available: click **Update installer** first (required before any install/uninstall); the new installer starts automatically. |
 | Installer shows **Update add-in** | The running installer is the latest but the installed add-in in Word is older: click **Update add-in** (same as Reinstall) to install the bundled version. |
@@ -298,7 +312,7 @@ The **Info → Check for updates…** dialog checks the latest GitHub release an
 | `%LOCALAPPDATA%\Gotchu\protected-terms.txt` | Protected terms dictionary. |
 | `%LOCALAPPDATA%\Gotchu\docs\quy-tac.pdf`, `quy-tac-en.pdf`, `huong-dan-su-dung.pdf`, `huong-dan-su-dung-en.pdf` | Offline PDF docs extracted from embedded resources when opened. |
 | `%LOCALAPPDATA%\Gotchu\updates\` | Temporary folder for a downloaded installer used by the add-in self-update (cleaned after use). |
-| `HKCU\Software\BeSuaIT\Gotchu` | `Language`, `TrackChanges`, `InstalledVersion`, `AutoUpdateCheck`, `LastUpdateCheck`, `PendingUpdateNotice`, `PendingUpdateNotes`, `SkipYellowHighlight`, `SkipBookmark`. |
+| `HKCU\Software\BeSuaIT\Gotchu` | `Language`, `TrackChanges`, `FullTools`, `InstalledVersion`, `AutoUpdateCheck`, `LastUpdateCheck`, `PendingUpdateNotice`, `PendingUpdateNotes`, `SkipYellowHighlight`, `SkipBookmark`. |
 | `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` | COM add-in registration (HKCU, both registry views on 64-bit Windows). |
 
 ## 17. Tools (3.1.0): Read amount & Layout tools
@@ -318,11 +332,9 @@ The **Info → Check for updates…** dialog checks the latest GitHub release an
 
 ![Read amount dialog — prefilled from the selection, reading preview and the tu/le/ngan options](screenshots/en/money-reader.png){width=58%}
 
-### 17.2. Layout tools
+### 17.2. “Layout tools” (split into **Tables & images** since 3.3.0)
 
-The **Tools → Layout tools** menu contains:
-
-![Tools group on the Gọt Chữ tab: Read amount and the Layout tools menu](screenshots/en/ribbon-tools.png){width=36%}
+Since 3.1.0 the **Layout tools** menu gathered the actions below; **since 3.3.0** they are separate buttons in the **Tables & images** group (tick **Show all tools** — see section 19), plus **Clean Excel paste**:
 
 | Item | Effect |
 | --- | --- |
@@ -342,7 +354,59 @@ All actions use one Word undo step (when supported) and report the result in a m
 - The installer includes **Open Word** after a successful install.
 - The credit for the tool ideas is kept in the installer footer and documentation only (not on the ribbon, menus or dialogs).
 
-## 18. Links
+## 18. Update 3.2.0 — tidy Info menu, bilingual docs & two-layer updates
+
+- **Single Info menu:** the **Info** group gathers Rules & limits, User guide, language Tiếng Việt/English, Check for updates…, Report an issue… and About into one menu.
+- **Bilingual offline docs:** both **Rules & limits** and **User guide** come in Vietnamese and English (English UI screenshots included); they open in the current interface language.
+- **Installer updates:** the installer checks both its own version and the installed add-in; a newer installer blocks Install/Uninstall and requires **Update installer** first (downloads to the same folder, deletes the old file, opens the new one); only then does it check and offer **Update add-in**.
+- **In-Word updates:** automatic (at most once every 24 hours) downloads and replaces the DLLs, then reminds you to save documents and close Word; the next start confirms the successful update. Manual checks show the new version + **What's new**, and **Update now** installs the same way. Every update message shows the changelog as short bullets.
+
+## 19. Update 3.3.0 — task-based ribbon & more tools from “Chuẩn hóa thể thức”
+
+Version 3.3.0 redesigns the ribbon in the style of **Chuẩn hóa thể thức**: compact task groups, main actions as large buttons, related choices stacked; less-used tools live in advanced groups toggled by **Show all tools** (remembered in `FullTools`).
+
+![Gọt Chữ tab — compact Basic mode with four task groups](screenshots/en/ribbon-tab.png){width=100%}
+
+![Show all tools on — reveals Tables & images, Text & marks, Character spacing, View and Insert QR code](screenshots/en/ribbon-full.png){width=100%}
+
+### 19.1. Check group
+
+- **Check formatting (never edits content):** checks A4 page size, Decree 30 margins (top/bottom 2–2.5 cm, left 3–3.5 cm, right 1.5–2 cm), the national title “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM” and motto “Độc lập - Tự do - Hạnh phúc”, Times New Roman font, 13–14 pt size, 1.5 line spacing and 1 cm first-line indent on body paragraphs (Heading styles, centred/right-aligned and very short paragraphs are skipped). Every issue gets a Word **comment** starting with `Gọt Chữ:` explaining how to fix it; the dialog summarises checked paragraphs and issue counts per category.
+- **Remove check comments:** removes every Gọt Chữ comment (other comments stay).
+- **Show all tools:** toggles advanced groups.
+
+### 19.2. Layout & page group
+
+- **Page setup:** A4, margins 2/2/3/1.6 cm, header/footer distance 1 cm for every section; each section keeps its portrait/landscape orientation.
+- **Clean up layout → National title – motto – issuing agency:** detects the top block (national title, motto, `Số: …`, date line; issuing agency before `Số:`) and converts it into a **borderless two-column table**: left = issuing agency + number (agency bold), right = national title (bold), motto (bold), date — centred, Times New Roman 13. If required lines are missing, it reports “not recognized” and changes nothing.
+- **Clean up layout → Recipients – signer:** detects `Nơi nhận:` with bullet lines (`-`, `+`, `•`…) and the signature block (`TM.`/`KT.`/all-caps lines…) at the end (signature may come before or after recipients) and converts them into a **two-column table**: left = recipients + list, right = signature centred (all-caps lines bold), Times New Roman 12–13.
+- **Clean up layout → Both blocks above**; **Fix line breaks and spaces:** splits manual line breaks (Shift+Enter) into paragraphs, trims leading/trailing spaces and starts every **Appendix** heading on a new page (except at the very top); shows what will change and asks first.
+- **Divider lines (menu):** bottom paragraph borders under the **motto**, **issuing agency** (paragraph before `Số:`), **subject** (“Về việc…”, “v/v” or the line after the document type title) and **appendix**; **Insert all** does all four. Reports how many elements were processed or that nothing matched.
+- **Insert page numbers:** footer PAGE field (centred), hidden on page 1; sections starting with “Phụ lục” restart at 1. Re-running never duplicates fields.
+- **Insert landscape page / Insert portrait page:** inserts one page with a different orientation at the cursor using two section breaks, keeping margins and orientation of the following text; if the cursor is already on a page with that orientation it just says so.
+- **Remove blank page:** handles a trailing blank page (usually caused by a table at the bottom of the last page). If shrinking the last paragraph does not remove a page, the old formatting is restored and you are told to check manually.
+
+### 19.3. Advanced groups (Show all tools)
+
+- **Tables & images:** **Center tables**; **Center images**; **Repeat header rows**; **Center cells**; **Top-align cells**; **Clean Excel paste** (removes non-breaking spaces, invisible characters and repeated spaces in the selected table); **Keep with next**; **Highlight (...)**.
+- **Text & marks:**
+  - **Font size 13 / 14 / 15:** set the whole document body (Heading paragraphs are kept); the Normal style is updated too.
+  - **Tone marks:** unify Vietnamese tone placement for oa/oe/uy syllables — **oà, uý style** (tone on the main vowel: hòa, thúy, khỏe) or **òa, úy style** (tone on the first vowel: hoà, thuỷ, khoẻ). The national title “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM” is always kept unchanged.
+  - **i / y:** switch between the **i style** (hi vọng, kỉ niệm, kĩ thuật, lí luận, mĩ thuật, tỉ lệ, sĩ…) and **y style** (hy vọng, kỷ niệm, kỹ thuật, lý luận, mỹ thuật, tỷ lệ, sỹ…), word by word, preserving case.
+  - **Decimal comma:** converts numbers to Vietnamese style: `1,234,567.89` → `1.234.567,89`; `0.5` → `0,5`; skips dates (`05.01.2026`) and multi-dot numbers (`3.2.0`).
+  - **To Unicode:** converts paragraphs typed in legacy fonts (.VnTime, .VnArial, VNI-Times, VNI-Helve…) to Unicode and sets **Times New Roman**; TCVN3 fonts ending in H (VnTimeH…) are treated as capitals.
+- **Character spacing:** **◀** condenses the selection by 0.1 pt per click (limit –1.5 pt); **⬤** resets character spacing to 0 pt; **▶** expands by 0.1 pt per click (limit 3 pt); **Fit paragraphs:** for selected paragraphs whose last line has only 1–2 orphan words, condenses character spacing 0.1 pt at a time until the last line is no longer an orphan; if it cannot fit within the limit the paragraph is left unchanged, and a summary reports fixed/no-orphan/failed/skipped counts.
+- **View:** toggles for **Text boundaries**, **Crop marks**, **Formatting marks** (same as Word Options).
+- **Insert QR code** (**Tools** group, with all tools on): click **Insert QR code**, enter a URL or text (pre-filled from the current selection if any), click **Insert QR code** — Gọt Chữ creates a 3.5 cm QR image and inserts it as an inline image at the cursor (or right after the selection). Content longer than about 600 characters is rejected.
+
+### 19.4. Other changes
+
+- Removed the **Interface language** section from the **Options** dialog (use **Info → Tiếng Việt / English**); the left info box is taller.
+- **Info → Rules & limits** now shows a literal `&` instead of an underlined accelerator.
+- Both **User guide** and **Rules & limits** (Vietnamese + English), README, UI screenshots, offline PDFs and the installer were updated.
+- QR codes use the open-source `qrcodegen` library by Project Nayuki (MIT); see `NOTICE.md` and the header of `third_party/qrcodegen/qrcodegen.*`.
+
+## 20. Links
 
 - Project & releases: <https://github.com/BeSuaIT/gotchu>
 - Releases: <https://github.com/BeSuaIT/gotchu/releases>

@@ -47,6 +47,7 @@ IDispatch* g_app = nullptr;
 IDispatch* g_ribbon = nullptr;
 bool g_useSelection = false;
 bool g_trackChanges = false;
+bool g_fullMode = false;          // hiện đủ công cụ (nhóm nâng cao) — chế độ Cơ bản mặc định
 Profile g_currentProfile;      // thiết lập đang dùng cho Gọt nhanh / hiện tại
 PresetStore g_presetStore;     // thiết lập mặc định + các preset đã lưu
 bool g_appInitialized = false;
@@ -163,6 +164,7 @@ PresetStore loadPresetStore()
 void loadAppSettings()
 {
     g_trackChanges = readBoolSetting(L"TrackChanges", false);
+    g_fullMode = readBoolSetting(L"FullTools", false);
     g_protectedTerms = loadProtectedTermsFile();
     g_presetStore = loadPresetStore();
     if (!g_appInitialized)
@@ -233,7 +235,8 @@ const wchar_t* const kCallbackNames[] = {
     L"OnToggle",
     L"GetPresetMenu",
     L"GetToolsMenu",
-    L"GetInfoMenu"
+    L"GetInfoMenu",
+    L"GetVisible"
 };
 
 bool isLargeControl(const std::wstring& id)
@@ -506,14 +509,6 @@ void showOptions()
     data.initialApplyLayout = g_currentProfile.applyLayout;
     data.initialFixHeadersFooters = g_currentProfile.fixHeadersFooters;
     data.initialAddPageNumber = g_currentProfile.addPageNumberWhenHeaderNotEmpty;
-    {
-        // Hiển thị ngôn ngữ đang chờ áp dụng trong registry (nếu có), để mở lại hộp thoại
-        // trước khi khởi động lại Word không vô tình ghi đè lựa chọn vừa đổi.
-        data.initialLanguage = loc::g_lang;
-        bool langFound = false;
-        std::wstring langReg = toLower(trim(util::getRegString(HKEY_CURRENT_USER, kSettingsPath, L"Language", 0, &langFound)));
-        if (langFound && (langReg == L"vi" || langReg == L"en")) data.initialLanguage = langReg;
-    }
     data.initialRules = g_currentProfile.rules;
     data.initialSelection = g_useSelection;
     data.initialTrackChanges = g_trackChanges;
@@ -523,15 +518,6 @@ void showOptions()
     data.initialCustomLayout = g_currentProfile.custom;
     data.presetStore = g_presetStore;
     showOptionsDialog(g_hInst, owner, data);
-
-    // Đổi ngôn ngữ giao diện: ghi registry Language, áp dụng sau khi đóng và mở lại Word.
-    if (data.selectedLanguage == L"vi" || data.selectedLanguage == L"en")
-    {
-        bool found = false;
-        std::wstring current = util::getRegString(HKEY_CURRENT_USER, kSettingsPath, L"Language", 0, &found);
-        if (!found || toLower(trim(current)) != data.selectedLanguage)
-            util::setRegString(HKEY_CURRENT_USER, kSettingsPath, L"Language", data.selectedLanguage);
-    }
 
     // Từ điển bảo vệ được lưu ngay khi đóng hộp thoại (kể cả Đóng/Hủy).
     std::vector<std::wstring> newTerms = parseProtectedTerms(data.protectedText);
@@ -742,21 +728,34 @@ std::wstring xmlEscape(const std::wstring& s)
     return out;
 }
 
+// Nhãn trong menu động: '&' là ký tự gạch chân (accelerator) của Office nên phải nhân đôi để hiện đúng '&'.
+std::wstring menuLabelEscape(const std::wstring& label)
+{
+    std::wstring doubled;
+    doubled.reserve(label.size() + 4);
+    for (wchar_t c : label)
+    {
+        if (c == L'&') doubled += L"&&";
+        else doubled.push_back(c);
+    }
+    return xmlEscape(doubled);
+}
+
 std::wstring buildPresetMenuXml()
 {
     std::wstring xml = L"<menu xmlns=\"http://schemas.microsoft.com/office/2006/01/customui\">";
-    xml += L"<button id=\"preset_default\" label=\"" + xmlEscape(loc::t(L"menu.preset.default")) + L"\" onAction=\"OnAction\"/>";
+    xml += L"<button id=\"preset_default\" label=\"" + menuLabelEscape(loc::t(L"menu.preset.default")) + L"\" onAction=\"OnAction\"/>";
     if (!g_presetStore.presets.empty())
     {
         xml += L"<menuSeparator id=\"preset_sep1\"/>";
         for (size_t i = 0; i < g_presetStore.presets.size(); i++)
         {
             xml += L"<button id=\"preset_" + std::to_wstring(i) + L"\" label=\"" +
-                   xmlEscape(g_presetStore.presets[i].name) + L"\" onAction=\"OnAction\"/>";
+                   menuLabelEscape(g_presetStore.presets[i].name) + L"\" onAction=\"OnAction\"/>";
         }
     }
     xml += L"<menuSeparator id=\"preset_sep2\"/>";
-    xml += L"<button id=\"preset_manage\" label=\"" + xmlEscape(loc::t(L"menu.preset.manage")) + L"\" onAction=\"OnAction\"/>";
+    xml += L"<button id=\"preset_manage\" label=\"" + menuLabelEscape(loc::t(L"menu.preset.manage")) + L"\" onAction=\"OnAction\"/>";
     xml += L"</menu>";
     return xml;
 }
@@ -791,7 +790,7 @@ std::wstring buildInfoMenuXml()
         xml += L"<button id=\"";
         xml += controlId;
         xml += L"\" label=\"";
-        xml += xmlEscape(label);
+        xml += menuLabelEscape(label);
         xml += L"\" onAction=\"OnAction\"/>";
     };
     addItem(L"info_rules", loc::t(L"menu.info.rules"));
@@ -807,6 +806,46 @@ std::wstring buildInfoMenuXml()
     addItem(L"info_about", loc::t(L"menu.info.about"));
     xml += L"</menu>";
     return xml;
+}
+
+template <typename Fn>
+void runToolAction(Fn&& fn)
+{
+    HWND owner = wd::ownerWindow(g_app);
+    if (!g_app) { showErrorBox(owner, loc::t(L"err.not_connected")); return; }
+    fn(owner, g_app);
+}
+
+void setViewProperty(const wchar_t* name, bool on)
+{
+    if (!g_app) return;
+    try
+    {
+        disp::Var aw = disp::getProp(g_app, L"ActiveWindow");
+        IDispatch* awp = disp::asDispatch(aw.v);
+        if (!awp) return;
+        disp::Var view = disp::getProp(awp, L"View");
+        IDispatch* vp = disp::asDispatch(view.v);
+        if (!vp) return;
+        disp::putProp(vp, name, disp::Var::fromBool(on));
+    }
+    catch (...) {}
+}
+
+bool getViewProperty(const wchar_t* name, bool fallback = false)
+{
+    if (!g_app) return fallback;
+    try
+    {
+        disp::Var aw = disp::getProp(g_app, L"ActiveWindow");
+        IDispatch* awp = disp::asDispatch(aw.v);
+        if (!awp) return fallback;
+        disp::Var view = disp::getProp(awp, L"View");
+        IDispatch* vp = disp::asDispatch(view.v);
+        if (!vp) return fallback;
+        return disp::toBool(disp::getProp(vp, name));
+    }
+    catch (...) { return fallback; }
 }
 
 void showMoneyTools()
@@ -834,6 +873,12 @@ void executeAction(const std::wstring& id)
     else if (id == L"info_lang_en") switchLanguage(L"en");
     else if (id == L"info_about") showAboutFromRibbon();
     else if (id == L"btnMoneyReader") showMoneyTools();
+    else if (id == L"btnInsertQr")
+    {
+        HWND owner = wd::ownerWindow(g_app);
+        if (!g_app) showErrorBox(owner, loc::t(L"err.not_connected"));
+        else showQrCodeDialog(g_hInst, owner, g_app);
+    }
     else if (id == L"tool_center_tables" || id == L"tool_center_images" || id == L"tool_repeat_header" ||
              id == L"tool_align_cells_center" || id == L"tool_align_cells_top" || id == L"tool_keep_with_next" ||
              id == L"tool_highlight_placeholders")
@@ -851,6 +896,36 @@ void executeAction(const std::wstring& id)
         else if (id == L"tool_keep_with_next") toolKeepWithNext(owner, g_app);
         else if (id == L"tool_highlight_placeholders") toolHighlightPlaceholders(owner, g_app);
     }
+    else if (id == L"btnCheckFormat") runToolAction([&](HWND o, IDispatch* a) { toolCheckFormatting(o, a); });
+    else if (id == L"btnClearCheckComments") runToolAction([&](HWND o, IDispatch* a) { toolClearCheckComments(o, a); });
+    else if (id == L"btnPageSetup") runToolAction([&](HWND o, IDispatch* a) { toolPageSetup(o, a); });
+    else if (id == L"btnPageNumbers") runToolAction([&](HWND o, IDispatch* a) { toolPageNumbers(o, a); });
+    else if (id == L"btnPageLandscape") runToolAction([&](HWND o, IDispatch* a) { toolOrientationPage(o, a, true); });
+    else if (id == L"btnPagePortrait") runToolAction([&](HWND o, IDispatch* a) { toolOrientationPage(o, a, false); });
+    else if (id == L"btnRemoveBlankPage") runToolAction([&](HWND o, IDispatch* a) { toolRemoveTrailingPage(o, a); });
+    else if (id == L"divider_all") runToolAction([&](HWND o, IDispatch* a) { toolDivider(o, a, 0); });
+    else if (id == L"divider_motto") runToolAction([&](HWND o, IDispatch* a) { toolDivider(o, a, 1); });
+    else if (id == L"divider_organ") runToolAction([&](HWND o, IDispatch* a) { toolDivider(o, a, 2); });
+    else if (id == L"divider_subject") runToolAction([&](HWND o, IDispatch* a) { toolDivider(o, a, 3); });
+    else if (id == L"divider_appendix") runToolAction([&](HWND o, IDispatch* a) { toolDivider(o, a, 4); });
+    else if (id == L"tool_clean_breaks") runToolAction([&](HWND o, IDispatch* a) { toolCleanBreaks(o, a); });
+    else if (id == L"layout_quoc_hieu") runToolAction([&](HWND o, IDispatch* a) { toolConvertLayout(o, a, 0); });
+    else if (id == L"layout_noi_nhan") runToolAction([&](HWND o, IDispatch* a) { toolConvertLayout(o, a, 1); });
+    else if (id == L"layout_ca_hai") runToolAction([&](HWND o, IDispatch* a) { toolConvertLayout(o, a, 2); });
+    else if (id == L"fontsize_13") runToolAction([&](HWND o, IDispatch* a) { toolFontSize(o, a, 13); });
+    else if (id == L"fontsize_14") runToolAction([&](HWND o, IDispatch* a) { toolFontSize(o, a, 14); });
+    else if (id == L"fontsize_15") runToolAction([&](HWND o, IDispatch* a) { toolFontSize(o, a, 15); });
+    else if (id == L"tone_new") runToolAction([&](HWND o, IDispatch* a) { toolTone(o, a, true); });
+    else if (id == L"tone_old") runToolAction([&](HWND o, IDispatch* a) { toolTone(o, a, false); });
+    else if (id == L"iy_i") runToolAction([&](HWND o, IDispatch* a) { toolIy(o, a, true); });
+    else if (id == L"iy_y") runToolAction([&](HWND o, IDispatch* a) { toolIy(o, a, false); });
+    else if (id == L"tool_decimal_comma") runToolAction([&](HWND o, IDispatch* a) { toolDecimalComma(o, a); });
+    else if (id == L"spacing_condense") runToolAction([&](HWND o, IDispatch* a) { toolSpacing(o, a, -1); });
+    else if (id == L"spacing_normal") runToolAction([&](HWND o, IDispatch* a) { toolSpacing(o, a, 0); });
+    else if (id == L"spacing_expand") runToolAction([&](HWND o, IDispatch* a) { toolSpacing(o, a, 1); });
+    else if (id == L"tool_fit_orphan") runToolAction([&](HWND o, IDispatch* a) { toolFitOrphan(o, a); });
+    else if (id == L"tool_unicode") runToolAction([&](HWND o, IDispatch* a) { toolUnicode(o, a); });
+    else if (id == L"tool_clean_excel") runToolAction([&](HWND o, IDispatch* a) { toolCleanExcel(o, a); });
     else if (id == L"preset_manage") showOptions();
     else if (id == L"preset_default")
     {
@@ -972,6 +1047,10 @@ public:
                 bool pressed = false;
                 if (id == L"btnToggleSelection" || id == L"btnHomeSelection") pressed = g_useSelection;
                 else if (id == L"btnToggleTrack") pressed = g_trackChanges;
+                else if (id == L"chkFullTools") pressed = g_fullMode;
+                else if (id == L"chkBoundaries") pressed = getViewProperty(L"ShowTextBoundaries");
+                else if (id == L"chkCropMarks") pressed = getViewProperty(L"ShowCropMarks");
+                else if (id == L"chkAllMarks") pressed = getViewProperty(L"ShowAll");
                 if (result) { result->vt = VT_BOOL; result->boolVal = pressed ? VARIANT_TRUE : VARIANT_FALSE; }
                 return S_OK;
             }
@@ -1023,6 +1102,15 @@ public:
                     {
                         setTrackChanges(pressed);
                     }
+                    else if (id == L"chkFullTools")
+                    {
+                        g_fullMode = pressed;
+                        writeBoolSetting(L"FullTools", g_fullMode);
+                        invalidateRibbon();
+                    }
+                    else if (id == L"chkBoundaries") setViewProperty(L"ShowTextBoundaries", pressed);
+                    else if (id == L"chkCropMarks") setViewProperty(L"ShowCropMarks", pressed);
+                    else if (id == L"chkAllMarks") setViewProperty(L"ShowAll", pressed);
                 }
                 return S_OK;
             }
@@ -1054,6 +1142,15 @@ public:
                     result->vt = VT_BSTR;
                     result->bstrVal = SysAllocStringLen(xml.c_str(), (UINT)xml.size());
                 }
+                return S_OK;
+            }
+            case 10: // GetVisible(IRibbonControl) -> bool (nhóm nâng cao chỉ hiện ở chế độ Đầy đủ)
+            {
+                std::wstring id = (params && params->cArgs >= 1) ? controlId(disp::asDispatch(params->rgvarg[0])) : L"";
+                bool visible = true;
+                if (id == L"grpTables" || id == L"grpText" || id == L"grpSpacing" || id == L"grpView" || id == L"btnInsertQr")
+                    visible = g_fullMode;
+                if (result) { result->vt = VT_BOOL; result->boolVal = visible ? VARIANT_TRUE : VARIANT_FALSE; }
                 return S_OK;
             }
             default:

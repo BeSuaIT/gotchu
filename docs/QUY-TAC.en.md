@@ -683,7 +683,7 @@ Since **2.9.0**, the **APA 7 Assistant…** button on the **Gọt Chữ** tab op
 
 - The **Info** group on the **Gọt Chữ** tab is one dynamic **Info** menu (`GetInfoMenu`): **Rules & limits**, **User guide**, language choice **Tiếng Việt / English** (✓ marks the active one), **Check for updates…**, **Report an issue…** and **About**.
 - **About** shows the add-in version, Word version/build, add-in bitness (32/64-bit), Windows version, interface language, DLL path, CC BY-NC 4.0 license and project link, with **Copy info** and **Project page** buttons. No author-credit line appears in the dialog (credit stays in the installer footer and docs).
-- **Language switch:** choosing Tiếng Việt/English (in the menu or in Options) writes `HKCU\Software\BeSuaIT\Gotchu\Language` immediately and shows a message asking to save documents, close Word completely and reopen it. The language applies from the next Word start (ribbon, dialogs, messages, PDF docs).
+- **Language switch:** choosing Tiếng Việt/English from the Info menu (since 3.3.0 there is no language selector in Options) writes `HKCU\Software\BeSuaIT\Gotchu\Language` immediately and shows a message asking to save documents, close Word completely and reopen it. The language applies from the next Word start (ribbon, dialogs, messages, PDF docs).
 
 ### 19.2. Bilingual offline documents
 
@@ -702,3 +702,43 @@ Since **2.9.0**, the **APA 7 Assistant…** button on the **Gọt Chữ** tab op
 - **Manual** (`Info → Check for updates…`): dialog `IDD_UPDATE` checks in a background thread ("Checking…"), then reports "Version x.y.z is available (you are using a.b.c)" or "You are using the latest version" with a **What's new** box; **Update now** (enabled only when newer) downloads and installs like the automatic path and shows the restart message; the dialog also has a Releases link and the **Automatically check and update when Word starts** checkbox.
 - Changelogs everywhere are summarised from the GitHub release `body` by `util::summarizeReleaseNotes`: only bullet lines are kept (headings, tables, code, images dropped; `**`, backticks, links stripped), up to 8 bullets, 150 characters each, ~900 characters total, rendered as "• " lines.
 - Testing hooks: set registry value `HKCU\Software\BeSuaIT\Gotchu\UpdateFeed` (add-in) or environment variable `GOTCHU_UPDATE_FEED` (installer) to a JSON URL in GitHub Releases API format to exercise the update flow without a real release.
+
+## 20. Manual tools in 3.3.0 — checks, layout, page, text & marks
+
+The tools below **only run when the user clicks them** (they are not part of the automatic normalize flow), each is grouped into one undo step when Word supports it, and they do not change any automatic rule V01–V10/Decree 30/APA above.
+
+### 20.1. Task-based ribbon & full mode
+
+- The **Gọt Chữ** tab has four basic groups: **Normalize**, **Check**, **Layout & page**, **Tools** (plus the **Info** menu). Advanced groups **Tables & images**, **Text & marks**, **Character spacing**, **View** and the **Insert QR code** button appear only when **Show all tools** is ticked (checkbox in **Check**, callback `GetVisible`, stored in registry `FullTools`).
+- The language selector was removed from the **Options** dialog (change it in **Info → Tiếng Việt / English**). The **Rules & limits** menu label now shows a literal `&` instead of an accelerator underline.
+
+### 20.2. Check formatting & remove comments
+
+- **Check formatting** only **reports issues as comments** (prefix `Gọt Chữ:`), **never edits content**: A4 page size and Decree 30 margins (top/bottom 1.9–2.6 cm, left 2.9–3.6 cm, right 1.4–2.1 cm); national title “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM” and motto “Độc lập - Tự do - Hạnh phúc” present; body paragraphs (not in a table, not Heading 1–9 style, not centred/right-aligned, at least 28 characters) use Times New Roman, 12.5–14.5 pt, 1.5 line spacing (or equivalent) and 1 cm first-line indent (±0.12 cm). One merged comment per paragraph (at most 70 comments per run); re-running removes previous Gọt Chữ comments first.
+- **Remove check comments** deletes only comments starting with `Gọt Chữ:`; other people's comments stay.
+- **Limits:** no spell checking and no complete Decree 30 structure check (number/symbol, subject, recipients, seal, signature), no Viettel/Party rule sets; it is a quick Decree 30 review helper.
+
+### 20.3. Layout, page setup, page numbers, divider lines
+
+- **Page setup:** sets A4 and margins 2/2/3/1.6 cm (header/footer distance 1 cm) for every section, keeping each section's existing portrait/landscape orientation.
+- **Clean up layout → National title – motto – issuing agency:** matches accent-insensitively (national title, “Độc lập/Tự do/Hạnh phúc”, `Số:`, date line with ngày/tháng/năm; agency = up to 2 paragraphs before `Số:`), then converts the block into a borderless two-column table (left: agency + number; right: title, motto, date; Times New Roman 13, centred; agency/national title/motto bold). Only runs when the four required lines exist; blocks over 12 paragraphs or 6000 characters are reported as not recognized. **Kính gửi** is not converted.
+- **Clean up layout → Recipients – signer:** detects `Nơi nhận:` with bullet lines (`-`, `+`, `•`, `*`, en/em dash) and the adjacent signature block before or after it (with `TM.`/`KT.`/`T/M`/“thay mặt” or all-caps lines; up to 8 lines, no long body line); converts them into a two-column table (left: recipients; right: signature centred). Without signature markers it reports “not recognized” and edits nothing.
+- **Fix line breaks and spaces:** main story only (table paragraphs skipped); splits manual line breaks `U+000B` into paragraphs, trims leading/trailing spaces/tabs/NBSP, sets “Page break before” on paragraphs starting with “Phụ lục” (except at the top); asks for confirmation first.
+- **Divider lines:** uses a **bottom paragraph border** (not a floating shape) on the motto paragraph, the paragraph before `Số:` (agency), the subject line (“Về việc…”, “v/v” or the line after an all-caps document type title) and the first “Phụ lục” paragraph; idempotent.
+- **Insert page numbers:** removes existing PAGE fields from all header/footer types of every section, then inserts a PAGE field in the **primary footer** (centred, Times New Roman 13). Section 1 and sections starting with “Phụ lục”/“Phu luc” enable “Different first page” (hidden on first page); appendix sections restart numbering at 1. Other footer content is not deleted.
+- **Insert landscape/portrait page:** reads the current orientation + 4 margins, inserts two Next Page section breaks, changes the middle section orientation, restores the original 4 margins on both the middle and following section (Word swaps margins on orientation change), moves the cursor to the start of the middle section. If the cursor is already on a page with that orientation it does nothing and says so.
+- **Remove blank page:** only applies when the last paragraph is empty, outside a table, preceded by a table, on the last page, and the preceding content is on an earlier page; tries 1 pt font, Exactly 1 pt line spacing, zero before/after spacing; if the page count drops by exactly 1 it keeps the change, otherwise it restores the old values and reports failure.
+
+### 20.4. Text & marks, character spacing, view, QR
+
+- **Font size 13/14/15:** sets the size of every non-empty paragraph except Heading 1–9 styles (tables included) and updates the Normal style; the font family is unchanged.
+- **Tone marks:** uses the core `normalizeTonePlacement` (only oa/oe/uy syllables with a tone mark; respects q- words); always skips paragraphs containing the national title “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM”. Applies to the main story (not tables), diffing characters to keep other formatting.
+- **i/y:** fixed list of 20 pairs (hi/hy, hí/hý, hỉ/hỷ, kí/ký, kì/kỳ, kỉ/kỷ, kĩ/kỹ, kị/kỵ, lí/lý, lì/lỳ, lỉ/lỷ, lĩ/lỹ, lị/lỵ, li/ly, mĩ/mỹ, tỉ/tỷ, tí/tý, tì/tỳ, tị/tỵ, sĩ/sỹ), case-insensitive, capitalisation preserved; words outside the list are untouched (“quý”, “thủy” are tone-placement cases, not i/y).
+- **Decimal comma:** `1,234` / `1,234,567.89` / `0.5` (1–2 decimal digits) become `1.234` / `1.234.567,89` / `0,5`; numbers with two or more dots (dates, versions) are skipped, `1.234` stays (Vietnamese grouping), `1,234` without proper 3-digit groups stays.
+- **To Unicode:** only paragraphs whose font name contains `VnTime`, `VnArial`, `VnHelv`, `VnCentury`, `VnTahoma`, `VnVerdana`, `VnCourier`, starts with `.Vn`, or contains `VNI`; TCVN3/VNI-Windows tables come from VietUnicode/vietnameseConverter (`legacy_tables.inc`); TCVN3 fonts ending with `H` map to capitals; the paragraph font becomes Times New Roman. VPS/VIQR/VISCII are not handled; no guessing when the font name is not a legacy one.
+- **Character spacing:** condense/expand require a selection (otherwise asks you to select text), step 0.1 pt, clamped to [–1.5; 3] pt; mixed `wdUndefined` is treated as 0 pt.
+- **Fit paragraphs:** for each selected non-empty paragraph, if the last line has only 1–2 words (checked over the last 80 characters using vertical positions), condense character spacing 0.1 pt at a time down to –1.5 pt until the line count decreases; restore the original spacing if it cannot fit. Paragraphs with mixed character spacing are skipped.
+- **Clean Excel paste:** only the table containing the cursor/selection; replaces NBSP/tab/soft line breaks with spaces, drops U+200B/U+200C/U+200D/U+FEFF/U+2060/U+00AD, collapses repeated spaces and trims cell text.
+- **View:** toggles `ShowTextBoundaries`, `ShowCropMarks`, `ShowAll` on the active window (same as Word Options); never edits the document.
+- **Insert QR code:** uses `qrcodegen` (Nayuki, MIT) to create a medium-ECC QR from UTF-8 content (≤ 800 bytes), renders a PNG with a 4-module white margin and inserts a 3.5 × 3.5 cm inline image at the cursor (selection collapsed to its end first); the temporary PNG is deleted afterwards. Logos / embedded images inside the QR are not supported.
+

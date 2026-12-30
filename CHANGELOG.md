@@ -2,6 +2,27 @@
 
 Mọi thay đổi chính của Gọt Chữ (tóm tắt, gạch đầu dòng). Định dạng dựa trên [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [3.3.0] — 2026-12-30
+
+### Thêm mới
+- **Ribbon chia nhóm theo việc:** tab Gọt Chữ gọn còn 4 nhóm **Gọt văn bản**, **Kiểm tra**, **Bố cục và trang**, **Tiện ích** (cùng menu **Thông tin**); tích **Hiện đủ công cụ** để hiện thêm **Bảng và ảnh**, **Chữ và dấu**, **Giãn chữ**, **Hiển thị**, **Chèn mã QR**.
+- **Kiểm tra thể thức:** rà soát khổ giấy/lề NĐ 30, Quốc hiệu/Tiêu ngữ, phông, cỡ chữ, giãn dòng, thụt đầu dòng và thêm chú thích kèm cách sửa (không tự sửa); **Xóa chú thích kiểm tra**.
+- **Bố cục và trang:** **Định dạng trang giấy**; **Chuẩn hóa bố cục** (Quốc hiệu – Tiêu ngữ – Cơ quan ban hành, Nơi nhận – Người ký thành bảng 2 cột; sửa xuống dòng và khoảng trắng); **Chèn đường kẻ**; **Chèn số trang**; **Chèn trang ngang/dọc**; **Xóa trang thừa**.
+- **Chữ và dấu:** **Cỡ chữ 13/14/15**; **Bỏ dấu** kiểu oà, uý / òa, úy; **i/y** kiểu i / y; **Dấu phẩy thập phân**; **Chuyển Unicode** (.VnTime/VNI → Times New Roman).
+- **Giãn chữ & hiển thị:** co/giãn/normal khoảng cách ký tự; **Co vừa đoạn**; bật/tắt **Ranh giới văn bản**, **Dấu góc**, **Ký hiệu soạn thảo**.
+- **Bảng và ảnh & tiện ích:** tách thao tác Trình bày thành nút riêng; thêm **Xóa ký tự thừa (Excel)** và **Chèn mã QR** (ảnh 3,5 cm).
+
+### Thay đổi
+- Bỏ mục **Ngôn ngữ giao diện** khỏi **Tùy chọn** (đổi tại **Thông tin → Tiếng Việt / English**); ô thông tin bên trái cao hơn.
+- Cập nhật tài liệu song ngữ (Hướng dẫn, Quy tắc), README, ảnh giao diện (thêm ảnh chế độ đủ công cụ và menu Thông tin) và 4 PDF offline.
+- Dùng thư viện mã nguồn mở `qrcodegen` (Project Nayuki, MIT) cho mã QR.
+
+### Sửa lỗi
+- Menu **Thông tin → Quy tắc & giới hạn** hiển thị đúng dấu `&`, không bị gạch chân.
+
+### Kiểm thử
+- Lõi 62/62; automation Word `test-feature13.ps1` **33/33** (ribbon/Info/Options, định dạng trang giấy, kiểm tra thể thức, chuẩn hóa bố cục, đường kẻ, số trang, trang ngang, cỡ chữ, bỏ dấu, i/y, dấu phẩy thập phân, Unicode, giãn chữ, co vừa đoạn, Excel, tô vàng, QR, hiển thị, Hiện đủ công cụ); bộ cài `test-setup33.ps1` **57/57**.
+
 ## [3.2.0] — 2026-12-30
 
 ### Thêm mới

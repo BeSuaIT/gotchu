@@ -27,7 +27,6 @@ struct OptionsDialogData
     bool initialApplyLayout = true;
     bool initialFixHeadersFooters = false; // tùy chọn sửa ký tự trong header/footer có sẵn
     bool initialAddPageNumber = false;     // tùy chọn chèn thêm số trang khi đầu/chân trang đã có nội dung
-    std::wstring initialLanguage = L"vi";  // ngôn ngữ giao diện hiện tại (vi/en)
     RuleOptions initialRules;        // quy tắc tùy chọn V06–V10 (mặc định tắt)
     std::wstring initialProtectedText;
     CustomLayout initialCustomLayout; // thể thức riêng hiện tại (điền sẵn tab Thể thức riêng)
@@ -46,7 +45,6 @@ struct OptionsDialogData
     bool skipBookmark = true;
     bool fixHeadersFooters = false;  // tùy chọn sửa ký tự trong header/footer có sẵn (không đổi bố cục)
     bool addPageNumberWhenHeaderNotEmpty = false; // tùy chọn chèn thêm số trang khi đầu/chân trang đã có nội dung
-    std::wstring selectedLanguage = L"vi";        // ngôn ngữ giao diện người dùng chọn (áp dụng sau khi mở lại Word)
     RuleOptions rules;               // quy tắc tùy chọn V06–V10 đang chọn trong hộp thoại
     CustomLayout customLayout;       // thể thức riêng đang chọn trong hộp thoại
     std::wstring protectedText;

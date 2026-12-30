@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng Gọt Chữ 3.1.0
+# Hướng dẫn sử dụng Gọt Chữ 3.3.0
 
 Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, không cần .NET hay Visual C++ Runtime), dùng để chuẩn hóa ký tự, dấu câu và thể thức văn bản tiếng Việt theo **Quy định chung**, **Nghị định 30/2020/NĐ-CP**, **APA 7** hoặc **thể thức riêng** của cơ quan/trường học. Tài liệu này là bản PDF nhúng sẵn trong add-in (mở từ nút **Hướng dẫn sử dụng** trên tab **Gọt Chữ**), không cần kết nối mạng và không thể sửa trực tiếp như tệp Word.
 
@@ -11,7 +11,7 @@ Gọt Chữ là **COM Add-in native cho Microsoft Word** (C++ / Win32 COM, khôn
 | Hệ điều hành | Windows 7 SP1 trở lên (32-bit hoặc 64-bit); khuyến nghị Windows 10/11. |
 | Microsoft Word | Word desktop 2007, 2010, 2013, 2016, 2019, 2021 hoặc Microsoft 365 — cả 32-bit và 64-bit. Không hỗ trợ Word trên web hay Word cho Mac. |
 | Thư viện phụ thuộc | Không cần .NET Framework, không cần Visual C++ Runtime, không cần quyền Administrator. |
-| Tệp | Bộ cài `Gotchu-Setup-3.1.0.exe` hoặc gói zip `Gotchu-3.1.0-win.zip`. |
+| Tệp | Bộ cài `Gotchu-Setup-3.3.0.exe` hoặc gói zip `Gotchu-3.3.0-win.zip`. |
 
 Mọi thao tác ghi của bộ cài và add-in đều nằm trong `HKCU` và `%LOCALAPPDATA%\Gotchu` của người dùng hiện tại.
 
@@ -19,7 +19,7 @@ Mọi thao tác ghi của bộ cài và add-in đều nằm trong `HKCU` và `%L
 
 ### 2.1. Cài đặt bằng giao diện
 
-1. Chạy `Gotchu-Setup-3.1.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký code-signing), chọn **More info → Run anyway** sau khi đã đối chiếu SHA-256 với tệp `.sha256`.
+1. Chạy `Gotchu-Setup-3.3.0.exe`. Nếu Windows SmartScreen cảnh báo (bộ cài chưa ký code-signing), chọn **More info → Run anyway** sau khi đã đối chiếu SHA-256 với tệp `.sha256`.
 2. Chọn ngôn ngữ giao diện ở góc trên bên phải (**Tiếng Việt** / **English**). Ngôn ngữ này áp dụng cho cả bộ cài và giao diện Gọt Chữ trong Word.
 3. Đóng hẳn Microsoft Word nếu đang mở, rồi bấm **Cài đặt**. Bộ cài sao chép cả `Gotchu.AddIn.x64.dll` và `Gotchu.AddIn.x86.dll`, đăng ký COM cho cả hai view registry 32-bit/64-bit.
 4. Sau khi cài xong, bấm nút **Mở Word** ngay trên bộ cài để mở Microsoft Word luôn (nút chỉ sáng khi Gọt Chữ đã được cài). Toàn bộ công cụ của Gọt Chữ nằm trên **một tab ribbon duy nhất tên “Gọt Chữ”** (không còn nhóm nút trên tab Home).
@@ -36,10 +36,10 @@ Dùng cho phòng máy hoặc triển khai tự động; **vẫn ghi HKCU, không
 
 ```powershell
 # Cài đặt im lặng, giao diện tiếng Việt (hoặc /lang=en)
-Start-Process -FilePath .\Gotchu-Setup-3.1.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/silent','/lang=vi' -Wait -PassThru
 
 # Gỡ cài đặt im lặng
-Start-Process -FilePath .\Gotchu-Setup-3.1.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
+Start-Process -FilePath .\Gotchu-Setup-3.3.0.exe -ArgumentList '/uninstall','/silent' -Wait -PassThru
 ```
 
 | Tham số | Ý nghĩa |
@@ -52,7 +52,7 @@ Start-Process -FilePath .\Gotchu-Setup-3.1.0.exe -ArgumentList '/uninstall','/si
 
 ### 2.3. Cài đặt dự phòng bằng PowerShell
 
-Giải nén `Gotchu-3.1.0-win.zip`, mở PowerShell tại thư mục vừa giải nén:
+Giải nén `Gotchu-3.3.0-win.zip`, mở PowerShell tại thư mục vừa giải nén:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1 -Language vi
@@ -66,29 +66,35 @@ Mở lại bộ cài và bấm **Gỡ cài đặt**, hoặc dùng lệnh `/unins
 
 ## 3. Làm quen với tab “Gọt Chữ”
 
-Tab **Gọt Chữ** gồm 5 nhóm:
+Tab **Gọt Chữ** được chia thành các **nhóm nhỏ theo công việc** (theo phong cách của add-in Chuẩn hóa thể thức): việc chính là nút lớn, các lựa chọn cùng loại xếp dọc bên cạnh; mặc định ở chế độ **Cơ bản** gọn gàng, còn công cụ nâng cao hiện khi tích **Hiện đủ công cụ** (trong nhóm **Kiểm tra**).
 
-| Nhóm | Nút | Công dụng |
+| Nhóm (Cơ bản) | Nút | Công dụng |
 | --- | --- | --- |
-| **Gọt nhanh** | **Gọt nhanh** | Tự nhận diện chuẩn (hoặc dùng chuẩn đã ghi nhớ của tài liệu), sửa ký tự/dấu câu và áp thể thức phù hợp cho toàn bộ tài liệu hoặc vùng chọn. |
-| | **Chỉ vùng chọn** | Bật/tắt phạm vi vùng bôi đen. |
-| | **Theo dõi thay đổi** | Bật/tắt ghi thay đổi thành revision (Track Changes) của Word. Trạng thái Track Changes của Word được khôi phục sau khi Gọt. |
-| | **Tùy chọn & Xem trước…** | Chọn chuẩn, phạm vi, quy tắc, thể thức riêng, xem trước, quản lý preset, đổi ngôn ngữ, xuất/nhập thiết lập. |
-| | **Gọt hàng loạt…** | Xử lý nhiều tệp `.docx` hoặc cả thư mục. |
-| **Preset** | **Áp dụng preset** | Chọn nhanh thiết lập mặc định hoặc preset đã lưu để Gọt ngay. |
-| **Gọt theo chuẩn** | **Quy định chung** | Chỉ sửa ký tự & dấu câu (V01–V05), không đổi trang/lề/phông. |
-| | **Hành chính (NĐ 30)** | Sửa ký tự/dấu câu và áp thể thức Nghị định 30/2020/NĐ-CP. |
-| | **APA 7** | Sửa ký tự/dấu câu và áp thể thức APA 7. |
+| **Gọt văn bản** | **Gọt nhanh** (nút lớn) | Tự nhận diện chuẩn (hoặc dùng chuẩn đã ghi nhớ của tài liệu), sửa ký tự/dấu câu và áp thể thức phù hợp cho toàn bộ tài liệu hoặc vùng chọn. |
+| | **Quy định chung** · **Hành chính NĐ 30** · **APA 7** (nút lớn) | Áp đúng một chuẩn: chỉ ký tự/dấu câu (Quy định chung) hoặc kèm thể thức Nghị định 30 / APA 7. |
 | | **Trợ lý APA 7…** | Tạo trang bìa, gợi ý và gán Heading 1–5, kiểm tra danh mục tài liệu tham khảo (chỉ báo cáo). |
-| **Tiện ích** | **Đọc số tiền** | Đọc số tiền thành chữ tiếng Việt và chèn ngay sau số đang chọn (tùy chọn tư/lẻ/ngàn). |
-| | **Trình bày** | Menu 7 thao tác: căn giữa bảng/ảnh, lặp dòng tiêu đề bảng, căn giữa/căn trên ô, giữ cùng đoạn sau, tô vàng chỗ trống (...). |
+| | **Áp dụng preset** | Chọn nhanh thiết lập mặc định hoặc preset đã lưu để Gọt ngay. |
+| | **Tùy chọn…** | Mở hộp thoại **Tùy chọn & Xem trước**: chọn chuẩn, phạm vi, quy tắc, thể thức riêng, xem trước, quản lý preset, xuất/nhập thiết lập. |
+| | **Gọt hàng loạt…** | Xử lý nhiều tệp `.docx` hoặc cả thư mục. |
+| | **Chỉ vùng chọn** · **Theo dõi thay đổi** | Bật/tắt phạm vi vùng bôi đen và ghi thay đổi thành revision (Track Changes) của Word. |
+| **Kiểm tra** | **Kiểm tra thể thức** (nút lớn) | Rà soát khổ giấy, lề, Quốc hiệu/Tiêu ngữ, phông, cỡ chữ, giãn dòng, thụt đầu dòng theo NĐ 30 và thêm chú thích kèm cách sửa — **không tự sửa văn bản**. |
+| | **Xóa chú thích kiểm tra** | Xóa mọi chú thích do Gọt Chữ tạo; chú thích của người khác giữ nguyên. |
+| | **Hiện đủ công cụ** (checkbox) | Hiện thêm các nhóm nâng cao **Bảng và ảnh**, **Chữ và dấu**, **Giãn chữ**, **Hiển thị** và nút **Chèn mã QR**. |
+| **Bố cục và trang** | **Định dạng trang giấy** (nút lớn) | Đặt A4 và lề chuẩn NĐ 30 (trên/dưới 2 cm, trái 3 cm, phải 1,6 cm) cho mọi section, giữ chiều ngang/dọc. |
+| | **Chuẩn hóa bố cục** (menu) | **Quốc hiệu – Tiêu ngữ – Cơ quan ban hành**; **Nơi nhận – Người ký**; **Cả hai mục trên**; **Sửa xuống dòng và khoảng trắng**. |
+| | **Chèn đường kẻ** (menu) | Chèn đường kẻ dưới Tiêu ngữ, Cơ quan ban hành, Trích yếu, Phụ lục hoặc **Chèn tất cả**. |
+| | **Chèn số trang** (nút lớn) | Chèn số trang vào chân trang (canh giữa), ẩn trang đầu; mỗi Phụ lục đánh số lại từ 1. |
+| | **Chèn trang ngang** · **Chèn trang dọc** · **Xóa trang thừa** | Chèn một trang đổi hướng tại con trỏ; xóa trang trống thừa ở cuối tài liệu. |
+| **Tiện ích** | **Đọc số tiền** (nút lớn) | Đọc số tiền thành chữ tiếng Việt và chèn ngay sau số đang chọn (tùy chọn tư/lẻ/ngàn). |
 | **Thông tin** | **Thông tin** (menu) | **Quy tắc & giới hạn**, **Hướng dẫn sử dụng** (theo ngôn ngữ đang dùng), đổi ngôn ngữ **Tiếng Việt / English**, **Kiểm tra cập nhật…**, **Báo lỗi / đề xuất…** và **Thông tin Add-in**. |
 
-![Tab Gọt Chữ trên ribbon Word — 5 nhóm: Gọt nhanh, Preset, Gọt theo chuẩn, Tiện ích, Thông tin](screenshots/ribbon-tab.png){width=100%}
+![Tab Gọt Chữ trên ribbon Word — 4 nhóm gọn theo việc: Gọt văn bản, Kiểm tra, Bố cục và trang, Tiện ích, cùng menu Thông tin](screenshots/ribbon-tab.png){width=100%}
+
+Các nhóm nâng cao (bật **Hiện đủ công cụ** — xem mục 19): **Bảng và ảnh** (căn giữa bảng/ảnh, lặp dòng tiêu đề, căn giữa/căn trên ô, xóa ký tự thừa khi dán từ Excel, giữ cùng đoạn sau, tô vàng chỗ trống), **Chữ và dấu** (cỡ chữ 13/14/15, bỏ dấu oà/uý – òa/úy, i/y, dấu phẩy thập phân, chuyển Unicode), **Giãn chữ** (co/giãn/normal, co vừa đoạn), **Hiển thị** (ranh giới văn bản, dấu góc, ký hiệu soạn thảo).
 
 ### 3.1. Menu Thông tin
 
-Nhóm **Thông tin** chỉ còn một nút menu **Thông tin** gồm:
+Nhóm **Thông tin** có một nút menu **Thông tin** gồm:
 
 | Mục | Tác dụng |
 | --- | --- |
@@ -99,11 +105,13 @@ Nhóm **Thông tin** chỉ còn một nút menu **Thông tin** gồm:
 | **Báo lỗi / đề xuất…** | Mở biểu mẫu báo lỗi/đề xuất rồi chuyển tới GitHub Issues. |
 | **Thông tin Add-in** | Xem phiên bản add-in, phiên bản Word, hệ điều hành, ngôn ngữ, đường dẫn và giấy phép; có nút **Sao chép thông tin** và **Trang dự án**. |
 
+![Menu Thông tin trên tab Gọt Chữ — Quy tắc & giới hạn hiển thị đúng dấu &, có dấu ✓ ở ngôn ngữ đang dùng](screenshots/info-menu.png){width=62%}
+
 ![Hộp thoại Thông tin Add-in: phiên bản, môi trường Word/Windows, đường dẫn cài đặt và giấy phép](screenshots/about.png){width=52%}
 
 ### 3.2. Đổi ngôn ngữ giao diện
 
-Chọn **Thông tin → English** (hoặc **Tiếng Việt**). Gọt Chữ ghi ngôn ngữ vào registry và nhắc bạn lưu tài liệu, đóng hẳn Word rồi mở lại — sau khi mở lại, giao diện, ribbon, tài liệu PDF offline và thông báo đều theo ngôn ngữ mới. (Cũng có thể đổi trong **Tùy chọn & Xem trước → Ngôn ngữ giao diện**.)
+Chọn **Thông tin → English** (hoặc **Tiếng Việt**). Gọt Chữ ghi ngôn ngữ vào registry và nhắc bạn lưu tài liệu, đóng hẳn Word rồi mở lại — sau khi mở lại, giao diện, ribbon, tài liệu PDF offline và thông báo đều theo ngôn ngữ mới. (Từ bản 3.3.0, mục chọn ngôn ngữ trong hộp thoại **Tùy chọn** đã được bỏ; mọi thay đổi ngôn ngữ thực hiện tại menu **Thông tin**.)
 
 ## 4. Gọt nhanh và ba chuẩn có sẵn
 
@@ -143,9 +151,8 @@ Hộp thoại gồm cột thiết lập bên trái, khu xem trước bên phải
 - **Bỏ qua:** Đoạn tô nền vàng; đoạn có bookmark `gotchu_skip`.
 - **Sửa chữ trong đầu/chân trang có sẵn:** chỉ sửa ký tự/dấu câu trong header/footer đã có nội dung, không đổi bố cục (mặc định tắt).
 - **Chèn thêm số trang (giữ nội dung cũ):** khi đầu/chân trang đã có nội dung, thay vì bỏ qua số trang, Gọt Chữ **chèn thêm** trường số trang vào vùng đích và **giữ nguyên nội dung cũ** (xem mục 8).
-- **Ngôn ngữ giao diện:** chọn Tiếng Việt / English. Lựa chọn được ghi ngay vào registry `Language` và **áp dụng sau khi đóng hẳn Word rồi mở lại**.
 - **Xem trước:** bấm **Xem trước** để xem chuẩn sẽ áp dụng, số thay đổi ký tự/dấu câu, các khối thể thức dự kiến và văn bản sau khi Gọt.
-- **Áp dụng:** sửa tài liệu thật. **Đóng** chỉ lưu các thiết lập đã đóng hộp thoại (từ điển bảo vệ, preset/mặc định nếu đã lưu, ngôn ngữ) mà chưa sửa tài liệu.
+- **Áp dụng:** sửa tài liệu thật. **Đóng** chỉ lưu các thiết lập đã đóng hộp thoại (từ điển bảo vệ, preset/mặc định nếu đã lưu) mà chưa sửa tài liệu. (Đổi ngôn ngữ tại **Thông tin → Tiếng Việt / English**.)
 
 ### 5.2. Các tab xem trước
 
@@ -297,6 +304,9 @@ Nút **Báo lỗi / đề xuất…** mở biểu mẫu dành cho cả người 
 | Bộ cài hiện nút **Cập nhật Add-in** | Bộ cài đang chạy là mới nhất nhưng Add-in đã cài trong Word cũ hơn — bấm **Cập nhật Add-in** (tương đương Cài đặt lại) để cài bản đi kèm. |
 | Tự động cập nhật đã tải nhưng Word vẫn dùng bản cũ | Lưu tất cả tài liệu, đóng hẳn Word rồi mở lại — DLL mới được nạp ở lần mở kế tiếp và Gọt Chữ sẽ báo cập nhật thành công. |
 | Nút **Quy tắc & giới hạn** / **Hướng dẫn sử dụng** không mở được | Máy chưa có trình xem PDF mặc định. Cài Edge/Adobe Reader hoặc mở trực tiếp tệp trong `%LOCALAPPDATA%\Gotchu\docs`. |
+| Không thấy nhóm **Bảng và ảnh**, **Chữ và dấu**, **Giãn chữ**, **Hiển thị** hay nút **Chèn mã QR** | Đang ở chế độ Cơ bản — tích **Hiện đủ công cụ** trong nhóm **Kiểm tra**; thiết lập được ghi nhớ cho lần mở Word sau (`FullTools`). |
+| **Chuẩn hóa bố cục** báo “không nhận diện được khối” | Khối Quốc hiệu/Kính gửi/Nơi nhận cần có dòng chữ tương ứng (ví dụ “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM”, “Độc lập - Tự do - Hạnh phúc”, “Số: …”, dòng ngày tháng, “Nơi nhận:” và chữ ký “TM./KT.”). Gọt Chữ không đoán bừa để tránh làm hỏng bố cục. |
+| **Kiểm tra thể thức** báo nhiều chú thích | Đó là các gợi ý sửa (giãn dòng 1,5; thụt đầu dòng 1 cm; cỡ 13–14; phông Times New Roman; lề/khổ A4; Quốc hiệu/Tiêu ngữ). Bấm **Xóa chú thích kiểm tra** để dọn, hoặc **Gọt theo chuẩn Hành chính NĐ 30** để sửa tự động rồi kiểm tra lại. |
 | Đổi ngôn ngữ nhưng giao diện chưa đổi ngay | Đóng hẳn Word rồi mở lại; ngôn ngữ được áp dụng khi Word khởi động. |
 | Tự động kiểm tra cập nhật không báo gì | Có thể đang dùng bản mới nhất, mất mạng, hoặc đã kiểm tra trong 24 giờ qua (hoặc đã tắt tự động). Dùng **Thông tin → Kiểm tra cập nhật…** để kiểm tra thủ công. |
 | Gọt nhanh dùng sai chuẩn so với lần trước | Tài liệu đang ghi nhớ chuẩn cũ. Mở **Tùy chọn & Xem trước**, chọn **Tự động nhận diện (khuyên dùng)** rồi **Áp dụng** để nhận diện và ghi nhớ lại. |
@@ -313,7 +323,7 @@ Nút **Báo lỗi / đề xuất…** mở biểu mẫu dành cho cả người 
 | `%LOCALAPPDATA%\Gotchu\protected-terms.txt` | Từ điển bảo vệ. |
 | `%LOCALAPPDATA%\Gotchu\docs\quy-tac.pdf`, `quy-tac-en.pdf`, `huong-dan-su-dung.pdf`, `huong-dan-su-dung-en.pdf` | Bản PDF offline (Việt/Anh) được trích từ tài nguyên nhúng khi mở. |
 | `%LOCALAPPDATA%\Gotchu\updates\` | Thư mục tạm chứa bộ cài mới tải về khi Add-in tự cập nhật (tự dọn sau khi dùng). |
-| `HKCU\Software\BeSuaIT\Gotchu` | `Language`, `TrackChanges`, `InstalledVersion`, `AutoUpdateCheck`, `LastUpdateCheck`, `PendingUpdateNotice`, `PendingUpdateNotes`, `SkipYellowHighlight`, `SkipBookmark`. |
+| `HKCU\Software\BeSuaIT\Gotchu` | `Language`, `TrackChanges`, `FullTools`, `InstalledVersion`, `AutoUpdateCheck`, `LastUpdateCheck`, `PendingUpdateNotice`, `PendingUpdateNotes`, `SkipYellowHighlight`, `SkipBookmark`. |
 | `HKCU\Software\Microsoft\Office\Word\Addins\Gotchu.WordAddIn` | Đăng ký COM Add-in (HKCU, cả hai view registry trên Windows 64-bit). |
 
 ## 17. Tiện ích bổ sung 3.1.0
@@ -337,11 +347,9 @@ Nút **Đọc số tiền** trong nhóm **Tiện ích** (tab **Gọt Chữ**):
 
 ![Hộp thoại Read amount (giao diện tiếng Anh)](screenshots/money-reader-en.png){width=58%}
 
-### 17.2. Nhóm “Trình bày”
+### 17.2. Nhóm “Trình bày” (từ 3.3.0 tách thành nhóm **Bảng và ảnh**)
 
-Menu **Trình bày** trong nhóm **Tiện ích** gồm:
-
-![Nhóm Tiện ích trên tab Gọt Chữ: Đọc số tiền và menu Trình bày](screenshots/ribbon-tools.png){width=36%}
+Từ bản 3.1.0, menu **Trình bày** gom các thao tác sau; **từ bản 3.3.0** chúng được tách thành các nút riêng trong nhóm **Bảng và ảnh** (bật **Hiện đủ công cụ** — xem mục 19) và bổ sung **Xóa ký tự thừa (Excel)**:
 
 | Mục | Tác dụng |
 | --- | --- |
@@ -368,7 +376,53 @@ Các thao tác đều dùng một bước hoàn tác của Word (khi Word hỗ t
 - **Cập nhật ở bộ cài:** bộ cài kiểm tra cả phiên bản bộ cài và phiên bản Add-in đang cài; nếu bộ cài cũ hơn bản mới nhất thì khóa Cài đặt/Gỡ cài đặt, bắt buộc bấm **Cập nhật bộ cài** (tải về cùng thư mục, xóa bản cũ, mở bản mới) kèm changelog; khi đã ở bộ cài mới nhất mới kiểm tra tiếp Add-in và gợi ý **Cập nhật Add-in**.
 - **Cập nhật trong Word:** tự động (tối đa 1 lần/24 giờ) tự tải và ghi đè DLL mới vào Word rồi nhắc lưu tài liệu, đóng hẳn Word và mở lại; lần mở kế tiếp báo cập nhật thành công. Kiểm tra thủ công hiện phiên bản mới + **Có gì mới**, bấm **Cập nhật ngay** cũng cài như tự động. Mọi thông báo cập nhật đều hiện changelog dạng gạch đầu dòng ngắn gọn.
 
-## 19. Liên kết
+## 19. Cập nhật 3.3.0 — ribbon chia nhóm theo việc & bổ sung công cụ từ “Chuẩn hóa thể thức”
+
+Bản 3.3.0 làm lại ribbon theo phong cách của add-in **Chuẩn hóa thể thức**: gọn theo nhóm việc, việc chính là nút lớn, lựa chọn cùng loại xếp dọc; công cụ ít dùng nằm trong nhóm nâng cao và bật bằng ô **Hiện đủ công cụ** (ghi nhớ tại `FullTools`).
+
+![Tab Gọt Chữ — chế độ Cơ bản gọn theo 4 nhóm việc](screenshots/ribbon-tab.png){width=100%}
+
+![Bật Hiện đủ công cụ — hiện thêm Bảng và ảnh, Chữ và dấu, Giãn chữ, Hiển thị và Chèn mã QR](screenshots/ribbon-full.png){width=100%}
+
+### 19.1. Nhóm Kiểm tra
+
+- **Kiểm tra thể thức (không tự sửa văn bản):** kiểm tra khổ giấy A4, lề NĐ 30 (trên/dưới 2–2,5 cm, trái 3–3,5 cm, phải 1,5–2 cm), Quốc hiệu “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM” và Tiêu ngữ “Độc lập - Tự do - Hạnh phúc” ở đầu văn bản, phông Times New Roman, cỡ chữ 13–14 pt, giãn dòng 1,5 và thụt đầu dòng 1 cm trên các đoạn thân bài (bỏ qua tiêu đề Heading, đoạn canh giữa/phải và đoạn quá ngắn). Mỗi lỗi được đánh dấu bằng **chú thích** bắt đầu bằng `Gọt Chữ:` kèm cách sửa; hộp thoại tóm tắt số đoạn đã kiểm tra và số chú thích theo từng nhóm.
+- **Xóa chú thích kiểm tra:** xóa mọi chú thích do Gọt Chữ tạo (chú thích của người khác giữ nguyên).
+- **Hiện đủ công cụ:** bật/tắt các nhóm nâng cao.
+
+### 19.2. Nhóm Bố cục và trang
+
+- **Định dạng trang giấy:** đặt A4, lề trên/dưới 2 cm, trái 3 cm, phải 1,6 cm, khoảng cách đầu/chân trang 1 cm cho mọi section; **giữ nguyên chiều ngang/dọc** của từng section.
+- **Chuẩn hóa bố cục → Quốc hiệu – Tiêu ngữ – Cơ quan ban hành:** nhận diện khối đầu văn bản (Quốc hiệu, Tiêu ngữ, dòng `Số: …`, dòng ngày tháng; tên cơ quan đứng trước `Số:`) rồi chuyển thành **bảng 2 cột không viền**: cột trái là cơ quan ban hành + `Số: …` (in đậm phần tên cơ quan), cột phải là Quốc hiệu (in đậm), Tiêu ngữ (in đậm), ngày tháng — canh giữa, Times New Roman 13. Nếu thiếu một trong các dòng bắt buộc, Gọt Chữ báo “không nhận diện được” và không sửa gì.
+- **Chuẩn hóa bố cục → Nơi nhận – Người ký:** nhận diện khối `Nơi nhận:` cùng các dòng gạch đầu dòng (`-`, `+`, `•`…) và khối chữ ký (`TM.`/`KT.`/dòng chữ hoa…) ở cuối văn bản (chữ ký có thể nằm trước hoặc sau khối Nơi nhận), chuyển thành **bảng 2 cột**: trái là Nơi nhận + danh sách, phải là chữ ký canh giữa (dòng chữ hoa in đậm), Times New Roman 12–13.
+- **Chuẩn hóa bố cục → Cả hai mục trên:** làm lần lượt hai khối trên.
+- **Chuẩn hóa bố cục → Sửa xuống dòng và khoảng trắng:** tách các dòng xuống dòng thủ công (Shift+Enter) thành đoạn riêng, cắt khoảng trắng thừa ở đầu/cuối đoạn và đặt ngắt trang trước mỗi tiêu đề **Phụ lục** (trừ đoạn đầu tài liệu); hiện số chỗ sẽ sửa và hỏi trước khi áp dụng.
+- **Chèn đường kẻ (menu):** dùng viền dưới đoạn dưới **Tiêu ngữ**, **Cơ quan ban hành** (đoạn trước `Số:`), **Trích yếu** (dòng “Về việc…”, “v/v” hoặc đoạn ngay sau tên loại văn bản) và **Phụ lục**; **Chèn tất cả** làm cả bốn. Gọt Chữ báo số thành phần đã chèn hoặc không tìm thấy thành phần phù hợp.
+- **Chèn số trang:** chèn trường số trang vào chân trang (canh giữa), ẩn ở trang đầu tiên; section bắt đầu bằng chữ “Phụ lục” được đánh số lại từ 1. Chạy lại nhiều lần không sinh trường trùng.
+- **Chèn trang ngang / Chèn trang dọc:** chèn một trang đổi hướng tại vị trí con trỏ bằng hai ngắt section, giữ nguyên lề và chiều giấy của phần văn bản phía sau; nếu con trỏ đang ở trang cùng hướng thì báo và không làm gì.
+- **Xóa trang thừa:** xử lý trang trống thừa ở cuối tài liệu (thường do bảng sát mép dưới trang cuối). Nếu thử thu nhỏ định dạng đoạn cuối mà không bớt được trang, Gọt Chữ khôi phục định dạng cũ và báo để bạn kiểm tra thủ công.
+
+### 19.3. Nhóm nâng cao (bật Hiện đủ công cụ)
+
+- **Bảng và ảnh:** **Căn giữa bảng**; **Căn giữa ảnh**; **Lặp dòng tiêu đề bảng**; **Căn giữa ô**; **Căn trên ô**; **Xóa ký tự thừa (Excel)** (xóa khoảng trắng không ngắt dòng, ký tự vô hình và khoảng trắng thừa trong các ô của bảng đang chọn); **Giữ cùng đoạn sau**; **Tô vàng chỗ trống (...)**.
+- **Chữ và dấu:**
+  - **Cỡ chữ 13 / 14 / 15:** đổi cỡ chữ toàn văn bản (giữ nguyên các đoạn dùng style Heading); cập nhật luôn style Normal.
+  - **Bỏ dấu:** thống nhất vị trí dấu thanh cho vần oa/oe/uy toàn văn bản — **Kiểu oà, uý** (dấu trên âm chính: hòa, thúy, khỏe) hoặc **Kiểu òa, úy** (dấu trên nguyên âm đầu: hoà, thuỷ, khoẻ). Dòng Quốc hiệu “CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM” luôn được giữ nguyên.
+  - **i / y:** đổi cách viết giữa **Kiểu i** (hi vọng, kỉ niệm, kĩ thuật, lí luận, mĩ thuật, tỉ lệ, sĩ…) và **Kiểu y** (hy vọng, kỷ niệm, kỹ thuật, lý luận, mỹ thuật, tỷ lệ, sỹ…) theo từng từ, giữ nguyên hoa/thường.
+  - **Dấu phẩy thập phân:** chuyển cách viết số kiểu Mỹ/anh sang Việt Nam: `1,234,567.89` → `1.234.567,89`; `0.5` → `0,5`; bỏ qua ngày tháng (`05.01.2026`) và số có nhiều dấu chấm (`3.2.0`).
+  - **Chuyển Unicode:** chuyển các đoạn đang dùng font bảng mã cũ (.VnTime, .VnArial, VNI-Times, VNI-Helve…) sang Unicode và đặt phông **Times New Roman**; font TCVN3 có hậu tố H (VnTimeH…) được hiểu là chữ hoa.
+- **Giãn chữ:** **◀** co chữ vùng đang chọn –0,1 pt mỗi lần (tối đa –1,5 pt); **⬤** đưa khoảng cách ký tự về 0 pt (Normal); **▶** giãn +0,1 pt mỗi lần (tối đa 3 pt); **Co vừa đoạn:** với các đoạn đang chọn, nếu dòng cuối còn 1–2 từ lẻ thì co dần khoảng cách ký tự từng 0,1 pt cho đến khi dòng cuối không còn chữ lẻ; không co được trong giới hạn thì giữ nguyên đoạn và báo số đoạn đã co/không co được.
+- **Hiển thị:** bật/tắt **Ranh giới văn bản**, **Dấu góc**, **Ký hiệu soạn thảo** (đồng bộ với Word Options → Advanced/Display).
+- **Chèn mã QR** (nhóm **Tiện ích**, bật đủ công cụ): bấm **Chèn mã QR**, nhập URL/văn bản (tự điền sẵn nội dung đang chọn nếu có), bấm **Chèn mã QR** — Gọt Chữ tạo ảnh QR 3,5 cm và chèn thành ảnh nội tuyến tại con trỏ (hoặc ngay sau vùng chọn). Nội dung quá dài (khoảng trên 600 ký tự) sẽ báo lỗi.
+
+### 19.4. Thay đổi khác
+
+- Bỏ mục **Ngôn ngữ giao diện** khỏi hộp thoại **Tùy chọn** (đổi tại **Thông tin → Tiếng Việt / English**); ô mô tả bên trái cao hơn cho dễ đọc.
+- Menu **Thông tin → Quy tắc & giới hạn** hiển thị đúng dấu `&` (không còn bị gạch chân như ký tự phím tắt).
+- Tài liệu **Hướng dẫn sử dụng** và **Quy tắc & giới hạn** (Việt + Anh), README, ảnh giao diện, PDF offline và bộ cài đều được cập nhật theo giao diện mới.
+- Mã QR dùng thư viện mã nguồn mở `qrcodegen` của Project Nayuki (MIT); xem `NOTICE.md` và phần đầu các tệp `third_party/qrcodegen/qrcodegen.*`.
+
+## 20. Liên kết
 
 - Dự án & phát hành: <https://github.com/BeSuaIT/gotchu>
 - Releases: <https://github.com/BeSuaIT/gotchu/releases>
@@ -376,6 +430,6 @@ Các thao tác đều dùng một bước hoàn tác của Word (khi Word hỗ t
 - Hướng dẫn này: `docs/HUONG-DAN-SU-DUNG.md` (và PDF nhúng **Hướng dẫn sử dụng**)
 - Cài đặt & xử lý sự cố chi tiết: `docs/CAI-DAT.md`
 - Kiến trúc & kiểm thử: `docs/KIEN-TRUC.md`
-- Báo lỗi/đề xuất: nút **Báo lỗi / đề xuất…** hoặc <https://github.com/BeSuaIT/gotchu/issues>
+- Báo lỗi/đề xuất: nút **Thông tin → Báo lỗi / đề xuất…** hoặc <https://github.com/BeSuaIT/gotchu/issues>
 
 Gọt Chữ © 2026 Bé Sữa (BeSuaIT). Phỏng theo viet-style © 2026 Sefxvn16. Cảm hứng nhóm Tiện ích: “Chuẩn hóa thể thức” — Nguyễn Ngọc Tiến (<https://ngoctien.id.vn/>). Phát hành theo giấy phép CC BY-NC 4.0 (phi thương mại).

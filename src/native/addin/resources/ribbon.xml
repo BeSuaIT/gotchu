@@ -3,50 +3,208 @@
   <ribbon>
     <tabs>
       <tab id="tabGotchu" label="Gọt Chữ" insertAfterMso="TabHome">
-        <group id="grpQuick" label="Gọt nhanh">
+        <!-- 1. Gọt văn bản: việc chính (nút lớn) + lựa chọn cùng loại (nút xếp dọc) -->
+        <group id="grpNormalize" label="Gọt văn bản">
           <button id="btnQuick" label="Gọt nhanh" size="large" imageMso="ReviewAcceptChange" onAction="OnAction"
                   screentip="Gọt nhanh (tự động nhận diện)"
-                  supertip="Tự nhận diện chuẩn rồi sửa ký tự, dấu câu và áp dụng thể thức phù hợp. Toàn bộ tài liệu hoặc vùng chọn tùy nút &quot;Chỉ vùng chọn&quot;. Nếu tài liệu đã ghi nhớ chuẩn, Gọt nhanh dùng chuẩn đã ghi nhớ."/>
-          <toggleButton id="btnToggleSelection" label="Chỉ vùng chọn" size="large" imageMso="SelectAll" getPressed="GetPressed" onAction="OnToggle"
-                        screentip="Chỉ áp dụng cho vùng chọn"
-                        supertip="Bật: các nút Gọt chỉ xử lý vùng đang bôi đen. Tắt: xử lý toàn bộ tài liệu."/>
-          <toggleButton id="btnToggleTrack" label="Theo dõi thay đổi" size="large" imageMso="ReviewTrackChanges" getPressed="GetPressed" onAction="OnToggle"
-                        screentip="Ghi thay đổi thành revision của Word (Track Changes)"
-                        supertip="Bật: mọi thay đổi của Gọt Chữ (ký tự và định dạng) được ghi thành revision để bạn duyệt Accept/Reject trong thẻ Review; trạng thái Track Changes của Word được khôi phục như cũ sau khi Gọt. Tắt (mặc định): sửa trực tiếp như bình thường."/>
-          <button id="btnOptions" label="Tùy chọn &amp; Xem trước…" size="large" imageMso="FileDocumentInspect" onAction="OnAction"
-                  screentip="Tùy chọn &amp; Xem trước"
-                  supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được; đổi ngôn ngữ, xuất/nhập thiết lập &amp; preset."/>
-          <button id="btnBatch" label="Gọt hàng loạt…" size="large" imageMso="Folder" onAction="OnAction"
-                  screentip="Gọt hàng loạt tệp .docx"
-                  supertip="Chọn nhiều tệp .docx hoặc cả thư mục, chọn chuẩn rồi Gọt và lưu bản sao (hậu tố -gotchu) hoặc ghi đè có xác nhận; xem báo cáo từng tệp."/>
-        </group>
-        <group id="grpPresets" label="Preset">
-          <dynamicMenu id="mnuPresets" label="Áp dụng preset" size="large" imageMso="StyleGalleryClassic" getContent="GetPresetMenu"
-                       screentip="Chuyển nhanh preset"
-                       supertip="Chọn thiết lập mặc định hoặc preset đã lưu (Văn bản cơ quan, Tiểu luận APA…) để Gọt ngay theo thiết lập đó; mục cuối mở Tùy chọn &amp; Xem trước để tạo, sửa hoặc xóa preset."/>
-        </group>
-        <group id="grpStandards" label="Gọt theo chuẩn">
+                  supertip="Tự nhận diện chuẩn rồi sửa ký tự, dấu câu và áp dụng thể thức phù hợp. Toàn bộ tài liệu hoặc vùng chọn tùy nút Chỉ vùng chọn. Nếu tài liệu đã ghi nhớ chuẩn, Gọt nhanh dùng chuẩn đã ghi nhớ."/>
           <button id="btnGeneral" label="Quy định chung" size="large" imageMso="ChangeCase" onAction="OnAction"
                   screentip="Quy định chung (V01–V05)"
-                  supertip="Chỉ sửa ký tự &amp; dấu câu theo Quy định chung: gạch dài, nháy cong, “&amp;” → “và”, bỏ phẩy trước “và”, trích lồng. Không đổi trang, lề, phông."/>
-          <button id="btnAdmin" label="Hành chính (NĐ 30)" size="large" imageMso="PageSizeGallery" onAction="OnAction"
+                  supertip="Chỉ sửa ký tự và dấu câu theo Quy định chung: gạch dài, nháy cong, “&amp;” → “và”, bỏ phẩy trước “và”, trích lồng. Không đổi trang, lề, phông."/>
+          <button id="btnAdmin" label="Hành chính NĐ 30" size="large" imageMso="PageSizeGallery" onAction="OnAction"
                   screentip="Hành chính &amp; hồ sơ dự án — Nghị định 30/2020/NĐ-CP"
                   supertip="Sửa ký tự, dấu câu và áp dụng thể thức Nghị định 30: A4, lề chuẩn, Times New Roman 14, giãn dòng 1,5, các khối Quốc hiệu / Tiêu ngữ / Số, ký hiệu / Nơi nhận…, số trang ẩn trang đầu."/>
           <button id="btnApa" label="APA 7" size="large" imageMso="ResearchPane" onAction="OnAction"
                   screentip="Học thuật — APA 7"
                   supertip="Nháy cong, khoảng số dùng en dash, giữ “&amp;” trong trích dẫn; A4, lề 2,54 cm, Times New Roman 12, giãn dòng đôi, thụt treo mục tài liệu tham khảo, số trang góc trên phải."/>
-          <button id="btnApaAssistant" label="Trợ lý APA 7…" size="large" imageMso="ReviewNextComment" onAction="OnAction"
-                  screentip="Trợ lý APA 7 (trang bìa, Heading 1–5, kiểm tra danh mục tham khảo)"
-                  supertip="Tạo trang bìa APA 7 từ biểu mẫu (tiêu đề, tác giả, đơn vị, môn học, giảng viên, ngày); gợi ý các dòng tiêu đề để gán Heading 1–5 theo APA; kiểm tra danh mục tham khảo (thứ tự ABC, đối chiếu trích dẫn trong bài ↔ danh mục — chỉ báo cáo, không tự sửa nội dung)."/>
+          <box id="boxNormalize1" boxStyle="vertical">
+            <button id="btnApaAssistant" label="Trợ lý APA 7…" size="normal" imageMso="ReviewNextComment" onAction="OnAction"
+                    screentip="Trợ lý APA 7 (trang bìa, Heading 1–5, kiểm tra danh mục tham khảo)"
+                    supertip="Tạo trang bìa APA 7 từ biểu mẫu; gợi ý các dòng tiêu đề để gán Heading 1–5; kiểm tra danh mục tham khảo (thứ tự ABC, đối chiếu trích dẫn — chỉ báo cáo, không tự sửa nội dung)."/>
+            <dynamicMenu id="mnuPresets" label="Áp dụng preset" size="normal" imageMso="StyleGalleryClassic" getContent="GetPresetMenu"
+                         screentip="Chuyển nhanh preset"
+                         supertip="Chọn thiết lập mặc định hoặc preset đã lưu (Văn bản cơ quan, Tiểu luận APA…) để Gọt ngay theo thiết lập đó; mục cuối mở Tùy chọn &amp; Xem trước để tạo, sửa hoặc xóa preset."/>
+            <button id="btnOptions" label="Tùy chọn…" size="normal" imageMso="FileDocumentInspect" onAction="OnAction"
+                    screentip="Tùy chọn &amp; Xem trước"
+                    supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được; xuất/nhập thiết lập &amp; preset."/>
+          </box>
+          <box id="boxNormalize2" boxStyle="vertical">
+            <button id="btnBatch" label="Gọt hàng loạt…" size="normal" imageMso="Folder" onAction="OnAction"
+                    screentip="Gọt hàng loạt tệp .docx"
+                    supertip="Chọn nhiều tệp .docx hoặc cả thư mục, chọn chuẩn rồi Gọt và lưu bản sao (hậu tố -gotchu) hoặc ghi đè có xác nhận; xem báo cáo từng tệp."/>
+            <toggleButton id="btnToggleSelection" label="Chỉ vùng chọn" size="normal" imageMso="SelectAll" getPressed="GetPressed" onAction="OnToggle"
+                          screentip="Chỉ áp dụng cho vùng chọn"
+                          supertip="Bật: các nút Gọt chỉ xử lý vùng đang bôi đen. Tắt: xử lý toàn bộ tài liệu."/>
+            <toggleButton id="btnToggleTrack" label="Theo dõi thay đổi" size="normal" imageMso="ReviewTrackChanges" getPressed="GetPressed" onAction="OnToggle"
+                          screentip="Ghi thay đổi thành revision của Word (Track Changes)"
+                          supertip="Bật: mọi thay đổi của Gọt Chữ (ký tự và định dạng) được ghi thành revision để bạn duyệt Accept/Reject trong thẻ Review; trạng thái Track Changes của Word được khôi phục như cũ sau khi Gọt. Tắt (mặc định): sửa trực tiếp như bình thường."/>
+          </box>
         </group>
+
+        <!-- 2. Kiểm tra thể thức (chú thích) + xóa chú thích + chế độ hiện đủ công cụ -->
+        <group id="grpCheck" label="Kiểm tra">
+          <button id="btnCheckFormat" label="Kiểm tra thể thức" size="large" imageMso="FileCompatibilityCheckerWord" onAction="OnAction"
+                  screentip="Kiểm tra thể thức (không tự sửa văn bản)"
+                  supertip="Rà soát khổ giấy, lề, Quốc hiệu/Tiêu ngữ, phông, cỡ chữ, giãn dòng và thụt đầu dòng theo NĐ 30; mỗi lỗi được đánh dấu bằng chú thích kèm cách sửa. Không tự sửa nội dung."/>
+          <box id="boxCheckMore" boxStyle="vertical">
+            <button id="btnClearCheckComments" label="Xóa chú thích kiểm tra" size="normal" imageMso="ReviewDeleteComment" onAction="OnAction"
+                    screentip="Xóa chú thích kiểm tra"
+                    supertip="Xóa mọi chú thích do Kiểm tra thể thức tạo ra; chú thích của người khác được giữ nguyên."/>
+            <checkBox id="chkFullTools" label="Hiện đủ công cụ" onAction="OnToggle" getPressed="GetPressed"
+                      screentip="Hiện đủ công cụ"
+                      supertip="Chế độ Cơ bản chỉ hiện các công cụ dùng hằng ngày. Chọn mục này để hiện thêm Bảng và ảnh, Chữ và dấu, Giãn chữ, Hiển thị. Thiết lập được nhớ cho lần mở Word sau."/>
+          </box>
+        </group>
+
+        <!-- 3. Bố cục và trang: trang giấy, chuẩn hóa bố cục, đường kẻ, số trang, trang ngang/dọc -->
+        <group id="grpLayout" label="Bố cục và trang">
+          <button id="btnPageSetup" label="Định dạng trang giấy" size="large" imageMso="PageSizeGallery" onAction="OnAction"
+                  screentip="Định dạng trang giấy (NĐ 30)"
+                  supertip="Đặt khổ A4 và lề chuẩn Nghị định 30 cho mọi section: trên/dưới 2 cm, trái 3 cm, phải 1,6 cm; giữ nguyên chiều ngang/dọc của từng section."/>
+          <menu id="mnuLayout" label="Chuẩn hóa bố cục" size="large" imageMso="ReviewBalloonsMenu"
+                screentip="Chuẩn hóa bố cục"
+                supertip="Chuyển phần đầu (Quốc hiệu – Tiêu ngữ – Cơ quan ban hành) và phần cuối (Nơi nhận – Người ký) đang gõ tay thành bảng hai cột; sửa xuống dòng thủ công và khoảng trắng thừa.">
+            <button id="layout_quoc_hieu" label="Quốc hiệu – Tiêu ngữ – Cơ quan ban hành" onAction="OnAction"
+                    screentip="Chuẩn hóa Quốc hiệu – Tiêu ngữ – Cơ quan ban hành"
+                    supertip="Chuyển khối phần đầu văn bản thành bảng hai cột đúng thể thức (cột trái: cơ quan ban hành + Số, ký hiệu; cột phải: Quốc hiệu, Tiêu ngữ, ngày tháng)."/>
+            <button id="layout_noi_nhan" label="Nơi nhận – Người ký" onAction="OnAction"
+                    screentip="Chuẩn hóa Nơi nhận – Người ký"
+                    supertip="Chuyển khối Nơi nhận (nhãn + danh sách gạch đầu dòng) và khối chữ ký ở cuối văn bản thành bảng hai cột."/>
+            <button id="layout_ca_hai" label="Cả hai mục trên" onAction="OnAction"
+                    screentip="Chuẩn hóa cả hai khối"
+                    supertip="Chuẩn hóa lần lượt Quốc hiệu – Tiêu ngữ – Cơ quan ban hành và Nơi nhận – Người ký."/>
+            <button id="tool_clean_breaks" label="Sửa xuống dòng và khoảng trắng" onAction="OnAction"
+                    screentip="Sửa xuống dòng và khoảng trắng"
+                    supertip="Tách các dòng xuống dòng thủ công (Shift+Enter) thành đoạn riêng, xóa khoảng trắng thừa ở đầu/cuối đoạn và ngắt trang trước tiêu đề Phụ lục. Hiện số chỗ sẽ sửa và hỏi trước khi áp dụng."/>
+          </menu>
+          <menu id="mnuDivider" label="Chèn đường kẻ" size="large" imageMso="Underline"
+                screentip="Chèn đường kẻ"
+                supertip="Chèn đường kẻ ngang dưới các thành phần của văn bản: Tiêu ngữ, Cơ quan ban hành, Trích yếu, Phụ lục.">
+            <button id="divider_all" label="Chèn tất cả" onAction="OnAction"
+                    screentip="Chèn tất cả đường kẻ"
+                    supertip="Chèn đường kẻ dưới mọi thành phần nhận diện được."/>
+            <button id="divider_motto" label="Dưới Tiêu ngữ" onAction="OnAction"
+                    screentip="Dưới Tiêu ngữ"
+                    supertip="Chèn đường kẻ ngay dưới dòng “Độc lập – Tự do – Hạnh phúc”."/>
+            <button id="divider_organ" label="Dưới Cơ quan ban hành" onAction="OnAction"
+                    screentip="Dưới Cơ quan ban hành"
+                    supertip="Chèn đường kẻ ngay dưới tên cơ quan ban hành (đoạn đứng trước dòng Số:)."/>
+            <button id="divider_subject" label="Dưới Trích yếu" onAction="OnAction"
+                    screentip="Dưới Trích yếu"
+                    supertip="Chèn đường kẻ ngay dưới trích yếu nội dung (dòng “Về việc…” hoặc đoạn ngay sau tên loại văn bản)."/>
+            <button id="divider_appendix" label="Dưới Phụ lục" onAction="OnAction"
+                    screentip="Dưới Phụ lục"
+                    supertip="Chèn đường kẻ ngay dưới tiêu đề Phụ lục."/>
+          </menu>
+          <button id="btnPageNumbers" label="Chèn số trang" size="large" imageMso="HeaderFooterPageNumberInsert" onAction="OnAction"
+                  screentip="Chèn số trang"
+                  supertip="Chèn số trang tự động vào chân trang (canh giữa), ẩn ở trang đầu; mỗi Phụ lục (section bắt đầu bằng “Phụ lục”) được đánh số lại từ 1."/>
+          <box id="boxLayoutMore" boxStyle="vertical">
+            <button id="btnPageLandscape" label="Chèn trang ngang" size="normal" imageMso="PageOrientationLandscape" onAction="OnAction"
+                    screentip="Chèn trang ngang"
+                    supertip="Chèn một trang ngang tại vị trí con trỏ; phần văn bản phía sau giữ nguyên chiều giấy và lề."/>
+            <button id="btnPagePortrait" label="Chèn trang dọc" size="normal" imageMso="PageOrientationPortrait" onAction="OnAction"
+                    screentip="Chèn trang dọc"
+                    supertip="Chèn một trang dọc tại vị trí con trỏ; phần văn bản phía sau giữ nguyên chiều giấy và lề."/>
+            <button id="btnRemoveBlankPage" label="Xóa trang thừa" size="normal" imageMso="ReviewRejectChangeMenu" onAction="OnAction"
+                    screentip="Xóa trang trống thừa ở cuối"
+                    supertip="Xóa trang trống thừa ở cuối tài liệu (thường do bảng sát mép dưới trang cuối gây ra)."/>
+          </box>
+        </group>
+
+        <!-- 4. Tiện ích luôn hiện -->
         <group id="grpTools" label="Tiện ích">
           <button id="btnMoneyReader" label="Đọc số tiền" size="large" imageMso="CommaStyle" onAction="OnAction"
                   screentip="Đọc số tiền thành chữ tiếng Việt"
                   supertip="Chèn cách đọc số tiền bằng chữ ngay sau số đang chọn (tùy chọn tư/lẻ/ngàn)."/>
-          <dynamicMenu id="mnuTools" label="Trình bày" size="large" imageMso="TableAutoFitContents" getContent="GetToolsMenu"
-                       screentip="Tiện ích trình bày bảng, ảnh &amp; đoạn văn"
-                       supertip="Căn giữa bảng/ảnh, lặp dòng tiêu đề bảng, căn giữa hoặc căn trên ô, giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm."/>
+          <button id="btnInsertQr" label="Chèn mã QR" size="large" imageMso="ViewFocusModeView" onAction="OnAction" getVisible="GetVisible"
+                  screentip="Chèn mã QR cho nội dung đang chọn hoặc nội dung nhập"
+                  supertip="Tạo và chèn mã QR (ảnh nội tuyến, 3,5 cm) tại vị trí con trỏ; nội dung được điền sẵn từ vùng đang chọn nếu có."/>
         </group>
+
+        <!-- 5. Nhóm nâng cao: chỉ hiện khi bật “Hiện đủ công cụ” -->
+        <group id="grpTables" label="Bảng và ảnh" getVisible="GetVisible">
+          <box id="boxTables1" boxStyle="vertical">
+            <button id="tool_center_tables" label="Căn giữa bảng" size="normal" imageMso="TableAutoFitContents" onAction="OnAction"
+                    screentip="Căn giữa bảng" supertip="Căn giữa và AutoFit theo cửa sổ cho các bảng trong tài liệu (hỏi trước khi áp dụng)."/>
+            <button id="tool_center_images" label="Căn giữa ảnh" size="normal" imageMso="CaptionInsert" onAction="OnAction"
+                    screentip="Căn giữa ảnh" supertip="Căn giữa và thu vừa chiều ngang trang cho các ảnh nội tuyến (hỏi trước khi áp dụng)."/>
+            <button id="tool_repeat_header" label="Lặp dòng tiêu đề bảng" size="normal" imageMso="TableRepeatHeaderRows" onAction="OnAction"
+                    screentip="Lặp tiêu đề bảng" supertip="Lặp hàng tiêu đề của các bảng khi bảng dài sang trang sau."/>
+          </box>
+          <box id="boxTables2" boxStyle="vertical">
+            <button id="tool_align_cells_center" label="Căn giữa ô" size="normal" imageMso="TableCellAlignMiddleCenter" onAction="OnAction"
+                    screentip="Căn giữa ô" supertip="Căn chữ ở giữa ô cho bảng tại con trỏ hoặc vùng chọn."/>
+            <button id="tool_align_cells_top" label="Căn trên ô" size="normal" imageMso="TableCellAlignTop" onAction="OnAction"
+                    screentip="Căn đỉnh ô" supertip="Căn chữ phía trên ô cho bảng tại con trỏ hoặc vùng chọn."/>
+            <button id="tool_clean_excel" label="Xóa ký tự thừa (Excel)" size="normal" imageMso="CellsDelete" onAction="OnAction"
+                    screentip="Xóa ký tự thừa khi dán bảng từ Excel"
+                    supertip="Xóa khoảng trắng không ngắt dòng, ký tự vô hình và khoảng trắng thừa trong các ô của bảng đang chọn."/>
+          </box>
+          <box id="boxTables3" boxStyle="vertical">
+            <button id="tool_keep_with_next" label="Giữ cùng đoạn sau" size="normal" imageMso="FootnoteNextWord" onAction="OnAction"
+                    screentip="Giữ cùng đoạn sau (Keep with next)" supertip="Giữ đoạn hiện tại cùng trang với đoạn kế tiếp."/>
+            <button id="tool_highlight_placeholders" label="Tô vàng chỗ trống (...)" size="normal" onAction="OnAction"
+                    screentip="Tô vàng chỗ chưa điền" supertip="Tô nền vàng các chỗ còn để dấu ba chấm (... hoặc …) để dễ thấy chỗ chưa điền (hỏi trước khi áp dụng)."/>
+          </box>
+        </group>
+
+        <group id="grpText" label="Chữ và dấu" getVisible="GetVisible">
+          <box id="boxFontSize" boxStyle="vertical">
+            <button id="fontsize_13" label="Cỡ chữ 13" size="normal" imageMso="FontSizeDecreaseWord" onAction="OnAction"
+                    screentip="Cỡ chữ 13" supertip="Đổi cỡ chữ toàn văn bản thành 13 pt (giữ nguyên tiêu đề Heading)."/>
+            <button id="fontsize_14" label="Cỡ chữ 14" size="normal" imageMso="ActiveXLabel" onAction="OnAction"
+                    screentip="Cỡ chữ 14" supertip="Đổi cỡ chữ toàn văn bản thành 14 pt (giữ nguyên tiêu đề Heading)."/>
+            <button id="fontsize_15" label="Cỡ chữ 15" size="normal" imageMso="FontSizeIncreaseWord" onAction="OnAction"
+                    screentip="Cỡ chữ 15" supertip="Đổi cỡ chữ toàn văn bản thành 15 pt (giữ nguyên tiêu đề Heading)."/>
+          </box>
+          <box id="boxDia" boxStyle="vertical">
+            <menu id="mnuTone" label="Bỏ dấu" size="normal" imageMso="SpellingAndGrammar"
+                  screentip="Thống nhất vị trí dấu thanh" supertip="Chuyển toàn văn bản sang một kiểu đặt dấu thanh thống nhất cho vần oa/oe/uy.">
+              <button id="tone_new" label="Kiểu oà, uý" onAction="OnAction"
+                      screentip="Kiểu oà, uý" supertip="Dấu thanh đặt trên âm chính (theo quy định của Bộ Giáo dục và Đào tạo): hòa, thúy, khỏe…"/>
+              <button id="tone_old" label="Kiểu òa, úy" onAction="OnAction"
+                      screentip="Kiểu òa, úy" supertip="Dấu thanh đặt trên nguyên âm đầu (theo thông lệ): hoà, thuỷ, khoẻ…"/>
+            </menu>
+            <menu id="mnuIy" label="i / y" size="normal" imageMso="ChangeCase"
+                  screentip="Thống nhất i / y" supertip="Thống nhất cách viết i/y cho toàn bộ văn bản (hi vọng / hy vọng, kỉ niệm / kỷ niệm, lí luận / lý luận…).">
+              <button id="iy_i" label="Kiểu i" onAction="OnAction"
+                      screentip="Kiểu i" supertip="Theo quy định chính tả của Bộ Giáo dục và Đào tạo: hi vọng, kỉ niệm, lí luận, mĩ thuật, tỉ lệ…"/>
+              <button id="iy_y" label="Kiểu y" onAction="OnAction"
+                      screentip="Kiểu y" supertip="Theo thông lệ: hy vọng, kỷ niệm, lý luận, mỹ thuật, tỷ lệ…"/>
+            </menu>
+            <button id="tool_decimal_comma" label="Dấu phẩy thập phân" size="normal" imageMso="CommaStyle" onAction="OnAction"
+                    screentip="Dấu phẩy thập phân" supertip="Chuyển cách viết số về chuẩn Việt Nam: 1,234,567.89 → 1.234.567,89 và 0.5 → 0,5 (bỏ qua ngày tháng, số hiệu nhiều dấu chấm)."/>
+          </box>
+                  <button id="tool_unicode" label="Chuyển Unicode" size="normal" imageMso="ReplaceDialog" onAction="OnAction"
+                  screentip="Chuyển đổi Unicode" supertip="Chuyển văn bản dùng font bảng mã cũ (.VnTime, VnArial, VNI-Times, VNI-Helve…) sang Unicode (Times New Roman), giữ định dạng khác."/>
+        </group>
+
+        <group id="grpSpacing" label="Giãn chữ" getVisible="GetVisible">
+          <box id="boxGianChu" boxStyle="horizontal">
+            <button id="spacing_condense" label="◀" size="normal" imageMso="FontSizeDecreaseWord" onAction="OnAction"
+                    screentip="Co chữ lại" supertip="Co chữ đang chọn –0,1 pt (giới hạn –1,5 pt)."/>
+            <button id="spacing_normal" label="⬤" size="normal" onAction="OnAction"
+                    screentip="Về Normal" supertip="Bỏ co/giãn chữ (khoảng cách ký tự về 0 pt)."/>
+            <button id="spacing_expand" label="▶" size="normal" imageMso="FontSizeIncreaseWord" onAction="OnAction"
+                    screentip="Giãn chữ ra" supertip="Giãn chữ đang chọn +0,1 pt (giới hạn 3 pt)."/>
+          </box>
+          <button id="tool_fit_orphan" label="Co vừa đoạn" size="normal" onAction="OnAction"
+                  screentip="Co vừa đoạn" supertip="Co chữ các đoạn đang chọn từng 0,1 pt cho tới khi dòng cuối không còn chữ lẻ (1–2 từ). Không co được thì giữ nguyên đoạn."/>
+        </group>
+
+        <group id="grpView" label="Hiển thị" getVisible="GetVisible">
+          <box id="boxView" boxStyle="vertical">
+            <checkBox id="chkBoundaries" label="Ranh giới văn bản" onAction="OnToggle" getPressed="GetPressed"
+                      screentip="Ẩn/hiện ranh giới văn bản" supertip="Đồng bộ với “Show text boundaries” trong Word Options → Advanced → Show document content."/>
+            <checkBox id="chkCropMarks" label="Dấu góc" onAction="OnToggle" getPressed="GetPressed"
+                      screentip="Ẩn/hiện dấu góc" supertip="Đồng bộ với “Show crop marks” trong Word Options → Advanced → Show document content."/>
+            <checkBox id="chkAllMarks" label="Ký hiệu soạn thảo" onAction="OnToggle" getPressed="GetPressed"
+                      screentip="Ẩn/hiện ký hiệu soạn thảo" supertip="Đồng bộ với “Show all formatting marks” trong Word Options → Display."/>
+          </box>
+        </group>
+
+        <!-- 6. Thông tin -->
         <group id="grpHelp" label="Thông tin">
           <dynamicMenu id="mnuInfo" label="Thông tin" size="large" imageMso="Info" getContent="GetInfoMenu"
                        screentip="Thông tin &amp; trợ giúp"
