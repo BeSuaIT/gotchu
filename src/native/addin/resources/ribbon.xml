@@ -13,7 +13,7 @@
           <toggleButton id="btnToggleTrack" label="Theo dõi thay đổi" size="large" imageMso="ReviewTrackChanges" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Ghi thay đổi thành revision của Word (Track Changes)"
                         supertip="Bật: mọi thay đổi của Gọt Chữ (ký tự và định dạng) được ghi thành revision để bạn duyệt Accept/Reject trong thẻ Review; trạng thái Track Changes của Word được khôi phục như cũ sau khi Gọt. Tắt (mặc định): sửa trực tiếp như bình thường."/>
-          <button id="btnOptions" label="Tùy chọn &amp; Xem trước…" size="large" imageMso="WordOptions" onAction="OnAction"
+          <button id="btnOptions" label="Tùy chọn &amp; Xem trước…" size="large" imageMso="FileDocumentInspect" onAction="OnAction"
                   screentip="Tùy chọn &amp; Xem trước"
                   supertip="Chọn chuẩn, phạm vi, quy tắc cần áp dụng; xem trước văn bản sau khi Gọt và các khối thể thức nhận diện được; đổi ngôn ngữ, xuất/nhập thiết lập &amp; preset."/>
           <button id="btnBatch" label="Gọt hàng loạt…" size="large" imageMso="Folder" onAction="OnAction"
@@ -42,10 +42,10 @@
         <group id="grpTools" label="Tiện ích">
           <button id="btnMoneyReader" label="Đọc số tiền" size="large" imageMso="CommaStyle" onAction="OnAction"
                   screentip="Đọc số tiền thành chữ tiếng Việt"
-                  supertip="Chèn cách đọc số tiền bằng chữ ngay sau số đang chọn (tùy chọn tư/lẻ/ngàn). Ý tưởng lấy cảm hứng từ add-in Chuẩn hóa thể thức của Nguyễn Ngọc Tiến (ngoctien.id.vn)."/>
+                  supertip="Chèn cách đọc số tiền bằng chữ ngay sau số đang chọn (tùy chọn tư/lẻ/ngàn)."/>
           <dynamicMenu id="mnuTools" label="Trình bày" size="large" imageMso="TableAutoFitContents" getContent="GetToolsMenu"
                        screentip="Tiện ích trình bày bảng, ảnh &amp; đoạn văn"
-                       supertip="Căn giữa bảng/ảnh, lặp dòng tiêu đề bảng, căn giữa hoặc căn trên ô, giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm. Lấy cảm hứng từ add-in Chuẩn hóa thể thức của Nguyễn Ngọc Tiến (ngoctien.id.vn)."/>
+                       supertip="Căn giữa bảng/ảnh, lặp dòng tiêu đề bảng, căn giữa hoặc căn trên ô, giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm."/>
         </group>
         <group id="grpHelp" label="Thông tin">
           <button id="btnRules" label="Quy tắc &amp; giới hạn" size="large" imageMso="Info" onAction="OnAction"

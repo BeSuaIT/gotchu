@@ -646,7 +646,7 @@ Từ **2.9.0**, nút **Trợ lý APA 7…** trên tab **Gọt Chữ** mở hộp
 
 ## 18. Tiện ích 3.1.0 — Đọc số tiền & Trình bày
 
-> **Ghi công:** nhóm **Tiện ích** và cách dùng biểu tượng gốc của Word trên ribbon lấy cảm hứng từ add-in **“Chuẩn hóa thể thức”** của **Nguyễn Ngọc Tiến** (@tiennn.ict) — <https://ngoctien.id.vn/> / <https://ngoctien.ng/chuan-hoa-the-thuc> (Apache-2.0). Gọt Chữ triển khai độc lập bằng C++/Win32, không sao chép mã VBA hay tài nguyên của add-in gốc (xem `NOTICE.md`).
+> **Ghi công:** nhóm **Tiện ích** và cách dùng biểu tượng gốc của Word trên ribbon lấy cảm hứng từ add-in **“Chuẩn hóa thể thức”** của **Nguyễn Ngọc Tiến** (@tiennn.ict) — <https://ngoctien.id.vn/> / <https://ngoctien.ng/chuan-hoa-the-thuc> (Apache-2.0). Gọt Chữ triển khai độc lập bằng C++/Win32, không sao chép mã VBA hay tài nguyên của add-in gốc. Dòng ghi công nằm ở chân bộ cài, `NOTICE.md` và tài liệu (không đặt trên ribbon/hộp thoại).
 
 ### 18.1. Đọc số tiền (`money_text.cpp`, `tools_ui.cpp`, `IDD_MONEY`)
 
@@ -660,7 +660,6 @@ Từ **2.9.0**, nút **Trợ lý APA 7…** trên tab **Gọt Chữ** mở hộp
 - **Đơn vị:** số tiền đọc kèm “đồng” ở cuối; luôn viết hoa chữ đầu khi hiển thị/chèn.
 - **Xem trước & nút chèn:** ô xem trước cập nhật ngay khi chuỗi hoặc tùy chọn thay đổi; chuỗi rỗng hiện gợi ý, chuỗi sai hiện “(Chưa phải số tiền hợp lệ)” (“(Not a valid amount yet)”) và nút chèn bị tắt.
 - **Chèn:** giữ nguyên phần đang chọn, chèn thêm ` (<Cách đọc>)` ngay sau đó (một `UndoRecord`); nếu không có vùng chọn hợp lệ sẽ báo lỗi. Bấm **Hủy**/Esc không đổi tài liệu.
-- **Ghi công:** dòng ghi công tác giả ý tưởng hiển thị cuối hộp thoại.
 
 ### 18.2. Nhóm Trình bày (`word_tools.cpp`, `tools_ui.cpp`)
 
@@ -671,7 +670,7 @@ Từ **2.9.0**, nút **Trợ lý APA 7…** trên tab **Gọt Chữ** mở hộp
 - **Căn giữa ô / Căn trên ô:** xác định (các) bảng giao với vùng chọn hoặc chứa con trỏ; căn giữa ô đặt `Cell.VerticalAlignment = wdCellAlignVerticalCenter` (1) và canh giữa ngang đoạn trong ô; căn trên ô đặt `VerticalAlignment = wdCellAlignVerticalTop` (0). Con trỏ ngoài bảng → hướng dẫn đặt con trỏ/bôi đen trong bảng.
 - **Giữ cùng đoạn sau:** đặt `ParagraphFormat.KeepWithNext = True` cho các đoạn được chọn hoặc đoạn chứa con trỏ.
 - **Tô vàng chỗ trống (...):** tìm trong bài chính mọi đoạn chứa `...` (ba dấu chấm) hoặc `…` (U+2026); hỏi xác nhận số chỗ; tô vàng (`HighlightColorIndex = wdYellow`, 7) đúng các dấu ba chấm đó, không đổi nội dung văn bản và không tô dấu chấm đơn lẻ cuối câu. Không tìm thấy → thông báo.
-- Cuối menu là dòng ghi công tác giả ý tưởng (mục bị tắt, không bấm được).
+- Ghi công tác giả ý tưởng chỉ đặt trong tài liệu và chân bộ cài (không đặt trong menu/hộp thoại).
 
 ### 18.3. Giới hạn
 

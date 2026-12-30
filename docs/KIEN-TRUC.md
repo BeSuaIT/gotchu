@@ -449,23 +449,24 @@ struct ApplySummary { Counts counts; int processedParagraphs, skippedParagraphs,
 | --- | --- |
 | `src/native/core/money_text.h/.cpp` | Logic thuần (không COM) đọc số tiền thành chữ tiếng Việt: `MoneyReadOptions { fourAsTu, leAsLe, nganAsNgan }`, `tryReadMoneyVietnamese(raw, options, out)`, `readMoneyVietnamese`. Chuẩn hóa chuỗi (bỏ ký tự lạ/tiền tệ, nhận dấu âm đầu), tách phần nguyên/thập phân, đọc theo lớp nghìn (nghìn/ngàn, triệu, tỷ, triệu tỷ, tỷ tỷ), phần lẻ đọc từng chữ số sau “phẩy”, bỏ số 0 thừa, hậu tố “đồng”, tối đa 18 chữ số phần nguyên. |
 | `src/native/addin/word_tools.h/.cpp` | Thao tác Word an toàn (RAII `Obj`, `UndoGuard`, `ScreenGuard`): `selectionText`, `insertMoneyReading`, `countTables/centerTables`, `countInlineImages/centerImages`, `repeatHeaderRows`, `alignSelectionTables(app, centerBoth)`, `keepWithNext`, `countPlaceholders/highlightPlaceholders` (tìm bằng `Find.Execute` trong MainTextStory, tô `HighlightColorIndex = wdYellow`). |
-| `src/native/addin/tools_ui.h/.cpp` | Hộp thoại `IDD_MONEY` (580×460, control 7001–7031; xem trước trực tiếp, 3 checkbox tùy chọn, nút Chèn/Hủy, dòng ghi công) và các wrapper hộp thoại xác nhận/kết quả cho 7 thao tác Trình bày. |
+| `src/native/addin/tools_ui.h/.cpp` | Hộp thoại `IDD_MONEY` (580×420, control 7001–7030; xem trước trực tiếp, 3 checkbox tùy chọn, nút Chèn/Hủy; không có dòng ghi công) và các wrapper hộp thoại xác nhận/kết quả cho 7 thao tác Trình bày. |
 
 ### 10.2. Ribbon & callback
 
-- `ribbon.xml`/`ribbon.en.xml`: toàn bộ 16 control dùng `imageMso` gốc Word (không còn `icon-*.png`/`IPictureDisp` cho ribbon); thêm nhóm `grpTools` (Tiện ích/Tools) gồm `btnMoneyReader` (`CommaStyle`) và `mnuTools` (`TableAutoFitContents`, `getContent="GetToolsMenu"`).
-- `addin.cpp`: `GetToolsMenu` (callback thứ 8) dựng menu động bằng `buildToolsMenuXml()` (7 nút `tool_*` + dòng ghi công `tool_credit` bị tắt); `executeAction` xử lý `btnMoneyReader`, 7 `tool_*` (gọi `tools_ui`) và `tool_credit`.
-- `resource.h`/`addin.rc`: `IDD_MONEY 208`, control 7001–7031; `localization.cpp`: khóa `money.*`, `tools.*`, `menu.tools.*` cho cả VI/EN.
+- `ribbon.xml`/`ribbon.en.xml`: toàn bộ 16 control dùng `imageMso` gốc Word (không còn `icon-*.png`/`IPictureDisp` cho ribbon); thêm nhóm `grpTools` (Tiện ích/Tools) gồm `btnMoneyReader` (`CommaStyle`) và `mnuTools` (`TableAutoFitContents`, `getContent="GetToolsMenu"`). `btnOptions` dùng `FileDocumentInspect` (icon `WordOptions` không hiển thị trên Word 365 đời mới). Không đặt ghi công trong supertip/ribbon.
+- `addin.cpp`: `GetToolsMenu` (callback thứ 8) dựng menu động bằng `buildToolsMenuXml()` (7 nút `tool_*`, không có dòng ghi công); `executeAction` xử lý `btnMoneyReader` và 7 `tool_*` (gọi `tools_ui`).
+- `resource.h`/`addin.rc`: `IDD_MONEY 208`, control 7001–7030 (bỏ 7023 credit); `localization.cpp`: khóa `money.*`, `tools.*`, `menu.tools.*` cho cả VI/EN (bỏ `money.credit`, `menu.tools.credit`).
 
 ### 10.3. Giao diện Fluent & bộ cài
 
 - `common/ui.h`: bảng màu mới (`Cream` 243/245/244, `FooterBg` 235/240/237, `DarkGreen` 18/78/51, `HeaderAccent` 45/158/102, link 5/99/193, `PanelBg` 246/248/247); font tiêu đề `Segoe UI` ở mọi hộp thoại; vạch nhấn 3 px dưới header ở các dialog (`addin_update`, `report`, `dialogs` ×3, `tools_ui`, `apa_assistant`, `batch`) và bộ cài.
 - `setup_ui.cpp`: dialog 760×700, header 102 px (logo + tên + combo ngôn ngữ), thẻ thông tin trắng, chân 4 nút: `IDC_BTN_INSTALL`, `IDC_BTN_UNINSTALL`, `IDC_BTN_OPEN_WORD` (1014), `IDC_BTN_CLOSE`; `queryWordAppPath`/`findWordExecutable` đọc App Paths `Winword.exe` (HKCU/HKLM × view 64/32, hỗ trợ `REG_EXPAND_SZ`), `launchWord` gọi `ShellExecuteW` và báo lỗi nếu thất bại; `updateButtons` bật nút Mở Word khi `!locked && installed.registered`; `doInstall` đặt tiêu điểm vào nút mở Word sau khi cài.
-- `setup_strings.cpp`: bullet nhắc Đọc số tiền/Bố cục bảng & ảnh, `btn.open_word`, `open_word.failed`, ghi công “Chuẩn hóa thể thức — Nguyễn Ngọc Tiến” ở chân bộ cài.
+- `setup_strings.cpp`: bullet nhắc Đọc số tiền/Bố cục bảng & ảnh, `btn.open_word`, `open_word.failed`, ghi công “Chuẩn hóa thể thức — Nguyễn Ngọc Tiến” ở chân bộ cài (đây là chỗ duy nhất trong UI còn dòng ghi công, cùng với tài liệu).
+- **Hộp thoại Tùy chọn & Xem trước (sửa trong 3.1.0):** tab control chỉ còn là dải tab cao 30 px (font `smallFont`, nền trang do dialog vẽ `Cream`); z-order đưa `tabs` xuống đáy rồi đưa hai panel trắng xuống dưới tab (`SetWindowPos(HWND_BOTTOM)`), nhờ vậy tab không vẽ đè lên viền control; sau khi đổi tab `InvalidateRect` vùng nội dung `(342,330)-(950,706)` + `UpdateWindow` để xóa vệt chữ trang cũ; các ô nhập ở tab Thể thức riêng gọi `SetWindowTheme(edit, L"", L"")` (link `uxtheme.lib`) để viền `WS_EX_CLIENTEDGE` hiện rõ trên mọi theme/DPI; tiêu đề trang hạ xuống y=333, legend/preview/detail/protected lệch xuống 2–4 px tương ứng.
 
 ### 10.4. Kiểm thử 3.1.0
 
 - **Lõi 62/62** (thêm 2 ca đọc số tiền).
-- **Automation Word 365 64-bit**: `test-feature11.ps1` **61/61** (resource ribbon, menu Trình bày, hộp thoại Đọc số tiền, 7 thao tác Trình bày), `test-feature11-en.ps1` **20/20**; hồi quy `test-feature10.ps1` **98/98**, `test-feature10-en.ps1` **29/29**.
-- **Bộ cài**: `test-setup31.ps1` **57/57** (thêm nút Mở Word: tắt khi chưa cài, sáng sau khi cài, bấm mở Word thật; ghi công; bullet; zip 3.1.0).
-- **Ghi chú harness**: hộp thoại Báo lỗi không tự đóng sau khi Gửi — kịch bản phải bấm nút Đóng (6016) trước khi tiếp tục; UIA `Invoke` trên ribbon trả `OK` ngay cả khi một dialog modal khác đang mở chặn Word, nên cần đóng dialog trước.
+- **Automation Word 365 64-bit**: `test-feature11.ps1` **61/61** (resource ribbon, menu Trình bày, hộp thoại Đọc số tiền — gồm kiểm tra không còn dòng ghi công trong ribbon/menu/hộp thoại, 7 thao tác Trình bày), `test-feature11-en.ps1` **19/19**; hồi quy `test-feature10.ps1` **98/98**, `test-feature10-en.ps1` **29/29**, `test-feature8.ps1` **59/59**, `test-feature5.ps1` **30/30**.
+- **Bộ cài**: `test-setup31.ps1` **57/57** (thêm nút Mở Word: tắt khi chưa cài, sáng sau khi cài, bấm mở Word thật; ghi công ở chân bộ cài; bullet; zip 3.1.0).
+- **Ghi chú harness**: hộp thoại Báo lỗi tự đóng sau khi Gửi rồi mới hiện MessageBox hướng dẫn (cùng tiêu đề, có thể tái sử dụng HWND của dialog vừa đóng) — kịch bản phải tìm MessageBox theo nội dung thay vì loại trừ theo HWND; UIA `Invoke` trên ribbon trả `OK` ngay cả khi một dialog modal khác đang mở chặn Word, nên cần đóng dialog trước.

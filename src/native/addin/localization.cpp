@@ -550,7 +550,6 @@ const Entry kEntries[] = {
     { L"money.chk_tu", L"Đọc 4 là “tư” (hai mươi tư)", L"Read 4 as “tư” (hai mươi tư)" },
     { L"money.chk_le", L"Đọc “lẻ” thay “linh” (một trăm lẻ năm)", L"Use “lẻ” instead of “linh” (một trăm lẻ năm)" },
     { L"money.chk_ngan", L"Đọc “ngàn” thay “nghìn” (hai ngàn)", L"Use “ngàn” instead of “nghìn” (hai ngàn)" },
-    { L"money.credit", L"Ý tưởng “Đọc số tiền”: add-in Chuẩn hóa thể thức — Nguyễn Ngọc Tiến (ngoctien.id.vn)", L"“Read amount” idea: Chuẩn hóa thể thức add-in by Nguyễn Ngọc Tiến (ngoctien.id.vn)" },
     { L"money.insert", L"Chèn sau số đang chọn", L"Insert after selection" },
     { L"money.cancel", L"Hủy", L"Cancel" },
     { L"money.insert_failed", L"Không chèn được vào tài liệu: {0}", L"Could not insert into the document: {0}" },
@@ -577,7 +576,6 @@ const Entry kEntries[] = {
     { L"menu.tools.align_cells_top", L"Căn trên ô", L"Top-align cells" },
     { L"menu.tools.keep_with_next", L"Giữ cùng đoạn sau", L"Keep with next" },
     { L"menu.tools.highlight_placeholders", L"Tô vàng chỗ trống (...)", L"Highlight placeholders (...)" },
-    { L"menu.tools.credit", L"Ý tưởng tiện ích: Chuẩn hóa thể thức — Nguyễn Ngọc Tiến (ngoctien.id.vn)", L"Tool ideas: Chuẩn hóa thể thức — Nguyễn Ngọc Tiến (ngoctien.id.vn)" }
 };
 
 const Entry* findEntry(const std::wstring& key)

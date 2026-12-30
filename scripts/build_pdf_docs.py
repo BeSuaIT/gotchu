@@ -73,6 +73,12 @@ th, td { border: 0.6pt solid #b9c7bd; padding: 3.5pt 5pt; vertical-align: top; t
 th { background: #e6efe8; color: #14532d; font-weight: 600; }
 tbody tr:nth-child(even) td { background: #fafcfb; }
 td code, th code { font-size: 8.4pt; }
+figure.docfig { margin: 0.7em 0 0.95em; text-align: center; break-inside: avoid; }
+figure.docfig img, img.inline-img {
+  max-width: 100%; height: auto; border: 0.8pt solid #cbd5e1; border-radius: 3pt;
+}
+figure.docfig figcaption { font-size: 8.6pt; color: #475569; margin-top: 0.3em; line-height: 1.35; }
+p.standalone-img { text-align: center; margin: 0.6em 0 0.8em; break-inside: avoid; }
 """
 
 
@@ -91,7 +97,22 @@ def split_table_row(line: str) -> list[str]:
     return [c.strip() for c in s.split("|")]
 
 
-def inline_markdown(text: str) -> str:
+def resolve_image(src: str, img_base: Path | None) -> Path | None:
+    if not src or not img_base:
+        return None
+    if src.startswith("file://"):
+        return Path(src[7:])
+    p = Path(src)
+    if not p.is_absolute():
+        p = img_base / p
+    try:
+        p = p.resolve()
+    except OSError:
+        return None
+    return p if p.is_file() else None
+
+
+def inline_markdown(text: str, img_base: Path | None = None) -> str:
     tokens: list[str] = []
 
     def stash(value: str) -> str:
@@ -100,8 +121,17 @@ def inline_markdown(text: str) -> str:
 
     # Code spans first
     text = re.sub(r"`([^`]+)`", lambda m: stash("<code>" + html.escape(m.group(1)) + "</code>"), text)
-    # Images: show alt text (offline docs do not need remote images)
-    text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", lambda m: stash("<em>[Hình: " + html.escape(m.group(1)) + "]</em>"), text)
+
+    # Inline images: embed local image when the file exists, otherwise keep the alt text.
+    def img_repl(m: re.Match) -> str:
+        alt = m.group(1)
+        src = m.group(2).strip()
+        p = resolve_image(src, img_base)
+        if p:
+            return stash(f'<img class="inline-img" src="{html.escape(p.as_uri(), quote=True)}" alt="{html.escape(alt, quote=True)}">')
+        return stash("<em>[Hình: " + html.escape(alt) + "]</em>")
+
+    text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", img_repl, text)
     # Markdown links
     def link_repl(m: re.Match) -> str:
         label = m.group(1)
@@ -147,7 +177,7 @@ def is_table_sep(line: str) -> bool:
     return all(re.fullmatch(r":?-{2,}:?", c.replace(" ", "")) is not None for c in cells if c) and bool(cells)
 
 
-def convert_markdown(md: str) -> str:
+def convert_markdown(md: str, img_base: Path | None = None) -> str:
     lines = md.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     out: list[str] = []
     i = 0
@@ -157,6 +187,22 @@ def convert_markdown(md: str) -> str:
     while i < n:
         line = lines[i]
         stripped = line.strip()
+
+        # Standalone image line -> figure with caption; optional {width=NN%}
+        im = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)\s*(?:\{width=(\d+)%\})?", stripped)
+        if im:
+            alt = im.group(1)
+            src = im.group(2).strip()
+            width_pct = im.group(3)
+            p = resolve_image(src, img_base)
+            if p:
+                style = f' style="width:{int(width_pct)}%"' if width_pct else ""
+                cap = f"<figcaption>{html.escape(alt)}</figcaption>" if alt else ""
+                out.append(f'<figure class="docfig"><img src="{html.escape(p.as_uri(), quote=True)}" alt="{html.escape(alt, quote=True)}"{style}>{cap}</figure>')
+            else:
+                out.append("<p><em>[Hình: " + html.escape(alt) + "]</em></p>")
+            i += 1
+            continue
 
         # Fenced code block
         if stripped.startswith("```") or stripped.startswith("~~~"):
@@ -179,7 +225,7 @@ def convert_markdown(md: str) -> str:
         m = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", stripped)
         if m:
             level = len(m.group(1))
-            inner = inline_markdown(m.group(2))
+            inner = inline_markdown(m.group(2), img_base)
             base = slugify(m.group(2))
             count = heading_counts.get(base, 0)
             heading_counts[base] = count + 1
@@ -204,12 +250,12 @@ def convert_markdown(md: str) -> str:
                 i += 1
             html_parts = ["<table><thead><tr>"]
             for cell in header:
-                html_parts.append("<th>" + inline_markdown(cell) + "</th>")
+                html_parts.append("<th>" + inline_markdown(cell, img_base) + "</th>")
             html_parts.append("</tr></thead><tbody>")
             for row in rows:
                 html_parts.append("<tr>")
                 for cell in row:
-                    html_parts.append("<td>" + inline_markdown(cell) + "</td>")
+                    html_parts.append("<td>" + inline_markdown(cell, img_base) + "</td>")
                 html_parts.append("</tr>")
             html_parts.append("</tbody></table>")
             out.append("".join(html_parts))
@@ -222,7 +268,7 @@ def convert_markdown(md: str) -> str:
                 q = re.sub(r"^\s*>\s?", "", lines[i])
                 quote_lines.append(q)
                 i += 1
-            inner = convert_markdown("\n".join(quote_lines))
+            inner = convert_markdown("\n".join(quote_lines), img_base)
             out.append("<blockquote>" + inner + "</blockquote>")
             continue
 
@@ -235,14 +281,14 @@ def convert_markdown(md: str) -> str:
                 if not lm:
                     if lines[i].strip() and stack and (lines[i].startswith(" ") or lines[i].startswith("\t")):
                         # Continuation line of the current list item
-                        parts.append(" " + inline_markdown(lines[i].strip()))
+                        parts.append(" " + inline_markdown(lines[i].strip(), img_base))
                         i += 1
                         continue
                     break
                 indent = len(lm.group(1).replace("\t", "    "))
                 marker = lm.group(2)
                 tag = "ol" if marker[0].isdigit() else "ul"
-                content = inline_markdown(lm.group(3).strip())
+                content = inline_markdown(lm.group(3).strip(), img_base)
                 if not stack:
                     parts.append(f"<{tag}>")
                     stack.append((indent, tag))
@@ -283,13 +329,13 @@ def convert_markdown(md: str) -> str:
                 break
             para_lines.append(nxt_s)
             i += 1
-        out.append("<p>" + inline_markdown(" ".join(para_lines)) + "</p>")
+        out.append("<p>" + inline_markdown(" ".join(para_lines), img_base) + "</p>")
 
     return "\n".join(out)
 
 
-def make_html(md: str, title: str) -> str:
-    body = convert_markdown(md)
+def make_html(md: str, title: str, img_base: Path | None = None) -> str:
+    body = convert_markdown(md, img_base)
     return f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -363,7 +409,7 @@ def main() -> int:
             print(f"Thiếu tài liệu nguồn: {md_path}", file=sys.stderr)
             return 1
         md = md_path.read_text(encoding="utf-8")
-        html_text = make_html(md, md_path.stem)
+        html_text = make_html(md, md_path.stem, md_path.parent)
         build_pdf(edge, html_text, pdf_path, md_path.name)
     return 0
 

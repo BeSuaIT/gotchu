@@ -24,6 +24,8 @@ Mọi thao tác ghi của bộ cài và add-in đều nằm trong `HKCU` và `%L
 3. Đóng hẳn Microsoft Word nếu đang mở, rồi bấm **Cài đặt**. Bộ cài sao chép cả `Gotchu.AddIn.x64.dll` và `Gotchu.AddIn.x86.dll`, đăng ký COM cho cả hai view registry 32-bit/64-bit.
 4. Sau khi cài xong, bấm nút **Mở Word** ngay trên bộ cài để mở Microsoft Word luôn (nút chỉ sáng khi Gọt Chữ đã được cài). Toàn bộ công cụ của Gọt Chữ nằm trên **một tab ribbon duy nhất tên “Gọt Chữ”** (không còn nhóm nút trên tab Home).
 
+![Bộ cài Gọt Chữ: chọn ngôn ngữ ở góc trên bên phải, bấm Cài đặt, sau đó bấm Mở Word](screenshots/setup-vi.png){width=58%}
+
 ### 2.2. Cài đặt im lặng / triển khai hàng loạt (dòng lệnh)
 
 Dùng cho phòng máy hoặc triển khai tự động; **vẫn ghi HKCU, không cần quyền Administrator**, không hiện hộp thoại và không tự kiểm tra cập nhật.
@@ -60,7 +62,7 @@ Mở lại bộ cài và bấm **Gỡ cài đặt**, hoặc dùng lệnh `/unins
 
 ## 3. Làm quen với tab “Gọt Chữ”
 
-Tab **Gọt Chữ** gồm 4 nhóm:
+Tab **Gọt Chữ** gồm 5 nhóm:
 
 | Nhóm | Nút | Công dụng |
 | --- | --- | --- |
@@ -74,10 +76,14 @@ Tab **Gọt Chữ** gồm 4 nhóm:
 | | **Hành chính (NĐ 30)** | Sửa ký tự/dấu câu và áp thể thức Nghị định 30/2020/NĐ-CP. |
 | | **APA 7** | Sửa ký tự/dấu câu và áp thể thức APA 7. |
 | | **Trợ lý APA 7…** | Tạo trang bìa, gợi ý và gán Heading 1–5, kiểm tra danh mục tài liệu tham khảo (chỉ báo cáo). |
+| **Tiện ích** | **Đọc số tiền** | Đọc số tiền thành chữ tiếng Việt và chèn ngay sau số đang chọn (tùy chọn tư/lẻ/ngàn). |
+| | **Trình bày** | Menu 7 thao tác: căn giữa bảng/ảnh, lặp dòng tiêu đề bảng, căn giữa/căn trên ô, giữ cùng đoạn sau, tô vàng chỗ trống (...). |
 | **Thông tin** | **Quy tắc & giới hạn** | Mở PDF nhúng sẵn `quy-tac.pdf` (offline). |
 | | **Hướng dẫn sử dụng** | Mở PDF nhúng sẵn `huong-dan-su-dung.pdf` (tài liệu này, offline). |
 | | **Kiểm tra cập nhật…** | Bật/tắt tự động kiểm tra cập nhật hoặc mở trang Releases để kiểm tra thủ công. |
 | | **Báo lỗi / đề xuất…** | Nhập email, tên issue, chi tiết, đính kèm ảnh rồi chuyển tới GitHub Issues. |
+
+![Tab Gọt Chữ trên ribbon Word — 5 nhóm: Gọt nhanh, Preset, Gọt theo chuẩn, Tiện ích, Thông tin](screenshots/ribbon-tab.png){width=100%}
 
 ## 4. Gọt nhanh và ba chuẩn có sẵn
 
@@ -91,9 +97,13 @@ Tab **Gọt Chữ** gồm 4 nhóm:
 
 Dùng cho văn bản thông thường: gạch dài → gạch ngắn, nháy thẳng → nháy cong, `&` → `và` trong câu tiếng Việt, bỏ phẩy trước “và”, chuẩn hóa trích lồng. **Không** đổi trang, lề, phông, không áp thể thức.
 
+![Hộp thoại Gọt Chữ — Kết quả sau khi áp dụng Quy định chung](screenshots/result-general.png){width=50%}
+
 ### 4.3. Hành chính & hồ sơ dự án (Nghị định 30/2020/NĐ-CP)
 
 Sửa ký tự/dấu câu theo Quy định chung, đồng thời áp thể thức: A4, lề chuẩn, Times New Roman 14, giãn dòng 1,5, các khối Quốc hiệu / Tiêu ngữ / Số, ký hiệu / ngày tháng / tên loại & trích yếu / Kính gửi / Nơi nhận, số trang canh giữa chân trang và ẩn ở trang đầu. Đoạn đã canh giữa được giữ canh giữa; đoạn trong bảng và đoạn bị bỏ qua không bị áp thể thức.
+
+![Hộp thoại Gọt Chữ — Kết quả sau khi áp dụng Hành chính (NĐ 30)](screenshots/result-admin.png){width=50%}
 
 ### 4.4. APA 7
 
@@ -102,6 +112,8 @@ Sửa ký tự/dấu câu theo APA (giữ `&` trong trích dẫn/danh mục, en 
 ## 5. Tùy chọn & Xem trước
 
 Hộp thoại gồm cột thiết lập bên trái, khu xem trước bên phải với 5 tab (**Xem trước**, **Chi tiết thay đổi**, **Từ điển bảo vệ**, **Quy tắc thêm**, **Thể thức riêng**) và thanh preset phía trên.
+
+![Hộp thoại Tùy chọn & Xem trước — cột thiết lập bên trái, khu xem trước bên phải, thanh preset phía trên](screenshots/options.png){width=88%}
 
 ### 5.1. Cột thiết lập bên trái
 
@@ -123,6 +135,18 @@ Hộp thoại gồm cột thiết lập bên trái, khu xem trước bên phải
 - **Quy tắc thêm (V06–V10, mặc định tắt):** V06 bỏ khoảng trắng thừa; V07 `...` → `…`; V08 thống nhất gạch đầu dòng về `-`; V09 vị trí dấu thanh kiểu cũ/kiểu mới; V10 đệm `0` ngày/tháng NĐ 30.
 - **Thể thức riêng:** tự định nghĩa khổ giấy (A4/A5/Letter/Legal hoặc kích thước cm, kể cả khổ ngang), lề trên/dưới/trái/phải, khoảng cách đầu/chân trang, phông chữ, cỡ chữ, giãn dòng (lần), thụt đầu dòng (cm; âm = thụt treo), canh lề, khoảng cách trước/sau đoạn, vị trí số trang (đầu/chân trang: trái/giữa/phải hoặc không đánh số) và ẩn số trang trang đầu.
 
+![Tab Xem trước — văn bản sau khi Gọt được tô màu: đỏ gạch ngang là phần bỏ, xanh đậm là phần thêm](screenshots/options-preview.png){width=88%}
+
+![Tab Chi tiết thay đổi — từng thay đổi Trước → Sau theo đoạn và quy tắc](screenshots/options-details.png){width=88%}
+
+![Tab Từ điển bảo vệ — mỗi dòng một từ/cụm luôn giữ nguyên](screenshots/options-protected.png){width=88%}
+
+![Tab Quy tắc thêm — V06 đến V10 (mặc định tắt)](screenshots/options-rules.png){width=88%}
+
+![Chi tiết thay đổi khi bật quy tắc tùy chọn — mỗi thay đổi gắn nhãn V06–V10](screenshots/options-details-rules.png){width=88%}
+
+![Tab Thể thức riêng — khổ giấy, lề, phông chữ, giãn dòng, thụt đầu dòng, canh lề, khoảng cách đoạn, vị trí số trang](screenshots/options-custom.png){width=88%}
+
 ### 5.3. Preset, thiết lập mặc định và xuất/nhập
 
 Thanh preset phía trên hộp thoại có các nút:
@@ -136,6 +160,8 @@ Thanh preset phía trên hộp thoại có các nút:
 
 Tệp xuất dùng định dạng văn bản UTF-8 giống `presets.txt` (các khối `[default]` / `[preset]` với dòng `key=value`), có thể mở đọc và chỉnh sửa bằng Notepad nếu cần. Tệp này **không** chứa từ điển bảo vệ, ngôn ngữ giao diện hay thiết lập tự động kiểm tra cập nhật.
 
+![Thanh preset phía trên hộp thoại — chọn preset đã lưu rồi bấm Xem trước để xem kết quả dự kiến](screenshots/options-presets.png){width=88%}
+
 ## 6. Các vùng mở rộng và quy tắc tùy chọn
 
 - Khi **Sửa ký tự & dấu câu** bật, Gọt Chữ sửa cả ký tự/dấu câu trong **footnote, endnote** và **hộp chữ/hình khối** (kể cả text box trong nhóm) — chỉ sửa ký tự, không áp thể thức.
@@ -143,6 +169,14 @@ Tệp xuất dùng định dạng văn bản UTF-8 giống `presets.txt` (các k
 - Đoạn tô nền vàng hoặc đặt bookmark `gotchu_skip` được bỏ qua hoàn toàn (không sửa ký tự lẫn thể thức).
 - Thay đổi của Gọt Chữ được gom vào một `UndoRecord` để `Ctrl+Z` hoàn tác một lần (trên Word 2010 trở lên; Word 2007 không có UndoRecord).
 - Không xử lý comment hay tracked changes có sẵn. Nếu tài liệu đang có revision chưa duyệt, Gọt Chữ báo lỗi và yêu cầu Accept/Reject trước.
+
+![Đoạn tô nền vàng được bỏ qua hoàn toàn — chỉ các đoạn khác được Gọt](screenshots/word-skip.png){width=82%}
+
+![Hộp thoại Kết quả ghi rõ số đoạn bị bỏ qua](screenshots/result-skip.png){width=42%}
+
+![Bật Theo dõi thay đổi — mọi thay đổi của Gọt Chữ hiện thành revision trong thẻ Review để bạn Accept/Reject](screenshots/word-track.png){width=82%}
+
+![Hộp thoại Kết quả ghi rõ số revision đã tạo](screenshots/result-track.png){width=42%}
 
 ## 7. Ghi nhớ chuẩn theo từng tài liệu
 
@@ -173,6 +207,10 @@ Nút **Gọt hàng loạt…** cho phép chọn nhiều tệp `.docx` hoặc c�
 
 Tệp không có thay đổi được bỏ qua (không tạo bản sao/không ghi đè). Báo cáo từng tệp nêu thành công / không đổi / lỗi. Chỉ xử lý tệp `.docx`; tệp đang mở trong Word, tệp chỉ đọc (khi ghi đè) hoặc tệp hỏng sẽ báo lỗi riêng. Gọt hàng loạt luôn ghi sạch (không tạo revision), dùng thể thức riêng/tùy chọn chèn thêm số trang của thiết lập hiện tại và cũng ghi nhớ chuẩn vào từng tệp.
 
+![Hộp thoại Gọt hàng loạt — danh sách tệp .docx, chuẩn áp dụng, quy tắc thêm, kiểu lưu và kết quả từng tệp](screenshots/batch.png){width=88%}
+
+![Hộp thoại Batch normalize — giao diện tiếng Anh](screenshots/batch-en.png){width=70%}
+
 ## 10. Trợ lý APA 7
 
 Nút **Trợ lý APA 7…** mở hộp thoại 3 tab:
@@ -180,6 +218,12 @@ Nút **Trợ lý APA 7…** mở hộp thoại 3 tab:
 1. **Trang bìa:** tạo trang bìa APA 7 sinh viên từ biểu mẫu (tiêu đề, tác giả, đơn vị, môn học, giảng viên, ngày). Chèn vào đầu tài liệu, Times New Roman 12 canh giữa giãn dòng đôi, tiêu đề in đậm, ngắt trang trước nội dung cũ, đặt A4/lề 2,54 cm và số trang góc trên phải nếu header đang trống.
 2. **Gán Heading 1–5:** gợi ý các dòng tiêu đề (in đậm/nghiêng/canh giữa, viết hoa, đánh số `1.`, `1.1`… hoặc từ khóa) để chọn cấp và áp dụng Heading 1–5 theo APA (Times New Roman 12, đen, giãn dòng đôi; Cấp 1 canh giữa đậm; Cấp 2 trái đậm; Cấp 3 trái đậm nghiêng; Cấp 4/5 thụt 1,27 cm, kết thúc bằng dấu chấm).
 3. **Danh mục tham khảo:** kiểm tra thứ tự ABC (bỏ dấu tiếng Việt) và đối chiếu trích dẫn trong bài ↔ danh mục (thiếu, sai năm, không được trích dẫn). **Chỉ báo cáo, không sửa nội dung**; có nút **Sao chép báo cáo**.
+
+![Trợ lý APA 7 — tab Trang bìa: nhập thông tin rồi bấm Tạo trang bìa](screenshots/apa-titlepage.png){width=62%}
+
+![Trợ lý APA 7 — tab Gán Heading 1–5: chọn cấp cho từng dòng tiêu đề gợi ý](screenshots/apa-headings.png){width=62%}
+
+![Trợ lý APA 7 — tab Danh mục tham khảo: báo cáo thứ tự ABC và đối chiếu trích dẫn (chỉ báo cáo)](screenshots/apa-references.png){width=62%}
 
 ## 11. Tài liệu offline nhúng PDF
 
@@ -196,6 +240,8 @@ Nút **Kiểm tra cập nhật…** mở hộp thoại với 2 mục:
 
 Trạng thái bật/tắt lưu ở `HKCU\Software\BeSuaIT\Gotchu\AutoUpdateCheck` (`1`/`0`), thời điểm kiểm tra gần nhất ở `LastUpdateCheck`.
 
+![Hộp thoại Kiểm tra cập nhật — bật/tắt tự động kiểm tra khi mở Word hoặc mở trang Releases](screenshots/update-check.png){width=68%}
+
 ## 13. Báo lỗi / đề xuất tới GitHub
 
 Nút **Báo lỗi / đề xuất…** mở biểu mẫu dành cho cả người chưa quen GitHub:
@@ -207,6 +253,8 @@ Nút **Báo lỗi / đề xuất…** mở biểu mẫu dành cho cả người 
 5. Bấm **Gửi tới GitHub**. Gọt Chữ mở trang tạo issue mới trên GitHub với tiêu đề và nội dung được điền sẵn (kèm phiên bản Gọt Chữ, phiên bản Word, ngôn ngữ giao diện). **Chưa có dữ liệu nào được gửi đi cho tới khi bạn bấm “Submit new issue” trên GitHub.**
 6. Nếu có ảnh: ảnh được **sao chép vào clipboard**. Trên trang GitHub vừa mở, bấm vào ô nội dung issue, nhấn `Ctrl+V` để dán ảnh, rồi bấm **Submit new issue**. Nếu ảnh quá lớn hoặc không sao chép được, có thể kéo-thả ảnh trực tiếp vào trang GitHub.
 7. GitHub yêu cầu đăng nhập tài khoản GitHub để tạo issue. Không đăng thông tin cá nhân hoặc nội dung tài liệu nhạy cảm. Nếu không muốn công khai, hãy gửi email liên hệ kèm mô tả khái quát thay vì chi tiết nhạy cảm.
+
+![Hộp thoại Báo lỗi / đề xuất — email, tên issue, chi tiết và ảnh đính kèm](screenshots/report-form.png){width=68%}
 
 ## 14. Quyền riêng tư và dữ liệu
 
@@ -243,7 +291,7 @@ Nút **Báo lỗi / đề xuất…** mở biểu mẫu dành cho cả người 
 
 ## 17. Tiện ích bổ sung 3.1.0
 
-> **Ghi công:** nhóm **Tiện ích** và cách dùng biểu tượng gốc của Word trên ribbon lấy cảm hứng từ add-in **“Chuẩn hóa thể thức”** của **Nguyễn Ngọc Tiến** (@tiennn.ict) — <https://ngoctien.id.vn/> / <https://ngoctien.ng/chuan-hoa-the-thuc> (Apache-2.0). Gọt Chữ triển khai độc lập bằng C++/Win32, không sao chép mã VBA hay tài nguyên của add-in gốc. Xem thêm `NOTICE.md`.
+> **Ghi công:** nhóm **Tiện ích** và cách dùng biểu tượng gốc của Word trên ribbon lấy cảm hứng từ add-in **“Chuẩn hóa thể thức”** của **Nguyễn Ngọc Tiến** (@tiennn.ict) — <https://ngoctien.id.vn/> / <https://ngoctien.ng/chuan-hoa-the-thuc> (Apache-2.0). Gọt Chữ triển khai độc lập bằng C++/Win32, không sao chép mã VBA hay tài nguyên của add-in gốc. Dòng ghi công nằm ở chân bộ cài, `NOTICE.md` và tài liệu này; xem thêm `NOTICE.md`.
 
 ### 17.1. Đọc số tiền
 
@@ -258,9 +306,15 @@ Nút **Đọc số tiền** trong nhóm **Tiện ích** (tab **Gọt Chữ**):
 4. Hỗ trợ dấu phân cách nghìn `.`/`,` và tối đa 2 chữ số thập phân (đọc phần lẻ theo từng chữ số, bỏ số 0 thừa ở cuối); bỏ qua ký hiệu tiền tệ `đ`, `₫`, `VNĐ`, `VND`, `$`; số âm đọc bắt đầu bằng “âm”. Phần nguyên tối đa 18 chữ số. Số không hợp lệ sẽ hiện “(Chưa phải số tiền hợp lệ)” và nút chèn bị tắt.
 5. Có thể dùng `Ctrl+Z` để hoàn tác lần chèn.
 
+![Hộp thoại Đọc số tiền — số tiền tự điền từ vùng chọn, khung cách đọc và 3 tùy chọn tư/lẻ/ngàn](screenshots/money-reader.png){width=58%}
+
+![Hộp thoại Read amount (giao diện tiếng Anh)](screenshots/money-reader-en.png){width=58%}
+
 ### 17.2. Nhóm “Trình bày”
 
 Menu **Trình bày** trong nhóm **Tiện ích** gồm:
+
+![Nhóm Tiện ích trên tab Gọt Chữ: Đọc số tiền và menu Trình bày](screenshots/ribbon-tools.png){width=36%}
 
 | Mục | Tác dụng |
 | --- | --- |
@@ -272,12 +326,13 @@ Menu **Trình bày** trong nhóm **Tiện ích** gồm:
 | **Giữ cùng đoạn sau** | Đặt “Keep with next” cho đoạn đang chọn hoặc đoạn chứa con trỏ. |
 | **Tô vàng chỗ trống (...)** | Hỏi xác nhận số chỗ, tô nền vàng cho các dấu `...` và `…` còn để trống trong bài chính để dễ nhận ra chỗ chưa điền. |
 
-Các thao tác đều dùng một bước hoàn tác của Word (khi Word hỗ trợ) và báo kết quả bằng hộp thoại. Mục cuối trong menu là dòng ghi công tác giả ý tưởng.
+Các thao tác đều dùng một bước hoàn tác của Word (khi Word hỗ trợ) và báo kết quả bằng hộp thoại.
 
 ### 17.3. Giao diện mới
 
 - Ribbon dùng **biểu tượng gốc của Microsoft Word** (`imageMso`) cho từng nút, đồng bộ với giao diện Office; bộ cài và các hộp thoại được làm mới theo phong cách Fluent (nền trung tính, thẻ trắng, nhấn xanh lá, tiêu đề Segoe UI, vạch nhấn dưới thanh tiêu đề).
 - Bộ cài có thêm nút **Mở Word** ở chân cửa sổ sau khi cài đặt thành công.
+- Ghi công tác giả ý tưởng chỉ đặt trong tài liệu (mục này, `NOTICE.md`, README) và ở chân bộ cài — không chiếm chỗ trên ribbon hay trong hộp thoại.
 
 ## 18. Liên kết
 

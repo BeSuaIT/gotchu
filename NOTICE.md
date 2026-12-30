@@ -38,7 +38,7 @@ Gọt Chữ gồm:
   - **Nhóm tiện ích trình bày:** căn giữa bảng & AutoFit, căn giữa ảnh nội tuyến & thu vừa chiều ngang trang, lặp dòng tiêu đề bảng, căn giữa/căn trên ô, giữ cùng đoạn sau, tô vàng chỗ còn để dấu ba chấm (`...`/`…`) — `src/native/addin/word_tools.*`, `tools_ui.*`.
   - **Dùng biểu tượng gốc của Word (`imageMso`)** trên ribbon để giao diện hòa hợp với Word thay vì lặp lại một icon duy nhất.
 - **Không bảo trợ:** Việc ghi công không hàm ý Nguyễn Ngọc Tiến hay “Chuẩn hóa thể thức” bảo trợ, xác nhận hoặc liên kết chính thức với Gọt Chữ. Mọi lỗi trong phần triển khai của Gọt Chữ thuộc về Gọt Chữ.
-- **Ghi công hiển thị trong sản phẩm:** dòng ghi công ở hộp thoại Đọc số tiền, supertip nhóm Tiện ích trên ribbon, chân bộ cài và tài liệu.
+- **Ghi công hiển thị trong sản phẩm:** dòng ghi công ở **chân bộ cài**, trong tài liệu (`NOTICE.md`, README, `docs/HUONG-DAN-SU-DUNG.md`, `docs/QUY-TAC.md`, nội dung PDF offline). Ribbon, menu Trình bày và các hộp thoại **không** hiển thị dòng ghi công để giao diện gọn gàng.
 
 ## Nguồn chuẩn và ghi chú pháp lý
 

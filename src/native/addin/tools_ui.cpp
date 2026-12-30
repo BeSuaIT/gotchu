@@ -65,7 +65,7 @@ struct MoneyState
     IDispatch* app = nullptr;
     HWND dlg = nullptr;
     ToolsGfx gfx;
-    int footerTop = 380;
+    int footerTop = 338;
 };
 
 MoneyState* moneyState(HWND hwnd) { return (MoneyState*)GetWindowLongPtrW(hwnd, DWLP_USER); }
@@ -150,7 +150,7 @@ INT_PTR CALLBACK MoneyDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         st->hInst = (HINSTANCE)GetWindowLongPtrW(hwnd, GWLP_HINSTANCE);
         SetWindowLongPtrW(hwnd, DWLP_USER, (LONG_PTR)st);
         ui::setDialogIcon(hwnd, st->hInst, IDI_GOTCHU);
-        ui::sizeDialogClient(hwnd, 580, 460);
+        ui::sizeDialogClient(hwnd, 580, 420);
         ui::centerWindow(hwnd, GetWindow(hwnd, GW_OWNER));
         SetWindowTextW(hwnd, loc::t(L"money.window_title"));
         st->gfx.init(st->hInst);
@@ -179,12 +179,10 @@ INT_PTR CALLBACK MoneyDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         ui::control(hwnd, L"BUTTON", loc::t(L"money.chk_ngan"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
                     0, IDC_MONEY_CHK_NGAN, 24, 312, 532, 22, g.fBody);
 
-        ui::label(hwnd, IDC_MONEY_CREDIT, loc::t(L"money.credit"), 24, 348, 532, 20, g.fSmall, SS_NOPREFIX);
-
         ui::control(hwnd, L"BUTTON", loc::t(L"money.insert"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
-                    0, IDC_MONEY_BTN_INSERT, 276, 396, 182, 38, g.fButton);
+                    0, IDC_MONEY_BTN_INSERT, 276, 354, 182, 38, g.fButton);
         ui::control(hwnd, L"BUTTON", loc::t(L"money.cancel"), WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
-                    0, IDC_MONEY_BTN_CANCEL, 468, 396, 88, 38, g.fButton);
+                    0, IDC_MONEY_BTN_CANCEL, 468, 354, 88, 38, g.fButton);
 
         updatePreview(hwnd, st);
         SetFocus(edit);
@@ -207,12 +205,6 @@ INT_PTR CALLBACK MoneyDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             SetTextColor(hdc, ui::Green);
             SetBkColor(hdc, ui::White);
             return (LRESULT)st->gfx.brWhite;
-        }
-        if (id == IDC_MONEY_CREDIT)
-        {
-            SetTextColor(hdc, ui::Muted);
-            SetBkColor(hdc, ui::Cream);
-            return (LRESULT)st->gfx.brBg;
         }
         if (id == IDC_MONEY_NUMBER_LABEL || id == IDC_MONEY_PREVIEW_LABEL)
         {

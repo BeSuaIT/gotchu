@@ -9,6 +9,7 @@
 #include "../core/text_util.h"
 #include <commctrl.h>
 #include <commdlg.h>
+#include <uxtheme.h>
 #define _RICHEDIT_VER 0x0210
 #include <richedit.h>
 #include <cstdio>
@@ -19,6 +20,7 @@
 #include <vector>
 
 #pragma comment(lib, "comctl32.lib")
+#pragma comment(lib, "uxtheme.lib")
 #pragma comment(lib, "comdlg32.lib")
 
 namespace {
@@ -1038,6 +1040,10 @@ void showTabPage(HWND dlg, int tab)
         IDC_CUSTOM_CHK_HIDE_FIRST, IDC_CUSTOM_NOTE
     };
     for (int id : kCustomControls) ShowWindow(GetDlgItem(dlg, id), customTab ? SW_SHOW : SW_HIDE);
+    // Xóa vệt chữ cũ của trang trước: vẽ lại nền Cream vùng nội dung tab (tab control chỉ còn dải tab).
+    RECT page = { ui::sx(342), ui::sy(330), ui::sx(950), ui::sy(706) };
+    InvalidateRect(dlg, &page, FALSE);
+    UpdateWindow(dlg);
     if (previewTab) scrollReadOnlyToTop(preview);
     if (detailsTab) scrollReadOnlyToTop(details);
 }
@@ -2302,8 +2308,10 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         createEdit(hwnd, IDC_SUMMARY_EDIT, 0, 342, 162, 608, 132, g.body);
 
         // Tab control: Xem trước (tô màu) / Chi tiết thay đổi / Từ điển bảo vệ / Quy tắc thêm (V06–V10).
+        // Chỉ dùng tab control làm dải tab (cao 30 px); vùng nội dung bên dưới do dialog tự vẽ nền Cream.
+        // Nhờ vậy tab không vẽ đè lên control/viền và không để lại vệt chữ khi chuyển tab.
         HWND tabs = ui::control(hwnd, WC_TABCONTROLW, L"", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP, 0,
-                                IDC_TAB_PAGES, 342, 300, 608, 406, g.body);
+                                IDC_TAB_PAGES, 342, 300, 608, 30, g.smallFont);
         const wchar_t* tabKeys[] = { L"options.tab.preview", L"options.tab.details", L"options.tab.protected", L"options.tab.rules", L"options.tab.custom" };
         for (int ti = 0; ti < 5; ti++)
         {
@@ -2317,19 +2325,19 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         TabCtrl_SetCurSel(tabs, 0);
 
         state->richPreview = false;
-        createPreviewControl(hwnd, IDC_PREVIEW_EDIT, 350, 349, 592, 349, g.mono, state->richPreview);
+        createPreviewControl(hwnd, IDC_PREVIEW_EDIT, 350, 351, 592, 347, g.mono, state->richPreview);
         ui::label(hwnd, IDC_PREVIEW_LEGEND,
                   loc::t(state->richPreview ? L"options.preview_legend" : L"options.preview_legend_plain"),
-                  350, 329, 592, 18, g.smallFont, SS_NOPREFIX);
-        createEdit(hwnd, IDC_DETAILS_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 350, 326, 592, 372, g.mono);
+                  350, 333, 592, 18, g.smallFont, SS_NOPREFIX);
+        createEdit(hwnd, IDC_DETAILS_EDIT, ES_AUTOHSCROLL | WS_HSCROLL | ES_NOHIDESEL, 350, 333, 592, 365, g.mono);
         ShowWindow(GetDlgItem(hwnd, IDC_DETAILS_EDIT), SW_HIDE);
-        ui::label(hwnd, IDC_PROTECTED_LABEL, loc::t(L"options.protected_label"), 350, 328, 592, 34, g.smallFont, SS_NOPREFIX);
-        createMemo(hwnd, IDC_PROTECTED_EDIT, 350, 364, 592, 334, g.body);
+        ui::label(hwnd, IDC_PROTECTED_LABEL, loc::t(L"options.protected_label"), 350, 333, 592, 34, g.smallFont, SS_NOPREFIX);
+        createMemo(hwnd, IDC_PROTECTED_EDIT, 350, 368, 592, 330, g.body);
         ShowWindow(GetDlgItem(hwnd, IDC_PROTECTED_LABEL), SW_HIDE);
         ShowWindow(GetDlgItem(hwnd, IDC_PROTECTED_EDIT), SW_HIDE);
 
         // Trang "Quy tắc thêm": V06–V10 (mặc định tắt).
-        ui::label(hwnd, IDC_RULES_HEADING, loc::t(L"options.rules.heading"), 350, 328, 592, 18, g.smallBold, SS_NOPREFIX);
+        ui::label(hwnd, IDC_RULES_HEADING, loc::t(L"options.rules.heading"), 356, 333, 588, 18, g.smallBold, SS_NOPREFIX);
         ui::control(hwnd, L"BUTTON", escapeAmp(loc::t(L"options.rules.v06")).c_str(),
                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX, 0, IDC_CHK_V06, 358, 356, 576, 22, g.body);
         ui::label(hwnd, IDC_V06_DESC, loc::t(L"options.rules.v06.desc"), 376, 378, 558, 18, g.smallFont, SS_NOPREFIX);
@@ -2356,13 +2364,16 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         ui::label(hwnd, IDC_RULES_NOTE, loc::t(L"options.rules.note"), 358, 634, 576, 46, g.smallFont, SS_NOPREFIX);
 
         // Trang "Thể thức riêng": khổ giấy, lề, phông, giãn dòng, thụt dòng, canh lề, khoảng cách đoạn, số trang.
-        ui::label(hwnd, IDC_CUSTOM_HEADING, loc::t(L"options.custom.heading"), 356, 328, 588, 18, g.smallBold, SS_NOPREFIX);
+        ui::label(hwnd, IDC_CUSTOM_HEADING, loc::t(L"options.custom.heading"), 356, 333, 588, 18, g.smallBold, SS_NOPREFIX);
         auto cLabel = [&](int id, const wchar_t* key, int x, int y, int w) {
             ui::label(hwnd, id, loc::t(key), x, y, w, 18, g.smallFont, SS_NOPREFIX);
         };
         auto cEdit = [&](int id, int x, int y, int w) {
-            ui::control(hwnd, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, WS_EX_CLIENTEDGE,
-                        id, x, y, w, 22, g.body);
+            HWND edit = ui::control(hwnd, L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL, WS_EX_CLIENTEDGE,
+                                    id, x, y, w, 22, g.body);
+            // Tắt visual style cho ô nhập để viền WS_EX_CLIENTEDGE hiện rõ trên mọi theme/DPI
+            // (theme Windows 11 vẽ viền quá nhạt, gần như mất khung khi đặt cạnh nhãn).
+            if (edit) SetWindowTheme(edit, L"", L"");
         };
         auto cCombo = [&](int id, int x, int y, int w, bool editable) {
             DWORD style = WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | (editable ? (CBS_DROPDOWN | CBS_AUTOHSCROLL) : CBS_DROPDOWNLIST);
@@ -2477,9 +2488,14 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         loadRulesIntoControls(hwnd, d.initialRules);
         fillPresetCombo(hwnd, state);
 
-        // Tab control phải nằm trên cùng trong z-order (WS_CLIPSIBLINGS giữ các control trang không bị tab đè);
-        // panel trắng (tạo trước) nếu nằm trên sẽ che mất dải tab khi vẽ lại.
-        SetWindowPos(tabs, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        // Z-order: tab control nằm TRÊN hai panel trắng (để không bị panel che dải tab) nhưng nằm DƯỚI
+        // các control của từng trang (để tab không vẽ đè lên viền control). Với cửa sổ con, cửa sổ tạo
+        // sau nằm thấp hơn trong z-order, nên đưa tab xuống đáy trước rồi đưa hai panel xuống dưới tab.
+        SetWindowPos(tabs, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        if (HWND panelLeft = GetDlgItem(hwnd, IDC_PANEL_LEFT))
+            SetWindowPos(panelLeft, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        if (HWND panelRight = GetDlgItem(hwnd, IDC_PANEL_RIGHT))
+            SetWindowPos(panelRight, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         SetFocus(btnApply);
         return FALSE;
     }
@@ -2523,6 +2539,23 @@ INT_PTR CALLBACK OptionsDlgProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         case IDC_CUSTOM_NOTE:
             SetTextColor(hdc, ui::Muted); SetBkColor(hdc, ui::Cream); return (LRESULT)g.brCream;
         case IDC_RULES_V09_LABEL:
+        case IDC_CUSTOM_PAGE_LABEL:
+        case IDC_CUSTOM_WIDTH_LABEL:
+        case IDC_CUSTOM_HEIGHT_LABEL:
+        case IDC_CUSTOM_MARGIN_TOP_LABEL:
+        case IDC_CUSTOM_MARGIN_BOTTOM_LABEL:
+        case IDC_CUSTOM_MARGIN_LEFT_LABEL:
+        case IDC_CUSTOM_MARGIN_RIGHT_LABEL:
+        case IDC_CUSTOM_HEADER_DIST_LABEL:
+        case IDC_CUSTOM_FOOTER_DIST_LABEL:
+        case IDC_CUSTOM_LINE_SPACING_LABEL:
+        case IDC_CUSTOM_FONT_SIZE_LABEL:
+        case IDC_CUSTOM_FONT_LABEL:
+        case IDC_CUSTOM_ALIGN_LABEL:
+        case IDC_CUSTOM_INDENT_LABEL:
+        case IDC_CUSTOM_SPACE_BEFORE_LABEL:
+        case IDC_CUSTOM_SPACE_AFTER_LABEL:
+        case IDC_CUSTOM_PAGE_NUMBER_LABEL:
             SetTextColor(hdc, ui::Ink); SetBkColor(hdc, ui::Cream); return (LRESULT)g.brCream;
         case IDC_RAD_DOC:
         case IDC_RAD_SEL:

@@ -13,7 +13,7 @@
           <toggleButton id="btnToggleTrack" label="Track changes" size="large" imageMso="ReviewTrackChanges" getPressed="GetPressed" onAction="OnToggle"
                         screentip="Record changes as Word revisions (Track Changes)"
                         supertip="On: every Gọt Chữ change (text and formatting) is recorded as a revision for you to Accept/Reject on the Review tab; Word's Track Changes state is restored afterwards. Off (default): edit directly as usual."/>
-          <button id="btnOptions" label="Options &amp; Preview…" size="large" imageMso="WordOptions" onAction="OnAction"
+          <button id="btnOptions" label="Options &amp; Preview…" size="large" imageMso="FileDocumentInspect" onAction="OnAction"
                   screentip="Options &amp; Preview"
                   supertip="Choose standard, scope and rules; preview the normalized text and expected formatting; switch language; export/import settings &amp; presets."/>
           <button id="btnBatch" label="Batch normalize…" size="large" imageMso="Folder" onAction="OnAction"
@@ -42,10 +42,10 @@
         <group id="grpTools" label="Tools">
           <button id="btnMoneyReader" label="Read amount" size="large" imageMso="CommaStyle" onAction="OnAction"
                   screentip="Read an amount in Vietnamese words"
-                  supertip="Insert the reading of the selected amount in words right after it (options for tư/lẻ/ngàn). Idea inspired by the Chuẩn hóa thể thức add-in by Nguyễn Ngọc Tiến (ngoctien.id.vn)."/>
+                  supertip="Insert the reading of the selected amount in words right after it (options for tư/lẻ/ngàn)."/>
           <dynamicMenu id="mnuTools" label="Layout tools" size="large" imageMso="TableAutoFitContents" getContent="GetToolsMenu"
                        screentip="Table, image and paragraph layout tools"
-                       supertip="Center tables/images, repeat table header rows, center or top-align cells, keep with next, highlight ellipsis placeholders. Inspired by the Chuẩn hóa thể thức add-in by Nguyễn Ngọc Tiến (ngoctien.id.vn)."/>
+                       supertip="Center tables/images, repeat table header rows, center or top-align cells, keep with next, highlight ellipsis placeholders."/>
         </group>
         <group id="grpHelp" label="Help">
           <button id="btnRules" label="Rules &amp; limits" size="large" imageMso="Info" onAction="OnAction"

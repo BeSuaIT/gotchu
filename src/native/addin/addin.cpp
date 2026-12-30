@@ -756,10 +756,6 @@ std::wstring buildToolsMenuXml()
     addItem(L"tool_keep_with_next", L"menu.tools.keep_with_next");
     xml += L"<menuSeparator id=\"tools_sep2\"/>";
     addItem(L"tool_highlight_placeholders", L"menu.tools.highlight_placeholders");
-    xml += L"<menuSeparator id=\"tools_sep3\"/>";
-    xml += L"<button id=\"tool_credit\" label=\"";
-    xml += xmlEscape(loc::t(L"menu.tools.credit"));
-    xml += L"\" onAction=\"OnAction\" enabled=\"false\"/>";
     xml += L"</menu>";
     return xml;
 }
@@ -803,7 +799,6 @@ void executeAction(const std::wstring& id)
         else if (id == L"tool_keep_with_next") toolKeepWithNext(owner, g_app);
         else if (id == L"tool_highlight_placeholders") toolHighlightPlaceholders(owner, g_app);
     }
-    else if (id == L"tool_credit") { /* nhãn ghi công, không thao tác */ }
     else if (id == L"preset_manage") showOptions();
     else if (id == L"preset_default")
     {
